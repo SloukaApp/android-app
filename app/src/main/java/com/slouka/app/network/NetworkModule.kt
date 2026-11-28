@@ -4,6 +4,7 @@ import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFact
 import com.slouka.app.BuildConfig
 import com.slouka.app.network.api.AccountApi
 import com.slouka.app.network.api.AuthenticationApi
+import com.slouka.app.network.api.WordSearchApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -56,6 +57,12 @@ class NetworkModule {
     @Singleton
     internal fun provideAccountApi(retrofit: Retrofit): AccountApi {
         return retrofit.create(AccountApi::class.java)
+    }
+
+    @Provides
+    @Singleton
+    internal fun provideWordSearchApi(retrofit: Retrofit): WordSearchApi {
+        return retrofit.create(WordSearchApi::class.java)
     }
 
     private fun buildRetrofit(client: OkHttpClient): Retrofit {

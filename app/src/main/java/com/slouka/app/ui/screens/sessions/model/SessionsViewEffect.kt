@@ -1,7 +1,7 @@
 package com.slouka.app.ui.screens.sessions.model
 
-import androidx.annotation.StringRes
+import com.slouka.app.ui.UiText
 
 sealed interface SessionsViewEffect {
-    data class ShowError(@StringRes val message: Int) : SessionsViewEffect
+    data class ShowError(val message: UiText) : SessionsViewEffect
 }

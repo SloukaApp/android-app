@@ -61,7 +61,20 @@
     <!-- HomeWordSearch -->
     <string name="home_search_hint">Search words</string>
     <string name="home_search_clear">Clear search</string>
+    <string name="home_search_results_title">Search results</string>
     <string name="home_search_no_results">No words found</string>
+    <string name="home_search_more_characters">Type more characters or press Search.</string>
+    <string name="home_search_add_word">Add word</string>
+    <string name="home_search_meaning_number" translatable="false">%1$d</string>
+    <string name="home_search_hide_meanings">Show less</string>
+    <plurals name="home_search_show_more_meanings">
+        <item quantity="one">Show %1$d more meaning</item>
+        <item quantity="other">Show %1$d more meanings</item>
+    </plurals>
+    <string name="home_search_error">Could not load search results.</string>
+    <string name="home_search_invalid_query">Enter up to 200 characters on one line.</string>
+    <string name="home_search_retry">Try again</string>
+    <string name="home_search_load_more">Load more</string>
 
     <!-- AccountQuickMenu and AccountScreen -->
     <string name="account_menu_open">Open account</string>
@@ -69,10 +82,17 @@
     <string name="account_menu_title">Slouka account</string>
     <string name="account_menu_signed_in">Signed in</string>
     <string name="account_menu_manage">Manage account</string>
-    <string name="account_menu_logout">Logout</string>
+    <string name="account_menu_logout">Sign out</string>
     <string name="account_menu_signing_out">Signing out…</string>
     <string name="account_menu_error_logout">Could not log out. Please try again.</string>
     <string name="account_sessions">Sessions</string>
+
+    <!-- SignOutConfirmationDialog -->
+    <string name="sign_out_cancel">Cancel</string>
+    <string name="sign_out_title">Sign out?</string>
+    <string name="sign_out_message">You’ll be signed out on this device.</string>
+    <string name="sign_out_all_title">Sign out on all devices?</string>
+    <string name="sign_out_all_message">You’ll need to sign in again on your devices, including this one.</string>
 
     <!-- AppSettingsScreen and FlameSettings -->
     <string name="app_settings_title">App settings</string>
@@ -83,32 +103,30 @@
     <string name="app_settings_flame_dynamic">Dynamic</string>
     <string name="app_settings_flame_transitions">One-shot transitions</string>
 
-    <!-- SessionsScreen and SessionCard -->
+    <!-- SessionsScreen, SessionCard and SignOutAllDevicesCard -->
     <string name="sessions_swipe_hint">Swipe a session to end it.</string>
     <string name="sessions_empty">No other active sessions.</string>
-    <string name="sessions_current">Current session</string>
-    <string name="sessions_card_details">%1$s · %2$s</string>
+    <string name="sessions_device_current">This Android device</string>
+    <string name="sessions_device_with_id">Device %1$s</string>
+    <string name="sessions_last_authorized">Last authorized %1$s</string>
+    <string name="sessions_current_last_authorized">Current session · Last authorized %1$s</string>
     <string name="sessions_end_on_device">End session on %1$s</string>
+    <string name="sessions_error_load">Could not load sessions.</string>
     <string name="sessions_error_end">Could not end this session. Please try again.</string>
-
-    <!-- Demo data used by SessionsViewModel -->
-    <string name="sessions_demo_device_current">This Android device</string>
-    <string name="sessions_demo_device_tablet">Android tablet</string>
-    <string name="sessions_demo_device_chrome">Chrome on Windows</string>
-    <string name="sessions_demo_device_iphone" translatable="false">iPhone</string>
-    <string name="sessions_demo_device_safari">Safari on Mac</string>
-    <string name="sessions_demo_client_android" translatable="false">Slouka · Android</string>
-    <string name="sessions_demo_client_ios" translatable="false">Slouka · iOS</string>
-    <string name="sessions_demo_client_web">Web session</string>
-    <string name="sessions_demo_active_now">Active now</string>
-    <string name="sessions_demo_tablet_last_active">Today, 10:24</string>
-    <string name="sessions_demo_chrome_last_active">Yesterday, 18:42</string>
-    <string name="sessions_demo_iphone_last_active">November 15, 12:10</string>
-    <string name="sessions_demo_safari_last_active">November 12, 09:35</string>
+    <string name="sessions_retry">Try again</string>
+    <string name="sessions_sign_out_all">Sign out on all devices</string>
+    <string name="sessions_sign_out_all_details">Includes this device</string>
+    <string name="sessions_error_sign_out_all">Could not sign out on all devices. Please try again.</string>
 
     <!-- Compose preview values -->
     <string name="preview_auth_email" translatable="false">example@gmail.com</string>
     <string name="preview_account_email" translatable="false">member@example.com</string>
-    <string name="preview_search_query" translatable="false">apple</string>
+    <string name="preview_search_apple" translatable="false">я́блык</string>
+    <string name="preview_search_apple_forms" translatable="false">-а, мн. -і, -аў, м.</string>
+    <string name="preview_search_apple_meaning" translatable="false">Плод яблыні.</string>
+    <string name="preview_search_dictionary" translatable="false">Тлумачальны слоўнік беларускай літаратурнай мовы (2022)</string>
+    <string name="preview_search_red_sided" translatable="false">чырванабо́кі</string>
+    <string name="preview_search_red_sided_forms" translatable="false">-ая, -ае.</string>
+    <string name="preview_search_red_sided_meaning" translatable="false">З чырвоным бокам.</string>
     <string name="preview_top_bar_title" translatable="false">Title</string>
 </resources>

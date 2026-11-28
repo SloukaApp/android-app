@@ -21,15 +21,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Smartphone
-import androidx.compose.material.icons.rounded.Tablet
-import androidx.compose.material.icons.rounded.Computer
-import androidx.compose.material.icons.rounded.Laptop
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.style.TextOverflow
-import com.slouka.app.ui.screens.sessions.model.SessionDeviceType
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,13 +48,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.core.os.ConfigurationCompat
 import com.slouka.app.R
-import com.slouka.app.ui.screens.sessions.model.Session
+import com.slouka.app.account.session.AccountSession
 import com.slouka.app.ui.views.settings.GroupedListDefaults
+import java.text.DateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.sign
 import kotlin.random.Random
@@ -64,9 +67,10 @@ import kotlinx.coroutines.launch
 
 @Composable
 internal fun SessionCard(
-    session: Session,
+    session: AccountSession,
     terminating: Boolean,
     shape: Shape,
+    enabled: Boolean = true,
     onTerminate: () -> Unit
 ) {
     var useHeel by remember { mutableStateOf(false) }
@@ -80,7 +84,13 @@ internal fun SessionCard(
     var kickDirection by remember { mutableFloatStateOf(-1f) }
     val kick = remember { Animatable(0f) }
     val footVisibility = remember { Animatable(1f) }
-    val device = session.device.resolve()
+    val device = if (session.isCurrent) stringResource(R.string.sessions_device_current)
+        else stringResource(R.string.sessions_device_with_id, session.id.takeLast(8))
+    val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.getDefault()
+    val lastAuthorized = remember(session.lastAuthorizedAt, locale) {
+        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale)
+            .format(Date(session.lastAuthorizedAt.toEpochMilliseconds()))
+    }
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     val density = LocalDensity.current
@@ -102,7 +112,7 @@ internal fun SessionCard(
     }
 
     suspend fun dismiss(direction: Float, prepare: Boolean = false) {
-        if (preparing || kicking || terminating) return
+        if (!enabled || preparing || kicking || terminating) return
         if (prepare) selectShoe()
         footVisibility.snapTo(1f)
         if (prepare) {
@@ -164,7 +174,13 @@ internal fun SessionCard(
                     .clip(shape)
                     .background(MaterialTheme.colorScheme.errorContainer)
             ) {
-                Icon(
+                if (terminating && !kicking) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.align(Alignment.Center).size(20.dp),
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        strokeWidth = 2.dp
+                    )
+                } else Icon(
                     painterResource(if (useHeel) R.drawable.ic_shoe_heel else R.drawable.ic_shoe_formal),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onErrorContainer,
@@ -199,7 +215,7 @@ internal fun SessionCard(
                         offset = dragDistance * 0.22f
                     },
                     orientation = Orientation.Horizontal,
-                    enabled = !session.isCurrent && !preparing && !kicking && !terminating,
+                    enabled = enabled && !session.isCurrent && !preparing && !kicking && !terminating,
                     onDragStarted = {
                         selectShoe()
                         dragDistance = offset / 0.22f
@@ -218,14 +234,8 @@ internal fun SessionCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                val deviceIcon = when (session.deviceType) {
-                    SessionDeviceType.PHONE -> Icons.Rounded.Smartphone
-                    SessionDeviceType.TABLET -> Icons.Rounded.Tablet
-                    SessionDeviceType.DESKTOP -> Icons.Rounded.Computer
-                    SessionDeviceType.LAPTOP -> Icons.Rounded.Laptop
-                }
                 Icon(
-                    deviceIcon,
+                    if (session.isCurrent) Icons.Rounded.Smartphone else Icons.Rounded.Devices,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(24.dp)
@@ -239,9 +249,8 @@ internal fun SessionCard(
                     )
                     Text(
                         stringResource(
-                            R.string.sessions_card_details,
-                            session.details.resolve(),
-                            if (session.isCurrent) stringResource(R.string.sessions_current) else session.lastActive.resolve()
+                            if (session.isCurrent) R.string.sessions_current_last_authorized else R.string.sessions_last_authorized,
+                            lastAuthorized
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         maxLines = 1,
@@ -251,7 +260,7 @@ internal fun SessionCard(
                 }
                 if (!session.isCurrent) {
                     IconButton(
-                        enabled = !preparing && !kicking && !terminating,
+                        enabled = enabled && !preparing && !kicking && !terminating,
                         onClick = { scope.launch { dismiss(-1f, prepare = true) } }
                     ) {
                         Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.sessions_end_on_device, device))

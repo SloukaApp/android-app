@@ -51,6 +51,7 @@ import com.slouka.app.ui.screens.home.model.HomePage
 import com.slouka.app.ui.screens.home.model.HomeViewEvent
 import com.slouka.app.ui.screens.home.model.HomeViewModel
 import com.slouka.app.ui.screens.home.model.HomeViewState
+import com.slouka.app.ui.screens.home.model.WordSearchViewState
 import com.slouka.app.ui.screens.home.parts.AccountQuickMenu
 import com.slouka.app.ui.screens.home.parts.DecksPageView
 import com.slouka.app.ui.screens.home.parts.DictionaryPageView
@@ -143,9 +144,11 @@ fun HomeScreen(
                         .imePadding()
                 ) {
                     HomeWordSearch(
-                        query = state.query,
-                        results = state.searchResults,
+                        search = state.search,
                         onQueryChange = { event(HomeViewEvent.QueryChanged(it)) },
+                        onSearchSubmit = { event(HomeViewEvent.SearchSubmitted(it)) },
+                        onResultSelected = { event(HomeViewEvent.SearchResultSelected(it)) },
+                        onLoadMore = { event(HomeViewEvent.LoadMoreSearchResults) },
                         enabled = ready && isInteractive,
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
@@ -280,6 +283,12 @@ private fun HomeScreenPreview() {
 @Composable
 private fun HomeScreenDictionaryPreview() {
     SloukaTheme {
-        HomeScreen(state = HomeViewState(page = HomePage.DICTIONARY, query = stringResource(R.string.preview_search_query)), event = {})
+        HomeScreen(
+            state = HomeViewState(
+                page = HomePage.DICTIONARY,
+                search = WordSearchViewState(query = stringResource(R.string.preview_search_apple))
+            ),
+            event = {}
+        )
     }
 }

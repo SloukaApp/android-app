@@ -1,0 +1,14 @@
+package com.slouka.app.ui.screens.home.model
+
+import com.slouka.app.ui.UiText
+import com.slouka.app.words.WordSearchResult
+
+data class WordSearchViewState(
+    val query: String = "",
+    val results: List<WordSearchResult> = emptyList(),
+    val selectedIndex: Int = 0,
+    val nextPage: Int? = null,
+    val isLoading: Boolean = false,
+    val hint: UiText? = null,
+    val error: UiText? = null
+)

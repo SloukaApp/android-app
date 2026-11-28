@@ -89,15 +89,18 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.slouka.app.R
+import com.slouka.app.ui.animations.PredictiveBackAnimation
 import com.slouka.app.ui.screens.home.model.AccountMenuDestination
 import com.slouka.app.ui.screens.home.model.HomeAccountMenuState
 import com.slouka.app.ui.screens.home.model.HomeViewEvent
 import com.slouka.app.ui.screens.home.model.LogoutPhase
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.views.decos.AnimatedLogoutIcon
+import com.slouka.app.ui.views.dialogs.SignOutConfirmationDialog
 import com.slouka.app.ui.views.decos.MemberAvatar
 import com.slouka.app.ui.views.settings.GroupedList
 import com.slouka.app.ui.views.settings.GroupedListDefaults
+import kotlin.math.roundToInt
 
 private val AvatarFlightSize = 62.dp
 private val AccountAvatarSize = 52.dp
@@ -116,12 +119,13 @@ internal fun BoxScope.AccountQuickMenu(
 ) {
     val visible = state.isOpen
     val closingAfterLogout = state.logoutPhase == LogoutPhase.CLOSING
+    val canDismiss = visible && !state.isLoggingOut && !state.isLogoutConfirmationOpen && state.destination == null
     val inMotion by remember(motion) { derivedStateOf { motion.value > 0f } }
     if (!visible && !inMotion && !closingAfterLogout) return
 
     val dispatch by rememberUpdatedState(onEvent)
     val dismiss by rememberUpdatedState {
-        if (!state.isLoggingOut && state.destination == null) onEvent(HomeViewEvent.DismissAccountMenu)
+        if (canDismiss) onEvent(HomeViewEvent.DismissAccountMenu)
     }
     var screenOrigin by remember { mutableStateOf(Offset.Unspecified) }
     var screenWidth by remember { mutableIntStateOf(0) }
@@ -161,14 +165,16 @@ internal fun BoxScope.AccountQuickMenu(
     Dialog(
         onDismissRequest = dismiss,
         properties = DialogProperties(
-            dismissOnBackPress = !state.isLoggingOut && state.destination == null,
-            dismissOnClickOutside = !state.isLoggingOut && state.destination == null
+            dismissOnBackPress = canDismiss,
+            dismissOnClickOutside = canDismiss
         )
     ) {
         val displayedEmail = remember { accountEmail }
         val dialogWindow = (LocalView.current.parent as DialogWindowProvider).window
         val windowGravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
         val windowTopOffset = windowMargin + with(density) { AccountMenuHeaderHeight.roundToPx() }
+        PredictiveBackAnimation(enabled = canDismiss && hasPositions, progress = motion, onDismiss = dismiss)
+
         SideEffect {
             dialogWindow.setDimAmount(0f)
             dialogWindow.setWindowAnimations(0)
@@ -188,7 +194,7 @@ internal fun BoxScope.AccountQuickMenu(
 
             motion.animateTo(
                 targetValue = if (visible) 1f else 0f,
-                animationSpec = tween(if (visible) 760 else 310, easing = LinearEasing)
+                animationSpec = tween(if (visible) 760 else (310 * motion.value).roundToInt(), easing = LinearEasing)
             )
             if (closingAfterLogout) dispatch(HomeViewEvent.LogoutMenuClosed)
         }
@@ -211,6 +217,12 @@ internal fun BoxScope.AccountQuickMenu(
             if (hasPositions) {
                 FlyingAccountAvatar(progress, avatarOrigin, headerCenter, avatarTarget, dialogOrigin, insideDialog = true)
             }
+        }
+        if (visible && state.isLogoutConfirmationOpen) {
+            SignOutConfirmationDialog(
+                onDismiss = { dispatch(HomeViewEvent.LogoutConfirmationDismissed) },
+                onConfirm = { dispatch(HomeViewEvent.LogoutConfirmed) }
+            )
         }
     }
 
@@ -267,7 +279,7 @@ private fun AccountMenuCard(
 ) {
     var headerHeight by remember { mutableIntStateOf(0) }
     val title = stringResource(R.string.account_menu_title)
-    val canAct = interactive && !state.isLoggingOut
+    val canAct = interactive && !state.isLoggingOut && !state.isLogoutConfirmationOpen
     val cornerRadius = 24.dp
     val colors = MaterialTheme.colorScheme
     val dialogColor = lerpColor(colors.surfaceBright, colors.primaryContainer, 0.20f)

@@ -2,7 +2,9 @@ package com.slouka.app.account
 
 import com.slouka.app.BuildConfig
 import com.slouka.app.account.exceptions.AccountRequestException
+import com.slouka.app.account.session.AccountSession
 import com.slouka.app.account.session.SessionManager
+import com.slouka.app.account.session.SessionTokens
 import com.slouka.app.network.AuthenticationDiagnostics
 import com.slouka.app.network.api.AccountApi
 import com.slouka.app.network.api.AuthenticationApi
@@ -10,10 +12,13 @@ import com.slouka.app.network.api.requests.LoginRequest
 import com.slouka.app.network.api.requests.RegisterRequest
 import com.slouka.app.network.api.requests.ResendCodeRequest
 import com.slouka.app.network.api.requests.VerificationRequest
+import com.slouka.app.network.api.responses.DeviceResponse
 import com.slouka.app.network.api.responses.TokenResponse
 import java.io.IOException
+import java.net.HttpURLConnection.HTTP_NOT_FOUND
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -55,11 +60,46 @@ class AccountRepository @Inject internal constructor(
         this.api.resendConfirmationCode(ResendCodeRequest(email = email.trim(), password = password))
     }
 
-    suspend fun logout(): Result<Unit> = this.request("logout") {
-        val session = this.sessionManager.getTokens()
-        if (session != null) this.accountApi.logout(session)
-        this.sessionManager.resetAfterLogout(session)
+    suspend fun logout(): Result<Unit> = this.logout("logout", this.accountApi::logout)
+
+    suspend fun logoutEverywhere(): Result<Unit> =
+        this.logout("logout everywhere", this.accountApi::logoutEverywhere)
+
+    suspend fun listSessions(): Result<List<AccountSession>> = this.request("list devices") {
+        val session = checkNotNull(this.sessionManager.getTokens())
+        val devices = linkedMapOf<String, DeviceResponse>()
+        var offset = 0
+        do {
+            val page = this.accountApi.devices(limit = 200, offset = offset, session = session)
+            page.items.forEach { devices[it.id] = it }
+            offset += page.items.size
+        } while (page.items.isNotEmpty() && offset < page.total)
+
+        val current = checkNotNull(this.sessionManager.getTokens())
+        check(current.sessionId === session.sessionId)
+        val currentDeviceId = checkNotNull(current.deviceId)
+        devices.values.filter { it.active }.map { device ->
+            AccountSession(device.id, Instant.parse(device.lastAuthorizedAt), device.id == currentDeviceId)
+        }
     }
+
+    suspend fun revokeSession(deviceId: String): Result<Unit> = this.request("revoke device") {
+        val session = checkNotNull(this.sessionManager.getTokens())
+        check(deviceId != checkNotNull(session.deviceId))
+        try {
+            this.accountApi.revokeDevice(deviceId, session)
+        } catch (failure: HttpException) {
+            if (failure.code() != HTTP_NOT_FOUND) throw failure
+            failure.response()?.errorBody()?.close()
+        }
+    }
+
+    private suspend fun logout(operation: String, revoke: suspend (SessionTokens) -> Unit): Result<Unit> =
+        this.request(operation) {
+            val session = this.sessionManager.getTokens()
+            if (session != null) revoke(session)
+            this.sessionManager.resetAfterLogout(session)
+        }
 
     private fun saveTokens(tokens: TokenResponse, email: String) {
         this.sessionManager.saveTokens(
@@ -69,11 +109,11 @@ class AccountRepository @Inject internal constructor(
         )
     }
 
-    private suspend fun request(operation: String, call: suspend () -> Unit): Result<Unit> {
+    private suspend fun <T> request(operation: String, call: suspend () -> T): Result<T> {
         return try {
-            call()
+            val value = call()
             if (BuildConfig.AUTH_DIAGNOSTICS) AuthenticationDiagnostics.logAccountSuccess(operation)
-            Result.success(Unit)
+            Result.success(value)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: HttpException) {
