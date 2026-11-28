@@ -1,0 +1,254 @@
+package com.slouka.app.ui.screens.home.parts
+
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExpandedFullScreenSearchBar
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SearchBar
+import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.SearchBarState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSearchBarState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.slouka.app.R
+import com.slouka.app.ui.screens.home.model.WordSearchViewState
+import com.slouka.app.ui.theme.SloukaTheme
+import com.slouka.app.words.WordSearchResult
+import kotlinx.coroutines.launch
+
+private val SearchBarMotion = tween<Float>(420, easing = FastOutSlowInEasing)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun HomeWordSearch(
+    search: WordSearchViewState,
+    onQueryChange: (String) -> Unit,
+    onSearchSubmit: (String) -> Unit,
+    onResultSelected: (Int) -> Unit,
+    onLoadMore: () -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val searchBarState = rememberSearchBarState(
+        animationSpecForExpand = SearchBarMotion,
+        animationSpecForCollapse = SearchBarMotion
+    )
+    val textFieldState = rememberTextFieldState(initialText = search.query)
+    val dispatchQuery by rememberUpdatedState(onQueryChange)
+    val scope = rememberCoroutineScope()
+    val searchLabel = stringResource(R.string.home_search_hint)
+    val keyboard = LocalSoftwareKeyboardController.current
+
+    LaunchedEffect(textFieldState) {
+        snapshotFlow { textFieldState.text.toString() }.collect { dispatchQuery(it) }
+    }
+
+    SearchBar(
+        state = searchBarState,
+        inputField = {
+            WordSearchInput(searchBarState, textFieldState, enabled)
+        },
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+    )
+
+    ExpandedFullScreenSearchBar(
+        state = searchBarState,
+        inputField = {
+            WordSearchInput(
+                searchBarState,
+                textFieldState,
+                enabled,
+                onSearchSubmit = onSearchSubmit,
+                onBack = { scope.launch { searchBarState.animateToCollapsed() } }
+            )
+        },
+        modifier = Modifier.semantics { paneTitle = searchLabel }
+    ) {
+        WordSearchResults(
+            search = search,
+            onResultSelected = { index ->
+                keyboard?.hide()
+                onResultSelected(index)
+            },
+            onLoadMore = onLoadMore
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun WordSearchInput(
+    searchBarState: SearchBarState,
+    textFieldState: TextFieldState,
+    enabled: Boolean,
+    onSearchSubmit: ((String) -> Unit)? = null,
+    onBack: (() -> Unit)? = null
+) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    SearchBarDefaults.InputField(
+        textFieldState = textFieldState,
+        searchBarState = searchBarState,
+        onSearch = { query ->
+            onSearchSubmit?.invoke(query)
+            keyboard?.hide()
+        },
+        modifier = Modifier.fillMaxWidth(),
+        enabled = enabled,
+        readOnly = onBack == null,
+        placeholder = { Text(stringResource(R.string.home_search_hint)) },
+        leadingIcon = {
+            if (onBack == null) {
+                Icon(Icons.Rounded.Search, contentDescription = null)
+            } else {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                }
+            }
+        },
+        trailingIcon = {
+            if (textFieldState.text.isNotEmpty()) {
+                IconButton(enabled = enabled, onClick = { textFieldState.clearText() }) {
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.home_search_clear))
+                }
+            }
+        }
+    )
+}
+
+@Composable
+private fun WordSearchResults(
+    search: WordSearchViewState,
+    onResultSelected: (Int) -> Unit,
+    onLoadMore: () -> Unit
+) {
+    if (search.results.isEmpty()) {
+        Box(Modifier.fillMaxSize().imePadding()) {
+            if (search.query.isNotBlank()) SearchResultsStatus(search, onLoadMore)
+        }
+        return
+    }
+
+    key(search.query) {
+        BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
+            val maxCardHeight = maxHeight * 0.60f
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                WordSearchSelection(search, maxCardHeight, onResultSelected) { indicatorPosition ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            stringResource(R.string.home_search_results_title),
+                            modifier = Modifier.semantics { heading() },
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        HorizontalDivider(Modifier.weight(1f))
+                    }
+                    WordSearchResultsList(
+                        search = search,
+                        indicatorPosition = indicatorPosition,
+                        onResultSelected = onResultSelected,
+                        onLoadMore = onLoadMore,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SearchResultsStatus(search: WordSearchViewState, onLoadMore: () -> Unit) {
+    val error = search.error
+    val hint = search.hint
+    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
+        when {
+            search.isLoading -> CircularProgressIndicator()
+            error != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(error.resolve(), color = MaterialTheme.colorScheme.error)
+                if (search.nextPage != null) {
+                    TextButton(onClick = onLoadMore) { Text(stringResource(R.string.home_search_retry)) }
+                }
+            }
+            search.nextPage != null -> TextButton(onClick = onLoadMore) {
+                Text(stringResource(R.string.home_search_load_more))
+            }
+            hint != null -> Text(hint.resolve(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else -> Text(stringResource(R.string.home_search_no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun WordSearchResultsPreview() {
+    SloukaTheme {
+        val apple = WordSearchResult(
+            word = stringResource(R.string.preview_search_apple),
+            homonym = null,
+            forms = stringResource(R.string.preview_search_apple_forms),
+            meanings = listOf(stringResource(R.string.preview_search_apple_meaning)),
+            dictionaryId = "tsblm2022",
+            dictionaryName = stringResource(R.string.preview_search_dictionary),
+            articleId = "яблык"
+        )
+        val results = listOf(
+            apple,
+            apple.copy(
+                word = stringResource(R.string.preview_search_red_sided),
+                forms = stringResource(R.string.preview_search_red_sided_forms),
+                meanings = listOf(stringResource(R.string.preview_search_red_sided_meaning)),
+                articleId = "чырванабокі"
+            )
+        )
+        Surface {
+            WordSearchResults(
+                search = WordSearchViewState(query = apple.articleId, results = results),
+                onResultSelected = {},
+                onLoadMore = {}
+            )
+        }
+    }
+}

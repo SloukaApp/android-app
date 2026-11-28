@@ -29,9 +29,12 @@ import androidx.compose.ui.util.lerp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.slouka.app.ui.animations.PredictiveBackAnimation
 import com.slouka.app.ui.navigation.AccountRoute
 import com.slouka.app.ui.navigation.AppSettingsRoute
 import com.slouka.app.ui.navigation.SessionsRoute
@@ -40,6 +43,7 @@ import com.slouka.app.ui.screens.home.model.AccountMenuDestination
 import com.slouka.app.ui.screens.sessions.SessionsScreenRoot
 import com.slouka.app.ui.screens.settings.AppSettingsScreenRoot
 import com.slouka.app.ui.views.settings.GroupedListDefaults
+import kotlin.math.roundToInt
 
 @Composable
 internal fun AccountMenuDestinationDialog(
@@ -78,9 +82,17 @@ internal fun AccountMenuDestinationDialog(
         }
         val progress = remember { Animatable(0f) }
         var windowOrigin by remember { mutableStateOf(Offset.Unspecified) }
+        val entry by navigation.currentBackStackEntryAsState()
+        val atRoot = entry?.destination?.hasRoute<SessionsRoute>() == false
+        PredictiveBackAnimation(
+            enabled = destination != null && windowOrigin.isSpecified && atRoot,
+            progress = progress,
+            onDismiss = onDismiss
+        )
         LaunchedEffect(destination, windowOrigin.isSpecified) {
             if (windowOrigin.isSpecified) {
-                progress.animateTo(if (destination == null) 0f else 1f, tween(500))
+                val duration = if (destination == null) (500 * progress.value).roundToInt() else 500
+                progress.animateTo(if (destination == null) 0f else 1f, tween(duration))
             }
             if (destination == null) {
                 navigation.popBackStack(navigation.graph.id, inclusive = true)

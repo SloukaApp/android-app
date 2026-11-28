@@ -8,14 +8,17 @@ import com.slouka.app.account.AccountRepository
 import com.slouka.app.account.exceptions.AccountRequestException
 import com.slouka.app.settings.AppSettingsRepository
 import com.slouka.app.ui.UiText
+import com.slouka.app.words.WordSearchRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.channels.Channel
+import java.text.Normalizer
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -23,18 +26,27 @@ import javax.inject.Inject
 class HomeViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val accountRepository: AccountRepository,
-    private val appSettingsRepository: AppSettingsRepository
+    private val appSettingsRepository: AppSettingsRepository,
+    private val wordSearchRepository: WordSearchRepository
 ) : ViewModel() {
     private val page = savedStateHandle.getMutableStateFlow("home_page", HomePage.HOME).apply {
         if (value == HomePage.ACCOUNT) value = HomePage.HOME
     }
     private val query = savedStateHandle.getMutableStateFlow("home_query", "")
+    private val mSearch = MutableStateFlow(WordSearchViewState(query = query.value))
+    private var searchTerm: String? = null
+    private var searchJob: Job? = null
+    private var isSearchDebounced = false
     private val mAccountMenu = MutableStateFlow(HomeAccountMenuState())
     val accountMenu = this.mAccountMenu.asStateFlow()
-    private val mViewEffect = Channel<HomeViewEffect>(Channel.BUFFERED)
 
-    private val pageState = combine(page, query, appSettingsRepository.settings) { page, query, settings ->
-        HomeViewState(page, query, settings.flameMode, settings.animateFlameChanges)
+    private val pageState = combine(page, mSearch, appSettingsRepository.settings) { page, search, settings ->
+        HomeViewState(
+            page = page,
+            search = search,
+            flameMode = settings.flameMode,
+            animateFlameChanges = settings.animateFlameChanges
+        )
     }
 
     val state = combine(pageState, mAccountMenu, accountRepository.accountEmail) { pageState, menu, email ->
@@ -44,27 +56,51 @@ class HomeViewModel @Inject constructor(
         SharingStarted.Eagerly,
         HomeViewState(
             page = page.value,
-            query = query.value,
+            search = mSearch.value,
             flameMode = appSettingsRepository.settings.value.flameMode,
             animateFlameChanges = appSettingsRepository.settings.value.animateFlameChanges,
             accountEmail = accountRepository.accountEmail.value
         )
     )
-    val effect = mViewEffect.receiveAsFlow()
+
+    init {
+        this.startSearch(query.value)
+    }
 
     fun onEvent(event: HomeViewEvent) {
         when (event) {
             is HomeViewEvent.PageSelected -> page.value = event.page
-            is HomeViewEvent.QueryChanged -> query.value = event.query
+            is HomeViewEvent.QueryChanged -> if (this.query.value != event.query) this.startSearch(event.query)
+            is HomeViewEvent.SearchSubmitted -> this.startSearch(event.query, submitted = true)
+            is HomeViewEvent.SearchResultSelected -> this.mSearch.update { search ->
+                if (event.index in search.results.indices) search.copy(selectedIndex = event.index) else search
+            }
+            HomeViewEvent.LoadMoreSearchResults -> if (!this.mSearch.value.isLoading) this.loadSearchPage()
             is HomeViewEvent.FlameModeChanged -> this.appSettingsRepository.setFlameMode(event.mode)
             is HomeViewEvent.FlameTransitionsChanged -> this.appSettingsRepository.setAnimateFlameChanges(event.enabled)
             HomeViewEvent.OpenAccountMenu -> if (!this.mAccountMenu.value.isOpen) {
                 this.mAccountMenu.value = HomeAccountMenuState(isOpen = true)
             }
-            HomeViewEvent.DismissAccountMenu -> this.dismissAccountMenu()
-            HomeViewEvent.ManageAccountClicked -> this.openAccountDestination(HomeViewEffect.NavigateToAccount)
-            HomeViewEvent.AppSettingsClicked -> this.openAccountDestination(HomeViewEffect.NavigateToAppSettings)
-            HomeViewEvent.LogoutClicked -> this.logout()
+            HomeViewEvent.DismissAccountMenu -> this.mAccountMenu.update { menu ->
+                if (!menu.isLoggingOut && !menu.isLogoutConfirmationOpen && menu.destination == null) {
+                    HomeAccountMenuState()
+                } else menu
+            }
+            is HomeViewEvent.AccountDestinationSelected -> this.mAccountMenu.update { menu ->
+                if (menu.isOpen && !menu.isLoggingOut && !menu.isLogoutConfirmationOpen && menu.destination == null) {
+                    menu.copy(destination = event.destination)
+                } else menu
+            }
+            HomeViewEvent.AccountDestinationDismissed -> this.mAccountMenu.update { it.copy(destination = null) }
+            HomeViewEvent.LogoutClicked -> this.mAccountMenu.update { menu ->
+                if (menu.isOpen && !menu.isLoggingOut && menu.destination == null) {
+                    menu.copy(isLogoutConfirmationOpen = true)
+                } else menu
+            }
+            HomeViewEvent.LogoutConfirmationDismissed -> this.mAccountMenu.update {
+                it.copy(isLogoutConfirmationOpen = false)
+            }
+            HomeViewEvent.LogoutConfirmed -> this.logout()
             HomeViewEvent.LogoutArrowFinished -> {
                 val menu = this.mAccountMenu.value
                 if (menu.logoutPhase == LogoutPhase.CONFIRMED) {
@@ -77,24 +113,83 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun dismissAccountMenu(): Boolean {
-        val menu = this.mAccountMenu.value
-        if (!menu.isOpen || menu.isLoggingOut) return false
+    private fun startSearch(value: String, submitted: Boolean = false) {
+        this.query.value = value
+        val term = value.trim().lowercase()
+        val length = Character.codePointCount(term, 0, term.length)
+        val valid = length <= MaxSearchLength && value.none { it.code < 32 || it.code == 127 }
+        val current = this.mSearch.value
+        val needsSubmit = this.isSearchDebounced || current.hint != null || current.error != null
+        if (valid && term == this.searchTerm && (!submitted || !needsSubmit)) {
+            this.mSearch.value = current.copy(query = value)
+            return
+        }
 
-        this.mAccountMenu.value = HomeAccountMenuState()
-        return true
+        this.searchJob?.cancel()
+        this.isSearchDebounced = false
+        this.searchTerm = term.takeIf { valid && term.isNotEmpty() }
+        val needsMoreInput = valid && !submitted && length in 1 until MinSearchLength
+        val search = WordSearchViewState(
+            query = value,
+            nextPage = 1.takeIf { this.searchTerm != null && !needsMoreInput },
+            hint = UiText.Resource(R.string.home_search_more_characters).takeIf { needsMoreInput },
+            error = UiText.Resource(R.string.home_search_invalid_query).takeUnless { valid }
+        )
+        if (search.nextPage == null) {
+            this.mSearch.value = search
+        } else {
+            this.loadSearchPage(search, debounce = !submitted)
+        }
     }
 
-    private fun openAccountDestination(effect: HomeViewEffect) {
-        if (!this.dismissAccountMenu()) return
-        this.viewModelScope.launch { this@HomeViewModel.mViewEffect.send(effect) }
+    private fun loadSearchPage(search: WordSearchViewState = this.mSearch.value, debounce: Boolean = false) {
+        val page = search.nextPage ?: return
+        val term = this.searchTerm ?: return
+        this.isSearchDebounced = debounce
+        this.mSearch.value = search.copy(isLoading = true, hint = null, error = null)
+        this.searchJob = this.viewModelScope.launch {
+            if (debounce) delay(SearchDebounceMillis)
+            isSearchDebounced = false
+            wordSearchRepository.search(term, page).fold(
+                onSuccess = { response ->
+                    mSearch.update { current ->
+                        val results = (current.results + response.results).distinct()
+                        val articleCount = results.distinctBy { it.dictionaryId to it.articleId }.size
+                        val hasMore = results.size > current.results.size &&
+                            (response.totalArticles == null || articleCount < response.totalArticles)
+                        val selectedIndex = if (page == 1) {
+                            val normalizedTerm = normalizeHeadword(term)
+                            results.indexOfFirst { normalizeHeadword(it.word) == normalizedTerm }.coerceAtLeast(0)
+                        } else current.selectedIndex
+                        current.copy(
+                            results = results,
+                            selectedIndex = selectedIndex,
+                            nextPage = (page + 1).takeIf { hasMore },
+                            isLoading = false
+                        )
+                    }
+                },
+                onFailure = {
+                    mSearch.update {
+                        it.copy(isLoading = false, error = UiText.Resource(R.string.home_search_error))
+                    }
+                }
+            )
+        }
     }
+
+    private fun normalizeHeadword(value: String): String =
+        Normalizer.normalize(value.replace("\u0301", "").lowercase(), Normalizer.Form.NFC)
 
     private fun logout() {
         val menu = this.mAccountMenu.value
-        if (!menu.isOpen || menu.isLoggingOut) return
+        if (!menu.isLogoutConfirmationOpen || menu.isLoggingOut) return
 
-        this.mAccountMenu.value = menu.copy(logoutPhase = LogoutPhase.REQUESTING, logoutError = null)
+        this.mAccountMenu.value = menu.copy(
+            logoutPhase = LogoutPhase.REQUESTING,
+            logoutError = null,
+            isLogoutConfirmationOpen = false
+        )
 
         this.viewModelScope.launch {
             this@HomeViewModel.mAccountMenu.value = this@HomeViewModel.accountRepository.logout().fold(
@@ -106,5 +201,11 @@ class HomeViewModel @Inject constructor(
                 }
             )
         }
+    }
+
+    private companion object {
+        const val MinSearchLength = 2
+        const val MaxSearchLength = 200
+        const val SearchDebounceMillis = 500L
     }
 }
