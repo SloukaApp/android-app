@@ -10,6 +10,8 @@ import com.slouka.app.network.api.AccountApi
 import com.slouka.app.network.api.AuthenticationApi
 import com.slouka.app.network.api.requests.LoginRequest
 import com.slouka.app.network.api.requests.PasswordChangeRequest
+import com.slouka.app.network.api.requests.PasswordResetConfirmRequest
+import com.slouka.app.network.api.requests.PasswordResetRequest
 import com.slouka.app.network.api.requests.RegisterRequest
 import com.slouka.app.network.api.requests.ResendCodeRequest
 import com.slouka.app.network.api.requests.VerificationRequest
@@ -60,6 +62,15 @@ class AccountRepository @Inject internal constructor(
     suspend fun resendConfirmationCode(email: String, password: String): Result<Unit> = this.request("resend code") {
         this.api.resendConfirmationCode(ResendCodeRequest(email = email.trim(), password = password))
     }
+
+    suspend fun requestPasswordReset(email: String): Result<Unit> = this.request("request password reset") {
+        this.api.requestPasswordReset(PasswordResetRequest(email = email.trim()))
+    }
+
+    suspend fun resetPassword(email: String, code: String, newPassword: String): Result<Unit> =
+        this.request("confirm password reset") {
+            this.api.confirmPasswordReset(PasswordResetConfirmRequest(email.trim(), code, newPassword))
+        }
 
     suspend fun logout(): Result<Unit> = this.logout("logout", this.accountApi::logout)
 

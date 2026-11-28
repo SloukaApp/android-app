@@ -42,6 +42,7 @@ fun OtpCodeField(
     cellSize: Dp = 48.dp,
     animateCells: Boolean = true,
     isError: Boolean = false,
+    hideKeyboardOnComplete: Boolean = true,
 ) {
     var isTextFieldFocused by remember { mutableStateOf(false) }
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -61,7 +62,7 @@ fun OtpCodeField(
             if (filteredText != otpText && filteredText.length <= otpCount) {
                 onOtpTextChange(filteredText)
                 if (filteredText.length == otpCount) {
-                    keyboardController?.hide()
+                    if (hideKeyboardOnComplete) keyboardController?.hide()
                     onOtpComplete(filteredText)
                 }
             }

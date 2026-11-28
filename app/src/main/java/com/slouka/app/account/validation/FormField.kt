@@ -5,5 +5,6 @@ enum class FormField {
     CURRENT_PASSWORD,
     PASSWORD,
     CONFIRMATION,
+    CODE,
     CONSENT
 }

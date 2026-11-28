@@ -4,6 +4,8 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
@@ -11,6 +13,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import com.slouka.app.ui.screens.account.AccountScreenRoot
@@ -20,13 +23,18 @@ import com.slouka.app.ui.screens.home.model.HomeViewModel
 import com.slouka.app.ui.screens.sessions.SessionsScreenRoot
 import com.slouka.app.ui.screens.settings.AppSettingsScreenRoot
 import com.slouka.app.ui.screens.login.LoginScreenRoot
+import com.slouka.app.ui.screens.passwordreset.PasswordResetCodeScreen
+import com.slouka.app.ui.screens.passwordreset.PasswordResetEmailScreen
+import com.slouka.app.ui.screens.passwordreset.model.PasswordResetViewModel
 import com.slouka.app.ui.screens.register.RegisterScreenRoot
 import com.slouka.app.ui.animations.AuthPanelTransitionMillis
+import com.slouka.app.ui.animations.PasswordResetTransitionMillis
 import com.slouka.app.ui.views.decos.memberAvatarSharedElement
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -47,9 +55,13 @@ fun SloukaNavigation(
     var playMemberAvatarTransition by remember { mutableStateOf(false) }
     var closeLoginPanels by remember { mutableStateOf(false) }
     var revealHomeOnEnter by rememberSaveable { mutableStateOf(startDestination == HomeRoute) }
+    var resetEmail by remember { mutableStateOf("") }
+    var resetNotice by rememberSaveable { mutableIntStateOf(0) }
     val openHome = { fromClubCard: Boolean ->
         playMemberAvatarTransition = fromClubCard
         revealHomeOnEnter = true
+        resetEmail = ""
+        resetNotice = 0
         onHomeOpened()
         controller.navigate(HomeRoute) {
             popUpTo(LoginRoute) { inclusive = true }
@@ -93,11 +105,53 @@ fun SloukaNavigation(
                     onNavigateToRegister = {
                         controller.navigate(RegisterRoute)
                     },
+                    onNavigateToPasswordReset = { email ->
+                        resetEmail = email
+                        controller.navigate(PasswordResetRoute) { launchSingleTop = true }
+                    },
                     onNavigateToHome = { openHome(true) },
                     onHomeShortcut = { openHome(false) },
                     closePanelsOnEnter = closeLoginPanels,
-                    passwordChanged = passwordChanged
+                    passwordChanged = passwordChanged,
+                    resetNotice = resetNotice,
+                    resetEmail = resetEmail
                 )
+            }
+
+            navigation<PasswordResetRoute>(startDestination = PasswordResetEmailRoute) {
+                composable<PasswordResetEmailRoute>(
+                    enterTransition = { fadeIn(tween(PasswordResetTransitionMillis)) },
+                    exitTransition = { fadeOut(tween(280)) },
+                    popEnterTransition = { fadeIn(tween(300)) },
+                    popExitTransition = { fadeOut(tween(PasswordResetTransitionMillis)) }
+                ) { entry ->
+                    val parent = remember(entry) { controller.getBackStackEntry(PasswordResetRoute) }
+                    val viewModel: PasswordResetViewModel = hiltViewModel(parent)
+                    PasswordResetEmailScreen(
+                        viewModel = viewModel,
+                        initialEmail = resetEmail,
+                        visibilityScope = this,
+                        onBack = { controller.popBackStack() },
+                        onCodeReady = { controller.navigate(PasswordResetCodeRoute) { launchSingleTop = true } }
+                    )
+                }
+                composable<PasswordResetCodeRoute>(
+                    enterTransition = { fadeIn(tween(300)) + slideInVertically(tween(300)) { it / 16 } },
+                    popExitTransition = { fadeOut(tween(300)) + slideOutVertically(tween(300)) { it / 16 } }
+                ) { entry ->
+                    val parent = remember(entry) { controller.getBackStackEntry(PasswordResetRoute) }
+                    val viewModel: PasswordResetViewModel = hiltViewModel(parent)
+                    PasswordResetCodeScreen(
+                        viewModel = viewModel,
+                        visibilityScope = this,
+                        onBack = { controller.popBackStack() },
+                        onPasswordReset = { email ->
+                            resetEmail = email
+                            resetNotice++
+                            controller.popBackStack(LoginRoute, inclusive = false)
+                        }
+                    )
+                }
             }
 
             composable<RegisterRoute>(

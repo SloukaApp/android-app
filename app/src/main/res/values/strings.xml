@@ -3,7 +3,7 @@
     <string name="app_name" translatable="false">Slouka</string>
     <string name="common_back">Back</string>
 
-    <!-- Shared fields and validation for login, registration and password change -->
+    <!-- Shared fields and validation for authentication and password screens -->
     <string name="auth_email">Email</string>
     <string name="auth_password">Password</string>
     <string name="auth_password_hide">Hide password</string>
@@ -18,6 +18,7 @@
     <string name="login_title">Log in</string>
     <string name="login_description">Use your Slouka account to learn words. Login with it in form below!</string>
     <string name="login_password_changed">Password changed. Log in with your new password.</string>
+    <string name="login_forgot_password">Forgot password?</string>
     <string name="login_divider_or">OR</string>
     <string name="login_create_account">Create an account</string>
     <string name="login_card_title">Club card</string>
@@ -25,6 +26,20 @@
     <string name="login_card_club_name" translatable="false">Slouka Club</string>
     <string name="login_error_invalid_credentials">Email or password is incorrect. Please try again.</string>
     <string name="login_error_request">Could not log in. Please try again.</string>
+
+    <!-- Password reset request and confirmation -->
+    <string name="password_reset_request_title">Reset password</string>
+    <string name="password_reset_request_description">Enter your email address to request a password reset code.</string>
+    <string name="password_reset_send_code">Send code</string>
+    <string name="password_reset_code_title">Set a new password</string>
+    <string name="password_reset_code_label">Reset code</string>
+    <string name="password_reset_confirm">Reset password</string>
+    <string name="password_reset_edit_email">Change email address</string>
+    <string name="password_reset_error_send">Could not request a code. Please try again.</string>
+    <string name="password_reset_error_confirm">Could not reset the password. Please try again.</string>
+    <string name="password_reset_error_code_length">Enter the six-character reset code.</string>
+    <string name="password_reset_error_code">This code is invalid or has expired.</string>
+    <string name="password_reset_error_rate_limit">Too many attempts. Try again later.</string>
 
     <!-- RegisterScreen and RegisterFormPart -->
     <string name="register_title">Register</string>

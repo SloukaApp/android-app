@@ -43,7 +43,6 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentType
-import androidx.compose.ui.semantics.onFillData
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
@@ -72,6 +71,7 @@ import com.slouka.app.ui.screens.account.password.parts.PasswordChangeTicket
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.views.bars.AdvancedLinearProgressBar
 import com.slouka.app.ui.views.fields.PasswordField
+import com.slouka.app.ui.views.fields.newPasswordAutofill
 import com.slouka.app.ui.views.snackbars.SlidingSnackbarHost
 import kotlinx.coroutines.launch
 
@@ -117,15 +117,8 @@ private fun PasswordChangeScreen(
     var progressIsIndeterminate by remember { mutableStateOf(isLoading) }
     val steps = remember { intArrayOf(-1) }
     val feedback = Modifier.rememberInvalidInputFeedback(state.invalidAttempt)
-    val newPasswordAutofill = Modifier.semantics {
-        contentType = ContentType.NewPassword
-        onFillData { data ->
-            val password = data.textValue?.toString() ?: return@onFillData false
-            if (!canEdit || password.isEmpty()) return@onFillData false
-
-            onEvent(PasswordChangeViewEvent.NewPasswordAutofilled(password))
-            true
-        }
+    val newPasswordAutofill = Modifier.newPasswordAutofill(canEdit) {
+        onEvent(PasswordChangeViewEvent.NewPasswordAutofilled(it))
     }
     fun fieldModifier(field: FormField): Modifier =
         (if (field in state.shakenFields) feedback else Modifier).fillMaxWidth()

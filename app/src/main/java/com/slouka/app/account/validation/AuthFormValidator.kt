@@ -5,8 +5,11 @@ import com.slouka.app.R
 import javax.inject.Inject
 
 class AuthFormValidator @Inject constructor() {
+    fun validateEmail(email: String): Int? =
+        R.string.auth_error_invalid_email.takeUnless { Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() }
+
     fun validateLogin(email: String, password: String): Map<FormField, Int> = buildMap {
-        validateEmail(email)
+        validateEmail(email)?.let { put(FormField.EMAIL, it) }
         if (password.isBlank()) put(FormField.PASSWORD, R.string.auth_error_password_required)
     }
 
@@ -16,7 +19,7 @@ class AuthFormValidator @Inject constructor() {
         passwordConfirmation: String,
         isConsentActive: Boolean
     ): Map<FormField, Int> = buildMap {
-        validateEmail(email)
+        validateEmail(email)?.let { put(FormField.EMAIL, it) }
         validateNewPassword(password, passwordConfirmation)
         if (!isConsentActive) put(FormField.CONSENT, R.string.register_error_consent_required)
     }
@@ -30,10 +33,13 @@ class AuthFormValidator @Inject constructor() {
         validateNewPassword(newPassword, passwordConfirmation)
     }
 
-    private fun MutableMap<FormField, Int>.validateEmail(email: String) {
-        if (!Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
-            put(FormField.EMAIL, R.string.auth_error_invalid_email)
-        }
+    fun validatePasswordReset(
+        code: String,
+        newPassword: String,
+        passwordConfirmation: String
+    ): Map<FormField, Int> = buildMap {
+        if (!PasswordResetCode.matches(code)) put(FormField.CODE, R.string.password_reset_error_code_length)
+        validateNewPassword(newPassword, passwordConfirmation)
     }
 
     private fun MutableMap<FormField, Int>.validateNewPassword(password: String, passwordConfirmation: String) {
@@ -47,5 +53,9 @@ class AuthFormValidator @Inject constructor() {
         } else if (passwordConfirmation.isBlank()) {
             put(FormField.CONFIRMATION, R.string.auth_error_confirmation_required)
         }
+    }
+
+    private companion object {
+        val PasswordResetCode = Regex("[A-Za-z0-9]{6}")
     }
 }
