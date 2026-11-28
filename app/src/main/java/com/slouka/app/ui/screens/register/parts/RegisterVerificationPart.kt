@@ -3,7 +3,6 @@ package com.slouka.app.ui.screens.register.parts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -42,13 +40,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.lerp
 import com.slouka.app.R
 import com.slouka.app.ui.animations.VerificationEnvelope
 import com.slouka.app.ui.animations.rememberInvalidInputFeedback
 import com.slouka.app.ui.screens.register.model.EnvelopeReplacement
 import com.slouka.app.ui.screens.register.model.RegisterViewEvent
 import com.slouka.app.ui.screens.register.model.RegisterViewState
+import com.slouka.app.ui.views.decos.VerificationStamp
 import com.slouka.app.ui.views.fields.OtpCodeField
 import kotlinx.coroutines.delay
 import kotlin.random.Random
@@ -205,7 +203,14 @@ private fun VerificationLetter(
 
         Box(Modifier.heightIn(min = 20.dp), contentAlignment = Alignment.Center) {
             if (showStamp) {
-                VerificationStamp(impression = stampImpression)
+                VerificationStamp(impression = stampImpression) {
+                    Text(
+                        text = stringResource(R.string.verification_stamp),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
             } else {
                 state.codeError?.let {
                     Text(
@@ -219,27 +224,4 @@ private fun VerificationLetter(
             }
         }
     }
-}
-
-@Composable
-private fun VerificationStamp(impression: State<Float>) {
-    val ink = MaterialTheme.colorScheme.primary
-    val shape = RoundedCornerShape(4.dp)
-
-    Text(
-        text = stringResource(R.string.verification_stamp),
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.Bold,
-        color = ink,
-        modifier = Modifier
-            .semantics { liveRegion = LiveRegionMode.Polite }
-            .graphicsLayer {
-                alpha = impression.value
-                scaleX = lerp(1.35f, 1f, impression.value)
-                scaleY = scaleX
-                rotationZ = -8f
-            }
-            .border(2.dp, ink, shape)
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-    )
 }
