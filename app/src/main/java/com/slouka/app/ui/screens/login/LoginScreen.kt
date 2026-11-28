@@ -72,7 +72,8 @@ import com.slouka.app.ui.views.decos.memberAvatarSharedElement
 import com.slouka.app.ui.views.dividers.TextDivider
 import com.slouka.app.ui.views.fields.PasswordField
 import com.slouka.app.ui.views.forms.AuthFormLayout
-import com.slouka.app.ui.views.snackbars.ErrorSnackbarHost
+import com.slouka.app.ui.views.snackbars.SlidingSnackbarHost
+import com.slouka.app.ui.views.snackbars.SuccessSnackbarVisuals
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
@@ -132,7 +133,7 @@ fun SharedTransitionScope.LoginScreen(
         containerColor = if (closingPanels) Color.Transparent else MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onBackground,
         snackbarHost = {
-            if (!state.isLoginSuccessful) ErrorSnackbarHost(snackbarHostState)
+            if (!state.isLoginSuccessful) SlidingSnackbarHost(snackbarHostState)
         },
         topBar = {
             ProgressTopAppBar(
@@ -255,12 +256,29 @@ fun SharedTransitionScope.LoginScreenRoot(
     onHomeShortcut: () -> Unit,
     modifier: Modifier = Modifier,
     closePanelsOnEnter: Boolean = false,
+    passwordChanged: Boolean = false,
     viewModel: LoginViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current
+    val passwordChangedMessage = stringResource(R.string.login_password_changed)
+    val transition = visibilityScope.transition
+    val entered = transition.currentState == EnterExitState.Visible &&
+        transition.targetState == EnterExitState.Visible
+    var passwordChangeShown by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(passwordChanged, entered, lifecycleOwner, passwordChangedMessage) {
+        if (!passwordChanged || !entered || passwordChangeShown) return@LaunchedEffect
+
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            if (!passwordChangeShown) {
+                passwordChangeShown = true
+                snackbarHostState.showSnackbar(SuccessSnackbarVisuals(passwordChangedMessage))
+            }
+        }
+    }
 
     LaunchedEffect(viewModel.effect, lifecycleOwner, resources) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {

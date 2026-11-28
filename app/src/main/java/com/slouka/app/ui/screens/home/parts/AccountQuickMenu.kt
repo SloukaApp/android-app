@@ -115,6 +115,7 @@ internal fun BoxScope.AccountQuickMenu(
     accountEmail: String?,
     avatarOrigin: Offset,
     motion: Animatable<Float, AnimationVector1D>,
+    hideCard: Boolean,
     onEvent: (HomeViewEvent) -> Unit
 ) {
     val visible = state.isOpen
@@ -200,7 +201,9 @@ internal fun BoxScope.AccountQuickMenu(
         }
 
         Box(
-            modifier = Modifier.onGloballyPositioned { dialogOrigin = it.localToScreen(Offset.Zero) },
+            modifier = Modifier
+                .graphicsLayer { alpha = if (hideCard) 0f else 1f }
+                .onGloballyPositioned { dialogOrigin = it.localToScreen(Offset.Zero) },
             contentAlignment = AbsoluteAlignment.TopLeft
         ) {
             val interactive by remember(motion) { derivedStateOf { motion.value >= 0.99f } }

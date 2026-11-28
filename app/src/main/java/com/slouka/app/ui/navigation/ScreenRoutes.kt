@@ -18,4 +18,7 @@ data object AccountRoute
 data object SessionsRoute
 
 @Serializable
+data object PasswordChangeRoute
+
+@Serializable
 data object AppSettingsRoute

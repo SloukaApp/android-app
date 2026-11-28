@@ -3,17 +3,21 @@
     <string name="app_name" translatable="false">Slouka</string>
     <string name="common_back">Back</string>
 
-    <!-- Shared fields and validation for LoginScreen and RegisterFormPart -->
+    <!-- Shared fields and validation for login, registration and password change -->
     <string name="auth_email">Email</string>
     <string name="auth_password">Password</string>
     <string name="auth_password_hide">Hide password</string>
     <string name="auth_password_show">Show password</string>
     <string name="auth_error_invalid_email">Enter a valid email address.</string>
     <string name="auth_error_password_required">Enter a password.</string>
+    <string name="auth_error_password_length">Use at least 8 characters.</string>
+    <string name="auth_error_password_mismatch">Passwords must match.</string>
+    <string name="auth_error_confirmation_required">Confirm your password.</string>
 
     <!-- LoginScreen and LoginClubCard -->
     <string name="login_title">Log in</string>
     <string name="login_description">Use your Slouka account to learn words. Login with it in form below!</string>
+    <string name="login_password_changed">Password changed. Log in with your new password.</string>
     <string name="login_divider_or">OR</string>
     <string name="login_create_account">Create an account</string>
     <string name="login_card_title">Club card</string>
@@ -29,9 +33,6 @@
     <string name="register_confirm_password">Again password</string>
     <string name="register_divider_and">AND</string>
     <string name="register_consent">I consent to Slouka using my email to manage my account.</string>
-    <string name="register_error_password_length">Use at least 8 characters.</string>
-    <string name="register_error_password_mismatch">Passwords must match.</string>
-    <string name="register_error_confirmation_required">Confirm your password.</string>
     <string name="register_error_consent_required">Confirm your consent to continue.</string>
     <string name="register_error_request">Could not register. Please try again.</string>
 
@@ -85,7 +86,18 @@
     <string name="account_menu_logout">Sign out</string>
     <string name="account_menu_signing_out">Signing out…</string>
     <string name="account_menu_error_logout">Could not log out. Please try again.</string>
+    <string name="account_security">Security</string>
     <string name="account_sessions">Sessions</string>
+
+    <!-- PasswordChangeScreen -->
+    <string name="password_change_title">Change password</string>
+    <string name="password_change_current">Current password</string>
+    <string name="password_change_new">New password</string>
+    <string name="password_change_confirm">Repeat new password</string>
+    <string name="password_change_sign_in_again">You’ll need to log in again on all your devices.</string>
+    <string name="password_change_error_current">Current password is incorrect.</string>
+    <string name="password_change_error_request">Could not change the password. Please try again.</string>
+    <string name="password_change_success">Password changed</string>
 
     <!-- SignOutConfirmationDialog -->
     <string name="sign_out_cancel">Cancel</string>

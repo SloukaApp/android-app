@@ -26,6 +26,7 @@ class SessionManager @Inject constructor(
 
     private var mTokens: SessionTokens? = null
     private var mTokensLoaded = false
+    private var mPendingPasswordChange: SessionReset? = null
     private val mSessionResets = MutableStateFlow(SessionReset())
     private val mAccountEmail = MutableStateFlow<String?>(null)
 
@@ -95,7 +96,26 @@ class SessionManager @Inject constructor(
 
     @Synchronized
     internal fun resetAfterLogout(expected: SessionTokens?) {
-        if (this.mTokens?.sessionId === expected?.sessionId) this.reset(isLogout = true)
+        if (this.mTokens?.sessionId === expected?.sessionId) this.reset(SessionResetReason.LOGOUT)
+    }
+
+    // Remove the revoked credentials immediately. The screen publishes the reset after its success animation.
+    @Synchronized
+    internal fun clearAfterPasswordChange(expected: SessionTokens): () -> Unit {
+        if (this.mTokens?.sessionId !== expected.sessionId) return {}
+
+        this.clearTokens()
+        val reset = this.nextReset(SessionResetReason.PASSWORD_CHANGE_PENDING)
+        this.mPendingPasswordChange = reset
+        this.mSessionResets.value = reset
+        return { this.finishPasswordChange(reset) }
+    }
+
+    @Synchronized
+    private fun finishPasswordChange(reset: SessionReset) {
+        if (this.mPendingPasswordChange !== reset) return
+        this.mPendingPasswordChange = null
+        this.mSessionResets.value = this.nextReset(SessionResetReason.PASSWORD_CHANGED)
     }
 
     private fun storeTokens(tokens: SessionTokens) {
@@ -108,6 +128,7 @@ class SessionManager @Inject constructor(
         )
         this.mTokens = tokens
         this.mTokensLoaded = true
+        this.mPendingPasswordChange = null
         this.mAccountEmail.value = tokens.email
     }
 
@@ -115,13 +136,21 @@ class SessionManager @Inject constructor(
      * Resets tokens in local storage and in context.
      */
     @Synchronized
-    fun reset() = this.reset(isLogout = false)
+    fun reset() = this.reset(SessionResetReason.INVALIDATED)
 
-    private fun reset(isLogout: Boolean) {
+    private fun reset(reason: SessionResetReason) {
+        this.clearTokens()
+        this.mSessionResets.value = this.nextReset(reason)
+    }
+
+    private fun nextReset(reason: SessionResetReason) =
+        SessionReset(this.mSessionResets.value.sequence + 1, reason)
+
+    private fun clearTokens() {
         this.storage.get().clear()
         this.mTokens = null
         this.mTokensLoaded = true
+        this.mPendingPasswordChange = null
         this.mAccountEmail.value = null
-        this.mSessionResets.value = SessionReset(this.mSessionResets.value.sequence + 1, isLogout)
     }
 }

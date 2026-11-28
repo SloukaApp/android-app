@@ -30,7 +30,8 @@ fun PasswordField(
     enabled: Boolean,
     imeAction: ImeAction,
     modifier: Modifier = Modifier,
-    error: String? = null
+    error: String? = null,
+    helperText: String? = null
 ) {
     var isVisible by rememberSaveable { mutableStateOf(false) }
     val showPassword = enabled && isVisible
@@ -41,7 +42,7 @@ fun PasswordField(
         label = { Text(label) },
         enabled = enabled,
         isError = error != null,
-        supportingText = error?.let { message -> { Text(message) } },
+        supportingText = (error ?: helperText)?.let { message -> { Text(message) } },
         singleLine = true,
         visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(
