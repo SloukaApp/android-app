@@ -22,6 +22,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,15 +69,19 @@ fun AdvancedLinearProgressBar(
     val loadingSegments = remember(steps.size) {
         List(steps.size) { mutableStateOf(false) }
     }
+    val filledSegments = remember(steps.size) {
+        List(steps.size) { mutableStateOf(false) }
+    }
 
     val hasRunningSegments = loadingSegments.any { it.value }
+    val hasFilledSegments = filledSegments.any { it.value }
     val isIndeterminate = hasRunningSegments || (isVisible && steps.any { it < 0 })
     LaunchedEffect(isIndeterminate) {
         onIndeterminateChanged(isIndeterminate)
     }
 
     AnimatedVisibility(
-        visible = isVisible || hasRunningSegments,
+        visible = isVisible || hasRunningSegments || hasFilledSegments,
         enter = expandVertically() + fadeIn(),
         exit = shrinkVertically() + fadeOut(),
         modifier = modifier
@@ -84,10 +90,11 @@ fun AdvancedLinearProgressBar(
             steps.forEachIndexed { index, step ->
                 val loading = loadingSegments[index]
                 ProgressSegment(
-                    step = step,
+                    step = if (isVisible) step else 0,
                     isVisible = isVisible,
                     isLoading = loading.value,
                     onLoadingChanged = { loading.value = it },
+                    filledState = filledSegments[index],
                     modifier = Modifier.weight(1f).height(4.dp).clip(CircleShape)
                 )
             }
@@ -102,17 +109,20 @@ private fun ProgressSegment(
     isVisible: Boolean,
     isLoading: Boolean,
     onLoadingChanged: (Boolean) -> Unit,
+    filledState: MutableState<Boolean>,
     modifier: Modifier = Modifier
 ) {
     val phase = remember { Animatable(0f) }
     var finishingLines by remember { mutableStateOf<List<LoadingLine>?>(null) }
     val shouldLoad = isVisible && step < 0
     val showLoading = shouldLoad || isLoading
-    val progress by animateFloatAsState(
+    val progress = animateFloatAsState(
         targetValue = if (showLoading) 0f else step.coerceIn(0, 100) / 100f,
         animationSpec = tween(durationMillis = 500),
         label = "segment_progress"
     )
+    val filled by remember(progress) { derivedStateOf { progress.value > 0f } }
+    LaunchedEffect(filled) { filledState.value = filled }
 
     LaunchedEffect(shouldLoad) {
         if (shouldLoad) {
@@ -166,7 +176,7 @@ private fun ProgressSegment(
         }
     } else {
         LinearProgressIndicator(
-            progress = { progress },
+            progress = { progress.value },
             modifier = modifier,
             color = color,
             trackColor = trackColor,

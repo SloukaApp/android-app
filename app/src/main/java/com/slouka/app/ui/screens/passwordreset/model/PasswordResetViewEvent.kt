@@ -9,6 +9,6 @@ internal sealed interface PasswordResetViewEvent {
     data object RequestCode : PasswordResetViewEvent
     data object ResendCode : PasswordResetViewEvent
     data object ConfirmReset : PasswordResetViewEvent
-    data object EmailStepOpened : PasswordResetViewEvent
-    data object CodeStepOpened : PasswordResetViewEvent
+    data object ChangeEmail : PasswordResetViewEvent
+    data object CodeRequestAnimationFinished : PasswordResetViewEvent
 }

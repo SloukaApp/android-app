@@ -13,6 +13,17 @@ internal data class PasswordResetViewState(
     val invalidAttempt: Int = 0,
     val codeRevision: Int = 0
 ) {
+    val step: PasswordResetViewStep
+        get() = when (phase) {
+            PasswordResetPhase.EMAIL, PasswordResetPhase.REQUESTING_CODE, PasswordResetPhase.CODE_READY ->
+                PasswordResetViewStep.EMAIL
+            PasswordResetPhase.CODE, PasswordResetPhase.RESENDING_CODE, PasswordResetPhase.RESETTING,
+            PasswordResetPhase.RESET -> PasswordResetViewStep.CODE
+        }
+
+    val canEdit: Boolean
+        get() = phase == PasswordResetPhase.EMAIL || phase == PasswordResetPhase.CODE
+
     val isLoading: Boolean
         get() = phase == PasswordResetPhase.REQUESTING_CODE ||
             phase == PasswordResetPhase.RESENDING_CODE ||

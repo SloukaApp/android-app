@@ -57,10 +57,10 @@ internal class PasswordResetViewModel @Inject constructor(
             PasswordResetViewEvent.RequestCode -> this.sendCode(resend = false)
             PasswordResetViewEvent.ResendCode -> this.sendCode(resend = true)
             PasswordResetViewEvent.ConfirmReset -> this.confirmReset()
-            PasswordResetViewEvent.EmailStepOpened -> this.mViewState.update {
+            PasswordResetViewEvent.ChangeEmail -> this.mViewState.update {
                 if (it.phase == PasswordResetPhase.CODE) PasswordResetViewState(email = it.email) else it
             }
-            PasswordResetViewEvent.CodeStepOpened -> this.mViewState.update {
+            PasswordResetViewEvent.CodeRequestAnimationFinished -> this.mViewState.update {
                 if (it.phase == PasswordResetPhase.CODE_READY) it.copy(phase = PasswordResetPhase.CODE) else it
             }
         }
