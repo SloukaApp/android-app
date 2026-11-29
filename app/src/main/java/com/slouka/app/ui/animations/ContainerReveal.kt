@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.util.lerp
 
-internal fun Modifier.revealAccountDestination(
+internal fun Modifier.revealContainer(
     anchor: () -> Rect?,
     shape: RoundedCornerShape,
     container: Color,

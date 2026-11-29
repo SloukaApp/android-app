@@ -5,7 +5,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,14 +36,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
@@ -60,6 +56,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.slouka.app.R
+import com.slouka.app.ui.views.fadeScrollEdges
 import com.slouka.app.words.WordSearchResult
 
 @Composable
@@ -108,7 +105,7 @@ internal fun WordSearchCard(result: WordSearchResult, maxHeight: Dp, onAdd: () -
             if (result.meanings.isNotEmpty()) {
                 Box(
                     Modifier.fillMaxWidth().weight(1f, fill = false)
-                        .fadeMeaningEdges(meaningsScroll, colors.secondaryContainer)
+                        .fadeScrollEdges(meaningsScroll, colors.secondaryContainer)
                         .verticalScroll(meaningsScroll)
                 ) {
                     WordSearchMeanings(result.meanings, expanded)
@@ -132,30 +129,6 @@ internal fun WordSearchCard(result: WordSearchResult, maxHeight: Dp, onAdd: () -
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-        }
-    }
-}
-
-private fun Modifier.fadeMeaningEdges(scroll: ScrollState, background: Color): Modifier = drawWithCache {
-    val fadeHeight = minOf(20.dp.toPx(), size.height / 2f)
-    if (fadeHeight <= 0f) return@drawWithCache onDrawWithContent { drawContent() }
-
-    val fadeSize = Size(size.width, fadeHeight)
-    val transparent = background.copy(alpha = 0f)
-    val bottom = size.height - fadeHeight
-    val topFade = Brush.verticalGradient(listOf(background, transparent), endY = fadeHeight)
-    val bottomFade = Brush.verticalGradient(listOf(transparent, background), startY = bottom, endY = size.height)
-
-    onDrawWithContent {
-        drawContent()
-        val above = scroll.value
-        val below = scroll.maxValue - above
-        if (above > 0) {
-            drawRect(topFade, size = fadeSize, alpha = (above / fadeHeight).coerceAtMost(1f))
-        }
-        if (below > 0) {
-            drawRect(bottomFade, topLeft = Offset(0f, bottom), size = fadeSize,
-                alpha = (below / fadeHeight).coerceAtMost(1f))
         }
     }
 }

@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FabPosition
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -47,12 +49,18 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.slouka.app.R
+import com.slouka.app.ui.screens.home.model.DecksViewEvent
+import com.slouka.app.ui.screens.home.model.DecksViewModel
+import com.slouka.app.ui.screens.home.model.DecksViewState
 import com.slouka.app.ui.screens.home.model.HomePage
 import com.slouka.app.ui.screens.home.model.HomeViewEvent
 import com.slouka.app.ui.screens.home.model.HomeViewModel
 import com.slouka.app.ui.screens.home.model.HomeViewState
 import com.slouka.app.ui.screens.home.model.WordSearchViewState
 import com.slouka.app.ui.screens.home.parts.AccountQuickMenu
+import com.slouka.app.ui.screens.home.parts.CreateDeckAction
+import com.slouka.app.ui.screens.home.parts.DeckManagementOverlay
+import com.slouka.app.ui.screens.home.parts.DeckMenuAnchor
 import com.slouka.app.ui.screens.home.parts.DecksPageView
 import com.slouka.app.ui.screens.home.parts.DictionaryPageView
 import com.slouka.app.ui.screens.home.parts.HomePageView
@@ -77,7 +85,12 @@ fun HomeScreen(
     finishingLogout: Boolean = false,
     finishingPasswordChange: Boolean = false,
     animateOnEnter: Boolean = false,
-    keepAvatarInPlace: Boolean = false
+    keepAvatarInPlace: Boolean = false,
+    decksAction: @Composable (Boolean) -> Unit = {},
+    decksOverlay: @Composable () -> Unit = {},
+    decksContent: @Composable (Modifier) -> Unit = { modifier ->
+        DecksPageView(state = DecksViewState(nextOffset = null), onEvent = {}, modifier = modifier)
+    }
 ) {
     val pageAppearance = remember { Animatable(if (animateOnEnter || !showPageContent) 0f else 1f) }
     val contentVisible by remember { derivedStateOf { pageAppearance.value > 0f } }
@@ -136,6 +149,14 @@ fun HomeScreen(
                             }
                         }
                     )
+                }
+            },
+            floatingActionButtonPosition = FabPosition.End,
+            floatingActionButton = {
+                if (state.page == HomePage.DECKS) {
+                    Box(Modifier.revealHomeContent(appearance, contentVisible, startOffset = 32.dp)) {
+                        decksAction(ready && isInteractive)
+                    }
                 }
             },
             bottomBar = {
@@ -197,10 +218,12 @@ fun HomeScreen(
                     enabled = contentVisible,
                     modifier = pageModifier
                 )
-                HomePage.DECKS -> DecksPageView(modifier = pageModifier)
+                HomePage.DECKS -> decksContent(pageModifier)
                 HomePage.DICTIONARY -> DictionaryPageView(modifier = pageModifier)
             }
         }
+
+        if (isInteractive && state.page == HomePage.DECKS) decksOverlay()
 
         if (showAccountMenu) {
             AccountQuickMenu(
@@ -261,6 +284,17 @@ fun HomeScreenRoot(
     keepAvatarInPlace: Boolean = false
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val decksViewModel: DecksViewModel = hiltViewModel()
+    val decksState by decksViewModel.state.collectAsStateWithLifecycle()
+    val decksListState = rememberLazyListState()
+    val deckLift = remember { Animatable(0f) }
+    val deckLiftProgress = deckLift.asState()
+    var deckMenuAnchor by remember { mutableStateOf<DeckMenuAnchor?>(null) }
+    val decksEnabled = showPageContent && isInteractive && state.page == HomePage.DECKS
+
+    LaunchedEffect(decksViewModel, decksEnabled) {
+        if (decksEnabled) decksViewModel.onEvent(DecksViewEvent.Opened)
+    }
 
     HomeScreen(
         state = state,
@@ -274,8 +308,31 @@ fun HomeScreenRoot(
         finishingLogout = finishingLogout,
         finishingPasswordChange = finishingPasswordChange,
         animateOnEnter = animateOnEnter,
-        keepAvatarInPlace = keepAvatarInPlace
-    )
+        keepAvatarInPlace = keepAvatarInPlace,
+        decksAction = { enabled ->
+            CreateDeckAction(
+                editor = decksState.editor,
+                listState = decksListState,
+                enabled = enabled && !decksState.isRefreshing,
+                onEvent = decksViewModel::onEvent
+            )
+        },
+        decksOverlay = { DeckManagementOverlay(decksState, deckMenuAnchor, deckLift, decksViewModel::onEvent) }
+    ) { modifier ->
+        DecksPageView(
+            state = decksState,
+            onEvent = decksViewModel::onEvent,
+            modifier = modifier,
+            enabled = decksEnabled,
+            listState = decksListState,
+            lift = deckLiftProgress,
+            onMenuOpen = { anchor ->
+                deckMenuAnchor = anchor
+                decksViewModel.onEvent(DecksViewEvent.OpenMenu(anchor.id))
+            },
+            onAnchorChanged = { deckMenuAnchor = it }
+        )
+    }
 }
 
 @Preview(name = "Home tab", showBackground = true)
