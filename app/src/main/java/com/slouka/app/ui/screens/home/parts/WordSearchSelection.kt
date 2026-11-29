@@ -41,6 +41,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.slouka.app.ui.screens.home.model.WordSearchViewState
+import com.slouka.app.ui.views.cards.WordCardAnchor
+import com.slouka.app.words.WordSearchResult
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
@@ -56,6 +58,7 @@ internal fun WordSearchSelection(
     search: WordSearchViewState,
     maxCardHeight: Dp,
     onResultSelected: (Int) -> Unit,
+    onAdd: (WordSearchResult, WordCardAnchor?) -> Unit,
     content: @Composable (indicatorPosition: State<Float>) -> Unit
 ) {
     val selection = updateTransition(search.selectedIndex, label = "dictionary_card")
@@ -157,10 +160,13 @@ internal fun WordSearchSelection(
                     EnterExitState.PostExit -> tilt
                 }
             }
+            val result = search.results[index]
             WordSearchCard(
-                result = search.results[index],
+                result = result,
                 maxHeight = maxCardHeight,
-                onAdd = {},
+                onAdd = if (index == search.selectedIndex && canDrag) {
+                    { anchor -> if (dragOffset == 0f) onAdd(result, anchor) }
+                } else null,
                 modifier = Modifier.padding(SearchCardPadding).graphicsLayer {
                     translationX = if (index == draggedIndex) dragOffset else 0f
                     rotationZ = angle
@@ -174,7 +180,7 @@ internal fun WordSearchSelection(
                 WordSearchCard(
                     result = search.results[index],
                     maxHeight = maxCardHeight,
-                    onAdd = {},
+                    onAdd = null,
                     modifier = Modifier.wrapContentHeight(Alignment.Top, unbounded = true).graphicsLayer {
                         translationX = dragOffset + if (entersFromRight) size.width else -size.width
                         rotationZ = if (entersFromRight) SearchCardTiltDegrees else -SearchCardTiltDegrees

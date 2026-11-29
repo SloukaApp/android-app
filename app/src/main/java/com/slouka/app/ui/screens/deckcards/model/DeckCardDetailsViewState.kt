@@ -1,0 +1,13 @@
+package com.slouka.app.ui.screens.deckcards.model
+
+import com.slouka.app.decks.DeckCard
+import com.slouka.app.decks.DeckCardDetails
+import com.slouka.app.ui.UiText
+
+internal data class DeckCardDetailsViewState(
+    val card: DeckCard,
+    val details: DeckCardDetails? = null,
+    val loadError: UiText? = null,
+    val isClosing: Boolean = false,
+    val opensEditor: Boolean = false
+)

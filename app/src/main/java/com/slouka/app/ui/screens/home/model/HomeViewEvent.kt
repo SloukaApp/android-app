@@ -4,6 +4,7 @@ import com.slouka.app.ui.views.decos.FlameMode
 
 sealed interface HomeViewEvent {
     data class PageSelected(val page: HomePage) : HomeViewEvent
+    data class DeckOpened(val id: String) : HomeViewEvent
     data class QueryChanged(val query: String) : HomeViewEvent
     data class SearchSubmitted(val query: String) : HomeViewEvent
     data class SearchResultSelected(val index: Int) : HomeViewEvent

@@ -41,7 +41,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -73,8 +76,12 @@ internal fun DecksPageView(
     enabled: Boolean = true,
     listState: LazyListState = rememberLazyListState(),
     lift: State<Float>? = null,
-    onMenuOpen: (DeckMenuAnchor) -> Unit = {},
-    onAnchorChanged: (DeckMenuAnchor) -> Unit = {}
+    openingDeckId: String? = null,
+    returningDeckId: String? = null,
+    onDeckClick: (Deck, DeckCardAnchor?) -> Unit = { _, _ -> },
+    onMenuOpen: (DeckCardAnchor) -> Unit = {},
+    onAnchorChanged: (DeckCardAnchor) -> Unit = {},
+    onReturnAnchorChanged: (DeckCardAnchor) -> Unit = {}
 ) {
     val retry = { onEvent(DecksViewEvent.RetryLoading) }
     val refresh = { onEvent(DecksViewEvent.Refresh) }
@@ -82,6 +89,7 @@ internal fun DecksPageView(
     val canRefresh = enabled && state.canRefresh
     val empty = state.decks.isEmpty()
     val refreshError = UiText.Resource(R.string.decks_error_refresh)
+    var pageCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
     val dispatch by rememberUpdatedState(onEvent)
     val insertedId = state.insertedDeckId
@@ -122,7 +130,7 @@ internal fun DecksPageView(
     }
 
     Box(
-        modifier.fillMaxSize().pullToRefresh(
+        modifier.fillMaxSize().onGloballyPositioned { pageCoordinates = it }.pullToRefresh(
             isRefreshing = state.isRefreshing,
             state = refreshGesture,
             enabled = canRefresh,
@@ -149,6 +157,7 @@ internal fun DecksPageView(
                 modifier = Modifier.fillMaxSize().clipToBounds()
                     .fadeScrollEdges(listState, MaterialTheme.colorScheme.background),
                 state = listState,
+                userScrollEnabled = enabled,
                 contentPadding = if (empty) PaddingValues(0.dp) else
                     PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -183,17 +192,26 @@ internal fun DecksPageView(
                     } else itemMotion
                     val menuOpen = state.menuDeckId == deck.id
                     val editing = state.editor?.deckId == deck.id
+                    val returnSpace = pageCoordinates.takeIf { deck.id == returningDeckId }
                     DeckStackCard(
                         deck = deck,
-                        modifier = cardModifier,
+                        modifier = cardModifier.then(
+                            if (deck.id == openingDeckId) Modifier.drawWithContent {} else Modifier
+                        ),
                         menuOpen = menuOpen,
-                        canOpenMenu = enabled && state.editor == null && state.menuDeckId == null &&
+                        enabled = enabled && state.editor == null && state.menuDeckId == null &&
                             insertedId == null && !state.isRefreshing,
                         lift = lift.takeIf { editing },
+                        onOpen = { anchor -> onDeckClick(deck, anchor) },
                         onMenuOpen = onMenuOpen,
-                        onAnchorChanged = if (menuOpen || editing) onAnchorChanged else null,
+                        onAnchorChanged = when {
+                            returnSpace != null -> onReturnAnchorChanged
+                            menuOpen || editing -> onAnchorChanged
+                            else -> null
+                        },
                         onDismissMenu = { onEvent(DecksViewEvent.DismissMenu) },
-                        onEdit = { onEvent(DecksViewEvent.EditSelectedDeck) }
+                        onEdit = { onEvent(DecksViewEvent.EditSelectedDeck) },
+                        anchorSpace = returnSpace
                     )
                 }
                 val paginationError = state.loadError.takeUnless { state.showsRefreshError }

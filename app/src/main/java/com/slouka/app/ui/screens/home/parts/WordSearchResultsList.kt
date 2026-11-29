@@ -84,7 +84,7 @@ internal fun WordSearchResultsList(
                             onClick = { onResultSelected(index) }
                         ),
                         headlineContent = { Text(result.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        supportingContent = result.meanings.firstOrNull()?.let { meaning ->
+                        supportingContent = result.meanings.firstOrNull()?.definition?.let { meaning ->
                             { Text(meaning, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         },
                         trailingContent = { Spacer(Modifier.size(24.dp)) },

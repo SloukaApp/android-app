@@ -66,6 +66,7 @@
     <string name="home_page_dashboard">Dashboard</string>
     <string name="home_page_home">Home</string>
     <string name="home_page_decks">Decks</string>
+    <string name="home_page_cards">Cards</string>
     <string name="home_page_dictionary">Dictionary</string>
     <string name="home_page_no_decks">No decks yet</string>
     <string name="home_page_no_words">No words yet</string>
@@ -86,6 +87,43 @@
     <string name="decks_error_load">Could not load decks.</string>
     <string name="decks_error_refresh">Could not refresh decks.</string>
     <string name="decks_retry">Try again</string>
+
+    <!-- DeckCardsScreen -->
+    <string name="deck_cards_empty">No cards in this deck yet.</string>
+    <string name="deck_cards_error_load">Could not load cards.</string>
+    <string name="deck_cards_new">New</string>
+    <string name="deck_card_details_open">View card details</string>
+    <string name="deck_card_details_close">Close card details</string>
+    <string name="deck_card_details_error">Could not load card details.</string>
+    <string name="deck_card_details_note">Note</string>
+    <string name="deck_card_open_menu">Open card menu</string>
+    <string name="deck_card_cancel_edit">Cancel</string>
+
+    <!-- WordCardEditorDialog and deck picker -->
+    <string name="word_card_editor_add">Add card</string>
+    <string name="word_card_editor_edit">Edit card</string>
+    <string name="word_card_editor_close">Close card editor</string>
+    <string name="word_card_editor_word">Word</string>
+    <string name="word_card_editor_meaning">Meaning %1$d</string>
+    <string name="word_card_editor_definition">Definition</string>
+    <string name="word_card_editor_dictionary">Dictionary (optional)</string>
+    <string name="word_card_editor_example">Example %1$d</string>
+    <string name="word_card_editor_add_meaning">Add meaning</string>
+    <string name="word_card_editor_remove_meaning">Remove meaning %1$d</string>
+    <string name="word_card_editor_add_example">Add example</string>
+    <string name="word_card_editor_remove_example">Remove example %1$d</string>
+    <string name="word_card_editor_note">Private note (optional)</string>
+    <string name="word_card_editor_deck">Deck</string>
+    <string name="word_card_editor_choose_deck">Choose a deck</string>
+    <string name="word_card_editor_no_decks">Create a deck before adding a card.</string>
+    <string name="word_card_editor_save">Save card</string>
+    <string name="word_card_editor_word_error">Enter a word with 1 to 512 characters.</string>
+    <string name="word_card_editor_meaning_error">Enter a definition for each meaning.</string>
+    <string name="word_card_editor_example_error">Fill in or remove empty examples.</string>
+    <string name="word_card_editor_text_error">The dictionary name or note contains an unsupported character.</string>
+    <string name="word_card_editor_save_error">Could not save the card. Please try again.</string>
+    <string name="word_card_editor_partial_save">Some changes were saved. Try again to save the remaining changes.</string>
+    <string name="word_card_editor_note_failed_after_create">The card was added. Try again to save its note.</string>
 
     <!-- CreateDeckAction and DeckEditorDialog -->
     <string name="decks_add">New deck</string>

@@ -221,19 +221,20 @@ internal fun BoxScope.AccountQuickMenu(
                 FlyingAccountAvatar(progress, avatarOrigin, headerCenter, avatarTarget, dialogOrigin, insideDialog = true)
             }
         }
-        if (visible && state.isLogoutConfirmationOpen) {
-            SignOutConfirmationDialog(
-                onDismiss = { dispatch(HomeViewEvent.LogoutConfirmationDismissed) },
-                onConfirm = { dispatch(HomeViewEvent.LogoutConfirmed) }
+        if (dialogOrigin.isSpecified) {
+            if (visible && state.isLogoutConfirmationOpen) {
+                SignOutConfirmationDialog(
+                    onDismiss = { dispatch(HomeViewEvent.LogoutConfirmationDismissed) },
+                    onConfirm = { dispatch(HomeViewEvent.LogoutConfirmed) }
+                )
+            }
+            AccountMenuDestinationDialog(
+                destination = state.destination,
+                bounds = state.destination?.let { destinationBounds[it] },
+                onDismiss = { dispatch(HomeViewEvent.AccountDestinationDismissed) }
             )
         }
     }
-
-    AccountMenuDestinationDialog(
-        destination = state.destination,
-        bounds = state.destination?.let { destinationBounds[it] },
-        onDismiss = { onEvent(HomeViewEvent.AccountDestinationDismissed) }
-    )
 }
 
 @Composable

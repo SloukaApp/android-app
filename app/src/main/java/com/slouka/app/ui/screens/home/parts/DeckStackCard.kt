@@ -3,7 +3,7 @@ package com.slouka.app.ui.screens.home.parts
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,28 +27,18 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.onLongClick
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -58,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import com.slouka.app.R
 import com.slouka.app.decks.Deck
 import com.slouka.app.decks.DeckCardCounts
+import com.slouka.app.ui.animations.visibleBoundsOnScreen
 
 private const val DeckCardsPerLayer = 10
 private const val DeckMaxRearLayers = 4
@@ -70,12 +61,14 @@ internal fun DeckStackCard(
     deck: Deck,
     modifier: Modifier,
     menuOpen: Boolean,
-    canOpenMenu: Boolean,
+    enabled: Boolean,
     lift: State<Float>?,
-    onMenuOpen: (DeckMenuAnchor) -> Unit,
-    onAnchorChanged: ((DeckMenuAnchor) -> Unit)?,
+    onOpen: (DeckCardAnchor?) -> Unit,
+    onMenuOpen: (DeckCardAnchor) -> Unit,
+    onAnchorChanged: ((DeckCardAnchor) -> Unit)?,
     onDismissMenu: () -> Unit,
-    onEdit: () -> Unit
+    onEdit: () -> Unit,
+    anchorSpace: LayoutCoordinates? = null
 ) {
     val counts = deck.cardCounts
     val colors = MaterialTheme.colorScheme
@@ -86,23 +79,23 @@ internal fun DeckStackCard(
     }
     val stackDepth = DeckLayerOffset * layerCount
     val menuLabel = stringResource(R.string.decks_menu, deck.name)
-    val haptics = LocalHapticFeedback.current
-    var frontBounds by remember { mutableStateOf<Rect?>(null) }
-    var stackBounds by remember { mutableStateOf<Rect?>(null) }
-    fun publishAnchor(consumer: (DeckMenuAnchor) -> Unit): Boolean {
-        val front = frontBounds ?: return false
-        val stack = stackBounds ?: return false
-        consumer(DeckMenuAnchor(deck.id, front, stack))
-        return true
+    var frontBounds by remember(anchorSpace) { mutableStateOf<Rect?>(null) }
+    var stackBounds by remember(anchorSpace) { mutableStateOf<Rect?>(null) }
+    fun anchorBounds(coordinates: LayoutCoordinates): Rect? {
+        if (anchorSpace == null) return coordinates.visibleBoundsOnScreen()
+        if (!anchorSpace.isAttached || !coordinates.isAttached) return null
+        return anchorSpace.localBoundingBoxOf(coordinates, clipBounds = false).takeUnless { it.isEmpty }
     }
-    val openMenu = { publishAnchor(onMenuOpen) }
-    val openMenuWithHaptics by rememberUpdatedState(newValue = {
-        if (openMenu()) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-    })
+    fun currentAnchor(): DeckCardAnchor? {
+        val front = frontBounds ?: return null
+        val stack = stackBounds ?: return null
+        return DeckCardAnchor(deck.id, front, stack)
+    }
+    val openMenu: () -> Unit = { currentAnchor()?.let(onMenuOpen) }
 
     Box(modifier.fillMaxWidth().onGloballyPositioned {
-        stackBounds = it.visibleBoundsOnScreen()
-        onAnchorChanged?.let { consumer -> publishAnchor(consumer) }
+        stackBounds = anchorBounds(it)
+        onAnchorChanged?.let { consumer -> currentAnchor()?.let(consumer) }
     }) {
         for (depth in layerCount downTo 1) {
             val offset = DeckLayerOffset * depth
@@ -118,18 +111,19 @@ internal fun DeckStackCard(
             )
         }
         Box(Modifier.fillMaxWidth().padding(bottom = stackDepth).onGloballyPositioned {
-            frontBounds = it.visibleBoundsOnScreen()
-            onAnchorChanged?.let { consumer -> publishAnchor(consumer) }
+            frontBounds = anchorBounds(it)
+            onAnchorChanged?.let { consumer -> currentAnchor()?.let(consumer) }
         }) {
-            val longPress = if (canOpenMenu) {
-                Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { openMenuWithHaptics() }) }
-                    .semantics { onLongClick(label = menuLabel, action = openMenu) }
-            } else Modifier
             Box(
                 Modifier.fillMaxWidth()
                     .graphicsLayer { translationY = -DeckCardLift.toPx() * (lift?.value ?: 0f) }
                     .clip(DeckCardShape)
-                    .then(longPress)
+                    .combinedClickable(
+                        enabled = enabled,
+                        onClick = { onOpen(currentAnchor()) },
+                        onLongClickLabel = menuLabel,
+                        onLongClick = openMenu
+                    )
             ) {
                 ListItem(
                     headlineContent = {
@@ -145,7 +139,7 @@ internal fun DeckStackCard(
                     colors = ListItemDefaults.colors(containerColor = colors.surfaceContainerHighest)
                 )
                 Box(Modifier.align(Alignment.CenterEnd).padding(end = 16.dp)) {
-                    IconButton(onClick = { openMenu() }, enabled = canOpenMenu || menuOpen) {
+                    IconButton(onClick = openMenu, enabled = enabled || menuOpen) {
                         Icon(Icons.Rounded.MoreVert, contentDescription = menuLabel)
                     }
                     DropdownMenu(
@@ -179,11 +173,4 @@ private fun DeckCounts(counts: DeckCardCounts) {
         }
     }
     Crossfade(label, animationSpec = DeckTextMotion, label = "Deck counts") { Text(it) }
-}
-
-private fun LayoutCoordinates.visibleBoundsOnScreen(): Rect? {
-    val origin = localToScreen(Offset.Zero)
-    if (!origin.isSpecified) return null
-    val bounds = boundsInWindow()
-    return bounds.takeUnless { it.isEmpty }?.translate(origin - positionInWindow())
 }

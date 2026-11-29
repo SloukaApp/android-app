@@ -4,6 +4,7 @@ internal sealed interface DecksViewEvent {
     data object Opened : DecksViewEvent
     data object LoadMore : DecksViewEvent
     data object Refresh : DecksViewEvent
+    data object RefreshCardCounts : DecksViewEvent
     data object RetryLoading : DecksViewEvent
     data object OpenCreation : DecksViewEvent
     data class OpenMenu(val id: String) : DecksViewEvent

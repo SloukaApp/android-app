@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
@@ -28,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarState
+import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,11 +39,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -48,13 +57,19 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.slouka.app.R
 import com.slouka.app.ui.screens.home.model.WordSearchViewState
 import com.slouka.app.ui.theme.SloukaTheme
+import com.slouka.app.ui.views.cards.WordCardAnchor
+import com.slouka.app.words.WordMeaning
 import com.slouka.app.words.WordSearchResult
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 private val SearchBarMotion = tween<Float>(420, easing = FastOutSlowInEasing)
+private const val SearchKeyboardHandoffMillis = 250L
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,10 +79,15 @@ internal fun HomeWordSearch(
     onSearchSubmit: (String) -> Unit,
     onResultSelected: (Int) -> Unit,
     onLoadMore: () -> Unit,
+    onAdd: (WordSearchResult, WordCardAnchor?) -> Unit,
     enabled: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    editorOpen: Boolean = false,
+    editor: @Composable () -> Unit = {}
 ) {
+    val initialValue = remember { if (editorOpen) SearchBarValue.Expanded else SearchBarValue.Collapsed }
     val searchBarState = rememberSearchBarState(
+        initialValue = initialValue,
         animationSpecForExpand = SearchBarMotion,
         animationSpecForCollapse = SearchBarMotion
     )
@@ -75,10 +95,12 @@ internal fun HomeWordSearch(
     val dispatchQuery by rememberUpdatedState(onQueryChange)
     val scope = rememberCoroutineScope()
     val searchLabel = stringResource(R.string.home_search_hint)
-    val keyboard = LocalSoftwareKeyboardController.current
 
     LaunchedEffect(textFieldState) {
         snapshotFlow { textFieldState.text.toString() }.collect { dispatchQuery(it) }
+    }
+    LaunchedEffect(editorOpen) {
+        if (editorOpen && searchBarState.targetValue == SearchBarValue.Collapsed) searchBarState.animateToExpanded()
     }
 
     SearchBar(
@@ -97,21 +119,53 @@ internal fun HomeWordSearch(
             WordSearchInput(
                 searchBarState,
                 textFieldState,
-                enabled,
+                enabled && !editorOpen,
                 onSearchSubmit = onSearchSubmit,
                 onBack = { scope.launch { searchBarState.animateToCollapsed() } }
             )
         },
-        modifier = Modifier.semantics { paneTitle = searchLabel }
+        modifier = Modifier.semantics { paneTitle = searchLabel },
+        properties = DialogProperties(dismissOnBackPress = !editorOpen)
     ) {
-        WordSearchResults(
-            search = search,
-            onResultSelected = { index ->
-                keyboard?.hide()
-                onResultSelected(index)
-            },
-            onLoadMore = onLoadMore
-        )
+        val focus = LocalFocusManager.current
+        val keyboard = LocalSoftwareKeyboardController.current
+        val density = LocalDensity.current
+        val ime = WindowInsets.ime
+        val searchScope = rememberCoroutineScope()
+        val addWord by rememberUpdatedState(onAdd)
+        var handingOff by remember { mutableStateOf(false) }
+        var positioned by remember { mutableStateOf(false) }
+        Box(Modifier.fillMaxSize().onGloballyPositioned { positioned = true }) {
+            WordSearchResults(
+                search = search,
+                onResultSelected = { index ->
+                    keyboard?.hide()
+                    onResultSelected(index)
+                },
+                onLoadMore = onLoadMore,
+                onAdd = { result, anchor ->
+                    if (!handingOff && !editorOpen) {
+                        val bottom = ime.getBottom(density)
+                        focus.clearFocus(force = true)
+                        keyboard?.hide()
+                        if (bottom == 0) {
+                            addWord(result, anchor)
+                        } else {
+                            handingOff = true
+                            searchScope.launch {
+                                // Let Android start hiding the search window's keyboard before transferring focus.
+                                withTimeoutOrNull(SearchKeyboardHandoffMillis) {
+                                    snapshotFlow { ime.getBottom(density) }.first { it < bottom }
+                                }
+                                addWord(result, anchor)
+                                handingOff = false
+                            }
+                        }
+                    }
+                }
+            )
+            if (positioned && editorOpen) editor()
+        }
     }
 }
 
@@ -159,7 +213,8 @@ private fun WordSearchInput(
 private fun WordSearchResults(
     search: WordSearchViewState,
     onResultSelected: (Int) -> Unit,
-    onLoadMore: () -> Unit
+    onLoadMore: () -> Unit,
+    onAdd: (WordSearchResult, WordCardAnchor?) -> Unit
 ) {
     if (search.results.isEmpty()) {
         Box(Modifier.fillMaxSize().imePadding()) {
@@ -172,7 +227,7 @@ private fun WordSearchResults(
         BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
             val maxCardHeight = maxHeight * 0.60f
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                WordSearchSelection(search, maxCardHeight, onResultSelected) { indicatorPosition ->
+                WordSearchSelection(search, maxCardHeight, onResultSelected, onAdd) { indicatorPosition ->
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -229,7 +284,7 @@ private fun WordSearchResultsPreview() {
             word = stringResource(R.string.preview_search_apple),
             homonym = null,
             forms = stringResource(R.string.preview_search_apple_forms),
-            meanings = listOf(stringResource(R.string.preview_search_apple_meaning)),
+            meanings = listOf(WordMeaning(stringResource(R.string.preview_search_apple_meaning))),
             dictionaryId = "tsblm2022",
             dictionaryName = stringResource(R.string.preview_search_dictionary),
             articleId = "яблык"
@@ -239,7 +294,7 @@ private fun WordSearchResultsPreview() {
             apple.copy(
                 word = stringResource(R.string.preview_search_red_sided),
                 forms = stringResource(R.string.preview_search_red_sided_forms),
-                meanings = listOf(stringResource(R.string.preview_search_red_sided_meaning)),
+                meanings = listOf(WordMeaning(stringResource(R.string.preview_search_red_sided_meaning))),
                 articleId = "чырванабокі"
             )
         )
@@ -247,7 +302,8 @@ private fun WordSearchResultsPreview() {
             WordSearchResults(
                 search = WordSearchViewState(query = apple.articleId, results = results),
                 onResultSelected = {},
-                onLoadMore = {}
+                onLoadMore = {},
+                onAdd = { _, _ -> }
             )
         }
     }

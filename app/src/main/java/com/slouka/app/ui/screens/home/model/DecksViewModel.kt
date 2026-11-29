@@ -40,6 +40,7 @@ internal class DecksViewModel @Inject constructor(
             DecksViewEvent.Opened -> if (current.nextOffset == 0L && current.loadError == null) this.loadPage()
             DecksViewEvent.LoadMore -> if (current.canLoadMore) this.loadPage()
             DecksViewEvent.Refresh -> if (current.canRefresh) this.refreshDecks(pullToRefresh = true)
+            DecksViewEvent.RefreshCardCounts -> if (current.decks.isNotEmpty()) this.refreshDecks(preserveLoadedPages = true)
             DecksViewEvent.RetryLoading -> if (current.loadError != null) {
                 if (this.deckToLocate != null) this.refreshDecks() else this.loadPage()
             }
@@ -168,9 +169,9 @@ internal class DecksViewModel @Inject constructor(
         }
     }
 
-    private fun refreshDecks(pullToRefresh: Boolean = false) {
+    private fun refreshDecks(pullToRefresh: Boolean = false, preserveLoadedPages: Boolean = false) {
         val createdId = this.deckToLocate
-        val pageCount = if (createdId == null) 1 else this.loadedPageCount.coerceAtLeast(1)
+        val pageCount = if (createdId != null || preserveLoadedPages) this.loadedPageCount.coerceAtLeast(1) else 1
         this.listJob?.cancel()
         this.refreshErrorJob?.cancel()
         this.mViewState.update {

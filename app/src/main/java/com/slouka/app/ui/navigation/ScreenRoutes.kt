@@ -15,6 +15,9 @@ data object PasswordResetRoute
 data object HomeRoute
 
 @Serializable
+data class DeckCardsRoute(val deckId: String, val deckName: String)
+
+@Serializable
 data object AccountRoute
 
 @Serializable

@@ -26,9 +26,12 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -53,9 +56,11 @@ import kotlinx.coroutines.launch
 fun SessionsScreen(state: SessionsViewState, event: (SessionsViewEvent) -> Unit, onBack: () -> Unit,
                    snackbarHostState: SnackbarHostState) {
     val (currentSessions, otherSessions) = remember(state.sessions) { state.sessions.partition { it.isCurrent } }
+    var positioned by remember { mutableStateOf(false) }
 
     BackHandler(enabled = state.isSigningOutAll) {}
     Scaffold(
+        modifier = Modifier.onGloballyPositioned { positioned = true },
         topBar = {
             TopAppBar(title = { Text(stringResource(R.string.account_sessions)) }, navigationIcon = {
                 IconButton(onClick = onBack, enabled = !state.isSigningOutAll) {
@@ -136,7 +141,7 @@ fun SessionsScreen(state: SessionsViewState, event: (SessionsViewEvent) -> Unit,
             }
         }
     }
-    if (state.isSignOutAllConfirmationOpen) {
+    if (positioned && state.isSignOutAllConfirmationOpen) {
         SignOutConfirmationDialog(
             allDevices = true,
             onDismiss = { event(SessionsViewEvent.SignOutAllDismissed) },
