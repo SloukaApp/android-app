@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -27,15 +28,18 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.graphics.Color
@@ -59,6 +63,7 @@ import com.slouka.app.R
 import com.slouka.app.account.validation.FormField
 import com.slouka.app.ui.animations.authPanel
 import com.slouka.app.ui.animations.authPanelProgress
+import com.slouka.app.ui.animations.passwordResetBounds
 import com.slouka.app.ui.animations.rememberInvalidInputFeedback
 import com.slouka.app.ui.screens.login.model.LoginViewEffect
 import com.slouka.app.ui.screens.login.model.LoginViewEvent
@@ -72,7 +77,8 @@ import com.slouka.app.ui.views.decos.memberAvatarSharedElement
 import com.slouka.app.ui.views.dividers.TextDivider
 import com.slouka.app.ui.views.fields.PasswordField
 import com.slouka.app.ui.views.forms.AuthFormLayout
-import com.slouka.app.ui.views.snackbars.ErrorSnackbarHost
+import com.slouka.app.ui.views.snackbars.SlidingSnackbarHost
+import com.slouka.app.ui.views.snackbars.SuccessSnackbarVisuals
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
@@ -85,6 +91,7 @@ fun SharedTransitionScope.LoginScreen(
     onRegisterClick: () -> Unit,
     visibilityScope: AnimatedVisibilityScope,
     modifier: Modifier = Modifier,
+    onForgotPassword: (String) -> Unit = {},
     onHomeShortcut: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     closePanelsOnEnter: Boolean = false
@@ -132,7 +139,7 @@ fun SharedTransitionScope.LoginScreen(
         containerColor = if (closingPanels) Color.Transparent else MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onBackground,
         snackbarHost = {
-            if (!state.isLoginSuccessful) ErrorSnackbarHost(snackbarHostState)
+            if (!state.isLoginSuccessful) SlidingSnackbarHost(snackbarHostState)
         },
         topBar = {
             ProgressTopAppBar(
@@ -213,6 +220,19 @@ fun SharedTransitionScope.LoginScreen(
                             .semantics { contentType = ContentType.Password }
                             .fillMaxWidth()
                     )
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                        TextButton(
+                            enabled = canEdit,
+                            onClick = {
+                                focusManager.clearFocus()
+                                autofillManager?.cancel()
+                                onForgotPassword(state.email)
+                            },
+                            modifier = passwordResetBounds(visibilityScope)
+                        ) {
+                            Text(stringResource(R.string.login_forgot_password))
+                        }
+                    }
                 }
             }
 
@@ -251,16 +271,41 @@ fun SharedTransitionScope.LoginScreen(
 fun SharedTransitionScope.LoginScreenRoot(
     visibilityScope: AnimatedVisibilityScope,
     onNavigateToRegister: () -> Unit,
+    onNavigateToPasswordReset: (String) -> Unit,
     onNavigateToHome: () -> Unit,
     onHomeShortcut: () -> Unit,
     modifier: Modifier = Modifier,
     closePanelsOnEnter: Boolean = false,
+    passwordChanged: Boolean = false,
+    resetNotice: Int = 0,
+    resetEmail: String = "",
     viewModel: LoginViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current
+    val passwordChangedMessage = stringResource(R.string.login_password_changed)
+    val transition = visibilityScope.transition
+    val entered = transition.currentState == EnterExitState.Visible &&
+        transition.targetState == EnterExitState.Visible
+    var passwordChangeShown by rememberSaveable { mutableStateOf(false) }
+    var lastResetNotice by rememberSaveable { mutableIntStateOf(0) }
+
+    LaunchedEffect(passwordChanged, resetNotice, entered, lifecycleOwner, passwordChangedMessage) {
+        if (!entered) return@LaunchedEffect
+
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            if (resetNotice > lastResetNotice) {
+                lastResetNotice = resetNotice
+                if (resetEmail.isNotBlank()) viewModel.onEvent(LoginViewEvent.PasswordReset(resetEmail))
+                snackbarHostState.showSnackbar(SuccessSnackbarVisuals(passwordChangedMessage))
+            } else if (passwordChanged && !passwordChangeShown) {
+                passwordChangeShown = true
+                snackbarHostState.showSnackbar(SuccessSnackbarVisuals(passwordChangedMessage))
+            }
+        }
+    }
 
     LaunchedEffect(viewModel.effect, lifecycleOwner, resources) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -279,6 +324,7 @@ fun SharedTransitionScope.LoginScreenRoot(
         state = state,
         event = viewModel::onEvent,
         onRegisterClick = onNavigateToRegister,
+        onForgotPassword = onNavigateToPasswordReset,
         visibilityScope = visibilityScope,
         modifier = modifier,
         snackbarHostState = snackbarHostState,

@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.slouka.app.account.session.SessionManager
+import com.slouka.app.account.session.SessionResetReason
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
 import java.security.GeneralSecurityException
@@ -29,6 +30,10 @@ class StartupViewModel @Inject constructor(
         private set
     var animateLogout by mutableStateOf(false)
         private set
+    var passwordChangePending by mutableStateOf(false)
+        private set
+    var passwordChanged by mutableStateOf(false)
+        private set
 
     init {
         viewModelScope.launch {
@@ -41,14 +46,20 @@ class StartupViewModel @Inject constructor(
             } else StartupState.SIGNED_OUT
 
             sessionResets.dropWhile { it == initialReset }.collect {
-                animateLogout = it.isLogout
-                allowHome = false
+                passwordChangePending = it.reason == SessionResetReason.PASSWORD_CHANGE_PENDING
+                if (!passwordChangePending) {
+                    animateLogout = it.reason == SessionResetReason.LOGOUT
+                    passwordChanged = it.reason == SessionResetReason.PASSWORD_CHANGED
+                    allowHome = false
+                }
             }
         }
     }
 
     fun onHomeOpened() {
         animateLogout = false
+        passwordChangePending = false
+        passwordChanged = false
         allowHome = true
     }
 

@@ -57,7 +57,7 @@ import com.slouka.app.ui.screens.register.parts.RegisterFormPart
 import com.slouka.app.ui.screens.register.parts.RegisterVerificationPart
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.views.bars.ProgressTopAppBar
-import com.slouka.app.ui.views.snackbars.ErrorSnackbarHost
+import com.slouka.app.ui.views.snackbars.SlidingSnackbarHost
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
@@ -109,7 +109,7 @@ fun SharedTransitionScope.RegisterScreen(
                 clipInOverlayDuringTransition = OverlayClip(RoundedCornerShape(cornerRadius))
             ),
         snackbarHost = {
-            ErrorSnackbarHost(snackbarHostState)
+            SlidingSnackbarHost(snackbarHostState)
         },
         topBar = {
             ProgressTopAppBar(

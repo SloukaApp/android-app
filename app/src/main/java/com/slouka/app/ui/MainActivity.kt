@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -32,19 +33,23 @@ class LoginActivity : ComponentActivity() {
                 val viewModel: StartupViewModel = hiltViewModel()
                 val state by viewModel.state.collectAsStateWithLifecycle()
 
-                when (state) {
-                    StartupState.CHECKING -> Surface(Modifier.fillMaxSize()) {
-                        Box(contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                    }
-                    StartupState.SIGNED_IN, StartupState.SIGNED_OUT -> {
-                        val route = if (state == StartupState.SIGNED_IN) HomeRoute else LoginRoute
-                        key(route) {
-                            SloukaNavigation(
-                                startDestination = route,
-                                allowHome = viewModel.allowHome,
-                                animateLogout = viewModel.animateLogout,
-                                onHomeOpened = viewModel::onHomeOpened
-                            )
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    when (state) {
+                        StartupState.CHECKING -> Box(contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
+                        StartupState.SIGNED_IN, StartupState.SIGNED_OUT -> {
+                            val route = if (state == StartupState.SIGNED_IN) HomeRoute else LoginRoute
+                            key(route) {
+                                SloukaNavigation(
+                                    startDestination = route,
+                                    allowHome = viewModel.allowHome,
+                                    animateLogout = viewModel.animateLogout,
+                                    passwordChangePending = viewModel.passwordChangePending,
+                                    passwordChanged = viewModel.passwordChanged,
+                                    onHomeOpened = viewModel::onHomeOpened
+                                )
+                            }
                         }
                     }
                 }

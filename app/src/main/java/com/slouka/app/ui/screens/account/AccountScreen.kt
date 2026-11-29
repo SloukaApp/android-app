@@ -4,11 +4,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Devices
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,6 +28,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.slouka.app.R
+import com.slouka.app.ui.navigation.PasswordChangeRoute
+import com.slouka.app.ui.navigation.SessionsRoute
 import com.slouka.app.ui.screens.account.model.AccountViewModel
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.views.settings.GroupedList
@@ -35,10 +39,20 @@ import com.slouka.app.ui.views.settings.GroupedListDefaults
 fun AccountScreenRoot(
     onBack: () -> Unit,
     onSessionsClick: () -> Unit,
+    onPasswordChangeClick: () -> Unit,
+    settingModifier: (route: Any, shape: RoundedCornerShape) -> Modifier = { _, _ -> Modifier },
+    isInteractive: Boolean = true,
     viewModel: AccountViewModel = hiltViewModel()
 ) {
     val email by viewModel.accountEmail.collectAsStateWithLifecycle()
-    AccountScreen(email = email, onBack = onBack, onSessionsClick = onSessionsClick)
+    AccountScreen(
+        email = email,
+        onBack = onBack,
+        onSessionsClick = onSessionsClick,
+        onPasswordChangeClick = onPasswordChangeClick,
+        settingModifier = settingModifier,
+        isInteractive = isInteractive
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -46,13 +60,16 @@ fun AccountScreenRoot(
 private fun AccountScreen(
     email: String?,
     onBack: () -> Unit,
-    onSessionsClick: () -> Unit
+    onSessionsClick: () -> Unit,
+    onPasswordChangeClick: () -> Unit,
+    settingModifier: (route: Any, shape: RoundedCornerShape) -> Modifier = { _, _ -> Modifier },
+    isInteractive: Boolean = true
 ) {
     Scaffold(topBar = {
         TopAppBar(
             title = { Text(stringResource(R.string.account_menu_manage)) },
             navigationIcon = {
-                IconButton(onClick = onBack) {
+                IconButton(onClick = onBack, enabled = isInteractive) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back))
                 }
             }
@@ -61,7 +78,7 @@ private fun AccountScreen(
         Column(
             Modifier
                 .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberScrollState(), enabled = isInteractive)
                 .padding(horizontal = 16.dp, vertical = 16.dp)
         ) {
             if (email != null) {
@@ -72,15 +89,28 @@ private fun AccountScreen(
                     modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 16.dp)
                 )
             }
-            GroupedList(count = 1) {
+            val settings = listOf(PasswordChangeRoute, SessionsRoute)
+            GroupedList(
+                count = settings.size,
+                title = stringResource(R.string.account_security),
+                itemModifier = { index ->
+                    settingModifier(settings[index], GroupedListDefaults.itemShape(index, settings.size))
+                }
+            ) { index ->
+                val isPasswordItem = settings[index] == PasswordChangeRoute
+                val title = if (isPasswordItem) R.string.password_change_title else R.string.account_sessions
+                val icon = if (isPasswordItem) Icons.Rounded.Lock else Icons.Rounded.Devices
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.account_sessions)) },
-                    leadingContent = { Icon(Icons.Rounded.Devices, contentDescription = null) },
+                    headlineContent = { Text(stringResource(title)) },
+                    leadingContent = { Icon(icon, contentDescription = null) },
                     trailingContent = {
                         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
                     },
                     colors = GroupedListDefaults.itemColors(),
-                    modifier = Modifier.clickable(onClick = onSessionsClick)
+                    modifier = Modifier.clickable(
+                        enabled = isInteractive,
+                        onClick = if (isPasswordItem) onPasswordChangeClick else onSessionsClick
+                    )
                 )
             }
         }
@@ -91,6 +121,11 @@ private fun AccountScreen(
 @Composable
 private fun AccountScreenPreview() {
     SloukaTheme {
-        AccountScreen(email = stringResource(R.string.preview_account_email), onBack = {}, onSessionsClick = {})
+        AccountScreen(
+            email = stringResource(R.string.preview_account_email),
+            onBack = {},
+            onSessionsClick = {},
+            onPasswordChangeClick = {}
+        )
     }
 }

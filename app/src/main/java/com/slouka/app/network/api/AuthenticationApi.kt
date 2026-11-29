@@ -1,6 +1,8 @@
 package com.slouka.app.network.api
 
 import com.slouka.app.network.api.requests.LoginRequest
+import com.slouka.app.network.api.requests.PasswordResetConfirmRequest
+import com.slouka.app.network.api.requests.PasswordResetRequest
 import com.slouka.app.network.api.requests.RefreshRequest
 import com.slouka.app.network.api.requests.RegisterRequest
 import com.slouka.app.network.api.requests.ResendCodeRequest
@@ -25,6 +27,12 @@ interface AuthenticationApi {
 
     @POST("auth/login")
     suspend fun login(@Body req: LoginRequest): TokenResponse
+
+    @POST("auth/password-reset/request")
+    suspend fun requestPasswordReset(@Body req: PasswordResetRequest)
+
+    @POST("auth/password-reset/confirm")
+    suspend fun confirmPasswordReset(@Body req: PasswordResetConfirmRequest)
 
     @POST("auth/refresh")
     fun refreshToken(@Body req: RefreshRequest): Call<TokenResponse>

@@ -45,7 +45,7 @@ import com.slouka.app.ui.screens.sessions.model.SessionsViewModel
 import com.slouka.app.ui.screens.sessions.model.SessionsViewState
 import com.slouka.app.ui.views.dialogs.SignOutConfirmationDialog
 import com.slouka.app.ui.views.settings.GroupedListDefaults
-import com.slouka.app.ui.views.snackbars.ErrorSnackbarHost
+import com.slouka.app.ui.views.snackbars.SlidingSnackbarHost
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -63,7 +63,7 @@ fun SessionsScreen(state: SessionsViewState, event: (SessionsViewEvent) -> Unit,
                 }
             })
         },
-        snackbarHost = { ErrorSnackbarHost(snackbarHostState) }
+        snackbarHost = { SlidingSnackbarHost(snackbarHostState) }
     ) { padding ->
         val loadError = state.loadError
         val contentModifier = Modifier.fillMaxSize().padding(padding)

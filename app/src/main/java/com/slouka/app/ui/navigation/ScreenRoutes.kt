@@ -9,6 +9,9 @@ data object LoginRoute
 data object RegisterRoute
 
 @Serializable
+data object PasswordResetRoute
+
+@Serializable
 data object HomeRoute
 
 @Serializable
@@ -16,6 +19,9 @@ data object AccountRoute
 
 @Serializable
 data object SessionsRoute
+
+@Serializable
+data object PasswordChangeRoute
 
 @Serializable
 data object AppSettingsRoute

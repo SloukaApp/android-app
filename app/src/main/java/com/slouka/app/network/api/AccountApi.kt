@@ -1,7 +1,9 @@
 package com.slouka.app.network.api
 
 import com.slouka.app.account.session.SessionTokens
+import com.slouka.app.network.api.requests.PasswordChangeRequest
 import com.slouka.app.network.api.responses.DevicesResponse
+import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
@@ -25,4 +27,7 @@ internal interface AccountApi {
 
     @POST("auth/logout-everywhere")
     suspend fun logoutEverywhere(@Tag session: SessionTokens)
+
+    @POST("auth/password")
+    suspend fun changePassword(@Body req: PasswordChangeRequest, @Tag session: SessionTokens)
 }

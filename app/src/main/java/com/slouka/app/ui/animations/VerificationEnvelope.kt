@@ -38,6 +38,7 @@ private const val PocketFold = 0.25f
 internal fun VerificationEnvelope(
     modifier: Modifier = Modifier,
     open: Boolean = true,
+    openDelayMillis: Long = 400,
     letter: @Composable BoxScope.() -> Unit
 ) {
     val flap = remember { Animatable(0f) }
@@ -48,7 +49,7 @@ internal fun VerificationEnvelope(
 
     LaunchedEffect(open) {
         if (!open) return@LaunchedEffect
-        delay(400.milliseconds)
+        delay(openDelayMillis.milliseconds)
         flap.animateTo(1f, tween(260, easing = FastOutSlowInEasing))
         slide.animateTo(1f, tween(420, easing = FastOutSlowInEasing))
     }

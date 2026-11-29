@@ -9,6 +9,9 @@ import com.slouka.app.network.AuthenticationDiagnostics
 import com.slouka.app.network.api.AccountApi
 import com.slouka.app.network.api.AuthenticationApi
 import com.slouka.app.network.api.requests.LoginRequest
+import com.slouka.app.network.api.requests.PasswordChangeRequest
+import com.slouka.app.network.api.requests.PasswordResetConfirmRequest
+import com.slouka.app.network.api.requests.PasswordResetRequest
 import com.slouka.app.network.api.requests.RegisterRequest
 import com.slouka.app.network.api.requests.ResendCodeRequest
 import com.slouka.app.network.api.requests.VerificationRequest
@@ -60,10 +63,26 @@ class AccountRepository @Inject internal constructor(
         this.api.resendConfirmationCode(ResendCodeRequest(email = email.trim(), password = password))
     }
 
+    suspend fun requestPasswordReset(email: String): Result<Unit> = this.request("request password reset") {
+        this.api.requestPasswordReset(PasswordResetRequest(email = email.trim()))
+    }
+
+    suspend fun resetPassword(email: String, code: String, newPassword: String): Result<Unit> =
+        this.request("confirm password reset") {
+            this.api.confirmPasswordReset(PasswordResetConfirmRequest(email.trim(), code, newPassword))
+        }
+
     suspend fun logout(): Result<Unit> = this.logout("logout", this.accountApi::logout)
 
     suspend fun logoutEverywhere(): Result<Unit> =
         this.logout("logout everywhere", this.accountApi::logoutEverywhere)
+
+    suspend fun changePassword(currentPassword: String, newPassword: String): Result<() -> Unit> =
+        this.request("change password") {
+            val session = checkNotNull(this.sessionManager.getTokens())
+            this.accountApi.changePassword(PasswordChangeRequest(currentPassword, newPassword), session)
+            this.sessionManager.clearAfterPasswordChange(session)
+        }
 
     suspend fun listSessions(): Result<List<AccountSession>> = this.request("list devices") {
         val session = checkNotNull(this.sessionManager.getTokens())

@@ -75,6 +75,7 @@ fun HomeScreen(
     showPageContent: Boolean = true,
     isInteractive: Boolean = true,
     finishingLogout: Boolean = false,
+    finishingPasswordChange: Boolean = false,
     animateOnEnter: Boolean = false,
     keepAvatarInPlace: Boolean = false
 ) {
@@ -207,8 +208,12 @@ fun HomeScreen(
                 accountEmail = state.accountEmail,
                 avatarOrigin = accountAvatarOrigin,
                 motion = accountMenuMotion,
+                hideCard = finishingPasswordChange,
                 onEvent = event
             )
+        }
+        if (finishingPasswordChange) {
+            Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.background))
         }
     }
 }
@@ -251,6 +256,7 @@ fun HomeScreenRoot(
     showPageContent: Boolean = true,
     isInteractive: Boolean = true,
     finishingLogout: Boolean = false,
+    finishingPasswordChange: Boolean = false,
     animateOnEnter: Boolean = false,
     keepAvatarInPlace: Boolean = false
 ) {
@@ -266,6 +272,7 @@ fun HomeScreenRoot(
         showPageContent = showPageContent,
         isInteractive = isInteractive,
         finishingLogout = finishingLogout,
+        finishingPasswordChange = finishingPasswordChange,
         animateOnEnter = animateOnEnter,
         keepAvatarInPlace = keepAvatarInPlace
     )

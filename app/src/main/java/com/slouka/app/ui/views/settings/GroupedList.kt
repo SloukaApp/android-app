@@ -53,6 +53,7 @@ internal fun GroupedList(
     modifier: Modifier = Modifier,
     title: String? = null,
     containerColor: Color = GroupedListDefaults.containerColor(),
+    itemModifier: (index: Int) -> Modifier = { Modifier },
     content: @Composable (index: Int) -> Unit
 ) {
     Column(modifier) {
@@ -67,7 +68,7 @@ internal fun GroupedList(
         Column(verticalArrangement = Arrangement.spacedBy(GroupedListDefaults.itemGap)) {
             repeat(count) { index ->
                 Surface(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().then(itemModifier(index)),
                     color = containerColor,
                     shape = GroupedListDefaults.itemShape(index, count)
                 ) {

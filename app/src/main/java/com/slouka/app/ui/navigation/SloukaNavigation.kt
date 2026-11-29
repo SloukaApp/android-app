@@ -14,18 +14,22 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import com.slouka.app.ui.screens.account.AccountScreenRoot
+import com.slouka.app.ui.screens.account.password.PasswordChangeScreenRoot
 import com.slouka.app.ui.screens.home.HomeScreenRoot
 import com.slouka.app.ui.screens.home.model.HomeViewModel
 import com.slouka.app.ui.screens.sessions.SessionsScreenRoot
 import com.slouka.app.ui.screens.settings.AppSettingsScreenRoot
 import com.slouka.app.ui.screens.login.LoginScreenRoot
+import com.slouka.app.ui.screens.passwordreset.PasswordResetScreen
 import com.slouka.app.ui.screens.register.RegisterScreenRoot
 import com.slouka.app.ui.animations.AuthPanelTransitionMillis
+import com.slouka.app.ui.animations.PasswordResetTransitionMillis
 import com.slouka.app.ui.views.decos.memberAvatarSharedElement
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -36,6 +40,8 @@ fun SloukaNavigation(
     startDestination: Any,
     allowHome: Boolean,
     animateLogout: Boolean,
+    passwordChangePending: Boolean,
+    passwordChanged: Boolean,
     onHomeOpened: () -> Unit
 ) {
     val controller = rememberNavController()
@@ -44,9 +50,13 @@ fun SloukaNavigation(
     var playMemberAvatarTransition by remember { mutableStateOf(false) }
     var closeLoginPanels by remember { mutableStateOf(false) }
     var revealHomeOnEnter by rememberSaveable { mutableStateOf(startDestination == HomeRoute) }
+    var resetEmail by remember { mutableStateOf("") }
+    var resetNotice by rememberSaveable { mutableIntStateOf(0) }
     val openHome = { fromClubCard: Boolean ->
         playMemberAvatarTransition = fromClubCard
         revealHomeOnEnter = true
+        resetEmail = ""
+        resetNotice = 0
         onHomeOpened()
         controller.navigate(HomeRoute) {
             popUpTo(LoginRoute) { inclusive = true }
@@ -55,7 +65,7 @@ fun SloukaNavigation(
     val returnToLogin = {
         val currentDestination = controller.currentDestination
         if (currentDestination?.hasRoute<LoginRoute>() != true) {
-            closeLoginPanels = currentDestination?.hasRoute<HomeRoute>() == true
+            closeLoginPanels = !passwordChanged && currentDestination?.hasRoute<HomeRoute>() == true
             playMemberAvatarTransition = false
             controller.navigate(LoginRoute) {
                 popUpTo(controller.graph.id)
@@ -71,10 +81,10 @@ fun SloukaNavigation(
         ) {
             composable<LoginRoute>(
                 enterTransition = {
-                    if (closeLoginPanels && initialState.destination.hasRoute<HomeRoute>()) {
-                        EnterTransition.None
-                    } else {
-                        fadeIn(tween(500))
+                    when {
+                        passwordChanged -> fadeIn(tween(180))
+                        closeLoginPanels && initialState.destination.hasRoute<HomeRoute>() -> EnterTransition.None
+                        else -> fadeIn(tween(500))
                     }
                 },
                 exitTransition = { ExitTransition.KeepUntilTransitionsFinished },
@@ -90,9 +100,32 @@ fun SloukaNavigation(
                     onNavigateToRegister = {
                         controller.navigate(RegisterRoute)
                     },
+                    onNavigateToPasswordReset = { email ->
+                        resetEmail = email
+                        controller.navigate(PasswordResetRoute) { launchSingleTop = true }
+                    },
                     onNavigateToHome = { openHome(true) },
                     onHomeShortcut = { openHome(false) },
-                    closePanelsOnEnter = closeLoginPanels
+                    closePanelsOnEnter = closeLoginPanels,
+                    passwordChanged = passwordChanged,
+                    resetNotice = resetNotice,
+                    resetEmail = resetEmail
+                )
+            }
+
+            composable<PasswordResetRoute>(
+                enterTransition = { fadeIn(tween(PasswordResetTransitionMillis)) },
+                popExitTransition = { fadeOut(tween(PasswordResetTransitionMillis)) }
+            ) {
+                PasswordResetScreen(
+                    initialEmail = resetEmail,
+                    visibilityScope = this,
+                    onBack = { controller.popBackStack() },
+                    onPasswordReset = { email ->
+                        resetEmail = email
+                        resetNotice++
+                        controller.popBackStack(LoginRoute, inclusive = false)
+                    }
                 )
             }
 
@@ -124,9 +157,13 @@ fun SloukaNavigation(
                     } else null
                 },
                 exitTransition = {
-                    if (closeLoginPanels && targetState.destination.hasRoute<LoginRoute>()) {
-                        ExitTransition.KeepUntilTransitionsFinished
-                    } else null
+                    when {
+                        passwordChanged -> ExitTransition.None
+                        closeLoginPanels && targetState.destination.hasRoute<LoginRoute>() -> {
+                            ExitTransition.KeepUntilTransitionsFinished
+                        }
+                        else -> null
+                    }
                 }
             ) {
                 val viewModel: HomeViewModel = hiltViewModel()
@@ -135,7 +172,7 @@ fun SloukaNavigation(
                 HomeDestination(
                     allowed = homeAllowed.value,
                     onSessionMissing = returnToLogin,
-                    keepContentOnExit = true,
+                    keepContentOnExit = !passwordChanged,
                     waitForExit = finishingLogout
                 ) {
                     val animateOnEnter = remember { revealHomeOnEnter }
@@ -153,6 +190,7 @@ fun SloukaNavigation(
                         showPageContent = !animateOnEnter || finished,
                         isInteractive = homeAllowed.value,
                         finishingLogout = finishingLogout,
+                        finishingPasswordChange = passwordChangePending,
                         animateOnEnter = animateOnEnter,
                         keepAvatarInPlace = keepAvatarInPlace
                     )
@@ -170,8 +208,15 @@ fun SloukaNavigation(
                 HomeDestination(homeAllowed.value, returnToLogin) {
                     AccountScreenRoot(
                         onBack = { controller.popBackStack() },
-                        onSessionsClick = { controller.navigate(SessionsRoute) }
+                        onSessionsClick = { controller.navigate(SessionsRoute) },
+                        onPasswordChangeClick = { controller.navigate(PasswordChangeRoute) }
                     )
+                }
+            }
+
+            composable<PasswordChangeRoute> {
+                HomeDestination(homeAllowed.value, returnToLogin) {
+                    PasswordChangeScreenRoot(onBack = { controller.popBackStack() })
                 }
             }
 

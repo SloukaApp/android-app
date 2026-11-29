@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,7 +37,7 @@ import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
-internal fun ErrorSnackbarHost(hostState: SnackbarHostState) {
+internal fun SlidingSnackbarHost(hostState: SnackbarHostState) {
     val currentSnackbar = hostState.currentSnackbarData
     val accessibilityManager = LocalAccessibilityManager.current
 
@@ -67,9 +68,13 @@ internal fun ErrorSnackbarHost(hostState: SnackbarHostState) {
             val exit = slideOutVertically(tween(200, easing = FastOutLinearInEasing)) { it }
             (enter togetherWith exit).using(null)
         },
-        label = "errorSnackbar"
+        label = "slidingSnackbar"
     ) { snackbarData ->
         if (snackbarData == null) return@AnimatedContent
+
+        val colors = MaterialTheme.colorScheme
+        val isSuccess = snackbarData.visuals is SuccessSnackbarVisuals
+        val accentColor = if (isSuccess) colors.primary else colors.error
 
         Snackbar(
             modifier = Modifier
@@ -82,14 +87,14 @@ internal fun ErrorSnackbarHost(hostState: SnackbarHostState) {
                     }
                 },
             shape = RoundedCornerShape(6.dp),
-            containerColor = MaterialTheme.colorScheme.errorContainer,
-            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+            containerColor = if (isSuccess) colors.surfaceBright else colors.errorContainer,
+            contentColor = if (isSuccess) colors.onSurface else colors.onErrorContainer,
             action = snackbarData.visuals.actionLabel?.let { actionLabel ->
                 {
                     TextButton(onClick = { snackbarData.performAction() }) {
                         Text(
                             text = actionLabel,
-                            color = MaterialTheme.colorScheme.error
+                            color = accentColor
                         )
                     }
                 }
@@ -100,9 +105,9 @@ internal fun ErrorSnackbarHost(hostState: SnackbarHostState) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Error,
+                    imageVector = if (isSuccess) Icons.Rounded.CheckCircle else Icons.Rounded.Error,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error
+                    tint = accentColor
                 )
 
                 Text(

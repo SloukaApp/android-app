@@ -24,6 +24,11 @@ class TokenAuthenticator @Inject constructor(
         val sentTokens = request.tag(SessionTokens::class.java) ?: return null
         if (request.header("Authorization") != "Bearer ${sentTokens.accessToken}") return null
 
+        // Password verification can also return 401. Only an access-token failure advertises Bearer.
+        if (request.url.encodedPath.endsWith("/auth/password") &&
+            response.challenges().none { it.scheme.equals("Bearer", ignoreCase = true) }
+        ) return null
+
         val alreadyRetried = generateSequence(response.priorResponse) { it.priorResponse }
             .any { it.code == HTTP_UNAUTHORIZED }
         if (alreadyRetried) return null

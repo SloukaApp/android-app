@@ -34,6 +34,7 @@ class LoginViewModel @Inject constructor(
         when (event) {
             is LoginViewEvent.EmailChanged -> this.editForm { it.copy(email = event.email) }
             is LoginViewEvent.PasswordChanged -> this.editForm { it.copy(password = event.password) }
+            is LoginViewEvent.PasswordReset -> this.mViewState.value = LoginViewState(email = event.email)
             is LoginViewEvent.LoginClicked -> this.login()
             is LoginViewEvent.SuccessAnimationFinished -> this.openHome()
         }
