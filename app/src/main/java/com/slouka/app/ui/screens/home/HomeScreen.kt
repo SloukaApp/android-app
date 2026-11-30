@@ -51,6 +51,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -79,12 +80,16 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.slouka.app.R
 import com.slouka.app.ui.animations.PredictiveBackAnimation
+import com.slouka.app.ui.animations.rememberListItemDeparture
+import com.slouka.app.ui.screens.deckcards.CreateCardAction
 import com.slouka.app.ui.screens.deckcards.DeckCardsPlaceholder
 import com.slouka.app.ui.screens.deckcards.DeckCardsScreen
 import com.slouka.app.ui.screens.deckcards.DeckWordMenuOverlay
 import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewEvent
+import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewEffect
 import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewModel
 import com.slouka.app.ui.screens.home.model.DecksViewEvent
+import com.slouka.app.ui.screens.home.model.DecksViewEffect
 import com.slouka.app.ui.screens.home.model.DecksViewModel
 import com.slouka.app.ui.screens.home.model.DecksViewState
 import com.slouka.app.ui.screens.home.model.HomePage
@@ -178,8 +183,10 @@ private fun HomeScreen(
     onAddWord: (WordSearchResult, WordCardAnchor?) -> Unit = { _, _ -> },
     searchEditorOpen: Boolean = false,
     searchEditor: @Composable () -> Unit = {},
+    onSearchVisibilityChanged: (Boolean) -> Unit = {},
     predictivePageBack: @Composable (Boolean) -> Unit = {},
     decksAction: @Composable (Boolean) -> Unit = {},
+    cardsAction: @Composable (Boolean) -> Unit = {},
     decksOverlay: @Composable () -> Unit = {},
     cardsOverlay: @Composable () -> Unit = {},
     deckOpeningOverlay: @Composable BoxScope.() -> Unit = {},
@@ -289,9 +296,10 @@ private fun HomeScreen(
             },
             floatingActionButtonPosition = FabPosition.End,
             floatingActionButton = {
-                if (state.page == HomePage.DECKS) {
+                if (state.page == HomePage.DECKS || state.page == HomePage.CARDS) {
                     Box(Modifier.revealHomeContent(appearance, contentVisible, startOffset = 32.dp)) {
-                        decksAction(controlsEnabled)
+                        if (state.page == HomePage.DECKS) decksAction(controlsEnabled)
+                        else cardsAction(controlsEnabled)
                     }
                 }
             },
@@ -310,6 +318,7 @@ private fun HomeScreen(
                         onAdd = onAddWord,
                         enabled = controlsEnabled,
                         modifier = Modifier.padding(bottom = 8.dp),
+                        onVisibilityChanged = onSearchVisibilityChanged,
                         editorOpen = searchEditorOpen,
                         editor = searchEditor
                     )
@@ -445,6 +454,7 @@ fun HomeScreenRoot(
     val cardEditorViewModel: WordCardEditorViewModel = hiltViewModel()
     val cardEditorState by cardEditorViewModel.state.collectAsStateWithLifecycle()
     var cardEditorAnchor by remember { mutableStateOf<WordCardAnchor?>(null) }
+    var searchVisible by rememberSaveable { mutableStateOf(false) }
     var cardMenuAnchor by remember(deckCardsState.deckId) { mutableStateOf<WordCardAnchor?>(null) }
     val decksListState = rememberLazyListState()
     val deckCardsListState = key(deckCardsState.deckId) { rememberLazyListState() }
@@ -463,6 +473,16 @@ fun HomeScreenRoot(
     val pageEnabled = showPageContent && isInteractive
     val decksEnabled = pageEnabled && state.page == HomePage.DECKS
     val cardsEnabled = pageEnabled && state.page == HomePage.CARDS
+    val deckDeparture = rememberListItemDeparture(
+        decksListState, decksState.departingDeckId, decksEnabled && returningTo == null
+    ) { id ->
+        decksViewModel.onEvent(DecksViewEvent.DeletionFinished(id))
+    }
+    val cardDeparture = rememberListItemDeparture(
+        deckCardsListState, deckCardsState.departingCardId, cardsEnabled && returningTo == null
+    ) { id ->
+        deckCardsViewModel.onEvent(DeckCardsViewEvent.DeletionFinished(id))
+    }
     val shouldLoadDecks = decksEnabled || (cardsEnabled && deckCardsState.deckId == null)
     val backDestination = when (state.page) {
         HomePage.HOME -> null
@@ -486,6 +506,20 @@ fun HomeScreenRoot(
         cardEditorViewModel.effects.collect { saved ->
             deckCardsViewModel.onEvent(DeckCardsViewEvent.CardSaved(saved.deckId, saved.details, saved.isNewCard))
             if (saved.isNewCard) decksViewModel.onEvent(DecksViewEvent.RefreshCardCounts)
+        }
+    }
+    LaunchedEffect(deckCardsViewModel, decksViewModel) {
+        deckCardsViewModel.effects.collect { effect ->
+            when (effect) {
+                DeckCardsViewEffect.CARD_DELETED -> decksViewModel.onEvent(DecksViewEvent.RefreshCardCounts)
+            }
+        }
+    }
+    LaunchedEffect(decksViewModel, deckCardsViewModel) {
+        decksViewModel.effects.collect { effect ->
+            when (effect) {
+                is DecksViewEffect.DeckDeleted -> deckCardsViewModel.onEvent(DeckCardsViewEvent.DeckDeleted(effect.id))
+            }
         }
     }
 
@@ -518,8 +552,11 @@ fun HomeScreenRoot(
     LaunchedEffect(decksViewModel, shouldLoadDecks) {
         if (shouldLoadDecks) decksViewModel.onEvent(DecksViewEvent.Opened)
     }
-    LaunchedEffect(deckCardsViewModel, cardsEnabled, decksState.decks) {
-        if (cardsEnabled) deckCardsViewModel.onEvent(DeckCardsViewEvent.Opened(decksState.decks))
+    LaunchedEffect(deckCardsViewModel, cardsEnabled, decksState.decks, deckCardsState.deckId) {
+        if (cardsEnabled) {
+            val decks = decksViewModel.state.value
+            if (decks.departingDeckId == null) deckCardsViewModel.onEvent(DeckCardsViewEvent.Opened(decks.decks))
+        }
     }
     LaunchedEffect(state.page, returningTo) {
         when {
@@ -577,6 +614,7 @@ fun HomeScreenRoot(
         onPageBack = { goBackFromPage() },
         searchEditorOpen = pageEnabled && cardEditorState?.source == WordCardEditorSource.SEARCH,
         searchEditor = { editorFor(WordCardEditorSource.SEARCH) },
+        onSearchVisibilityChanged = { searchVisible = it },
         onAddWord = { result, anchor ->
             if (cardEditorState == null) {
                 cardEditorAnchor = anchor
@@ -604,15 +642,27 @@ fun HomeScreenRoot(
             CreateDeckAction(
                 editor = decksState.editor,
                 listState = decksListState,
-                enabled = enabled && !decksState.isRefreshing,
+                enabled = enabled && !decksState.isRefreshing && !decksState.hasDeletion,
                 onEvent = decksViewModel::onEvent
             )
+        },
+        cardsAction = { enabled ->
+            if (currentCardsDeck != null) {
+                val canCreate = enabled && deckOpening == null && cardEditorState == null &&
+                    deckCardsState.openedCard == null && deckCardsState.menuCardId == null && deckCardsState.cardDeletion == null &&
+                    deckCardsState.insertedCardId == null && deckCardsState.departingCardId == null
+                CreateCardAction(deckCardsListState, enabled = canCreate) { anchor ->
+                    cardEditorAnchor = anchor
+                    cardEditorViewModel.onEvent(WordCardEditorViewEvent.AddCard(currentCardsDeck))
+                }
+            }
         },
         decksOverlay = { DeckManagementOverlay(decksState, deckMenuAnchor, deckLift, decksViewModel::onEvent) },
         cardsOverlay = {
             val editingFromMenu = cardEditorState != null && cardEditorAnchor != null && cardEditorAnchor === cardMenuAnchor
             DeckWordMenuOverlay(
-                visible = deckCardsState.menuCardId != null || deckCardsState.openedCard?.opensEditor == true || editingFromMenu,
+                visible = deckCardsState.menuCardId != null || deckCardsState.cardDeletion != null ||
+                    deckCardsState.openedCard?.opensEditor == true || editingFromMenu,
                 anchor = cardMenuAnchor,
                 onDismiss = { deckCardsViewModel.onEvent(DeckCardsViewEvent.DismissCardMenu) }
             )
@@ -634,7 +684,10 @@ fun HomeScreenRoot(
                     event = deckCardsViewModel::onEvent,
                     modifier = modifier,
                     enabled = cardsEnabled && returningTo == null,
+                    insertionReady = cardEditorState == null && !searchVisible && !state.accountMenu.isOpen &&
+                        pageTransition.currentState == HomePage.CARDS,
                     listState = deckCardsListState,
+                    departure = cardDeparture,
                     opening = deckOpening?.takeIf { it.deck.id == deckCardsState.deckId && (cardsEnabled || it.isReturning) },
                     onOpeningFinished = { opening -> if (deckOpening === opening && !opening.isReturning) deckOpening = null },
                     onMenuAnchorChanged = { anchor -> cardMenuAnchor = anchor },
@@ -657,6 +710,7 @@ fun HomeScreenRoot(
             modifier = modifier,
             enabled = decksEnabled && returningTo == null,
             listState = decksListState,
+            departure = deckDeparture,
             lift = deckLiftProgress,
             openingDeckId = deckOpening?.deck?.id,
             returningDeckId = returningDeck?.deck?.id,

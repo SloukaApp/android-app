@@ -41,12 +41,15 @@ import com.slouka.app.R
 import com.slouka.app.decks.DeckCard
 import com.slouka.app.decks.DeckCardDetails
 import com.slouka.app.ui.UiText
+import com.slouka.app.ui.animations.rememberListItemInsertion
 import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewEvent
 import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewState
 import com.slouka.app.ui.screens.home.parts.DeckStackMotion
 import com.slouka.app.ui.screens.wordcard.model.WordCardEditorSource
 import com.slouka.app.ui.theme.SloukaTheme
+import com.slouka.app.ui.views.buttons.CreationFabListBottomPadding
 import com.slouka.app.ui.views.cards.WordCardAnchor
+import com.slouka.app.ui.views.dialogs.DeleteConfirmationDialog
 import com.slouka.app.ui.views.fadeScrollEdges
 import com.slouka.app.ui.views.settings.GroupedListDefaults
 import kotlinx.coroutines.flow.filterNotNull
@@ -60,7 +63,9 @@ internal fun DeckCardsScreen(
     event: (DeckCardsViewEvent) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    insertionReady: Boolean = true,
     listState: LazyListState = rememberLazyListState(),
+    departure: Modifier = Modifier,
     opening: DeckStackMotion? = null,
     onOpeningFinished: (DeckStackMotion) -> Unit = {},
     onMenuAnchorChanged: (WordCardAnchor) -> Unit = {},
@@ -78,7 +83,16 @@ internal fun DeckCardsScreen(
     var editSource by remember(state.deckId) { mutableStateOf<WordCardAnchor?>(null) }
     var dialogReady by remember(selected?.card?.id) { mutableStateOf(false) }
     val selectedSource = detailSource?.takeIf { it.cardId == selected?.card?.id }
-    val listEnabled = enabled && opening == null && selected == null && state.menuCardId == null
+    val departingId = state.departingCardId
+    val listEnabled = enabled && opening == null && selected == null && state.menuCardId == null &&
+        state.cardDeletion == null && departingId == null
+    val insertedId = state.insertedCardId
+    val insertion = rememberListItemInsertion(
+        listState, insertedId, state.cards.indexOfFirst { it.id == insertedId }, listEnabled && insertionReady
+    ) {
+        dispatch(DeckCardsViewEvent.InsertionFinished(it))
+    }
+    val listInteractive = listEnabled && insertedId == null
     val showDetails: (DeckWordAnchor) -> Unit = { source ->
         detailSource = source
         dispatch(DeckCardsViewEvent.CardOpened(source.cardId))
@@ -97,7 +111,7 @@ internal fun DeckCardsScreen(
         }
     }
     val prefetchIndex = (state.cards.lastIndex - DeckCardsPrefetchDistance).coerceAtLeast(0)
-    val canLoadMore = listEnabled && state.canLoadMore
+    val canLoadMore = listInteractive && state.canLoadMore
     LaunchedEffect(enabled) {
         if (!enabled && cardsState.openedCard != null) dispatch(DeckCardsViewEvent.CardDetailsClosed)
         if (!enabled && cardsState.menuCardId != null) dismissMenu()
@@ -144,23 +158,30 @@ internal fun DeckCardsScreen(
                 .fadeScrollEdges(listState, MaterialTheme.colorScheme.background)
                 .then(if (opening == null) Modifier else Modifier.clearAndSetSemantics { hideFromAccessibility() }),
             state = listState,
-            userScrollEnabled = listEnabled,
-            contentPadding = PaddingValues(16.dp),
+            userScrollEnabled = listInteractive,
+            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = CreationFabListBottomPadding),
             verticalArrangement = Arrangement.spacedBy(GroupedListDefaults.itemGap)
         ) {
             itemsIndexed(state.cards, key = { _, card -> card.id }) { index, card ->
+                val itemMotion = if (card.id == departingId) {
+                    Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).then(departure)
+                } else {
+                    Modifier.animateItem(fadeInSpec = null).then(if (card.id == insertedId) insertion else Modifier)
+                }
                 DeckWordRow(
                     card = card,
-                    shape = GroupedListDefaults.itemShape(index, state.cards.size),
+                    shape = GroupedListDefaults.animatedItemShape(index, state.cards.size),
                     index = index,
                     opening = opening,
                     covered = dialogReady && selectedSource?.cardId == card.id,
                     loadingEditor = editRequest?.let { it.card.id == card.id && it.loadError == null } == true,
                     menuOpen = enabled && state.menuCardId == card.id,
-                    onOpen = showDetails.takeIf { listEnabled },
+                    onOpen = showDetails.takeIf { listInteractive },
                     onMenuOpen = openMenu,
                     onDismissMenu = dismissMenu,
-                    onEdit = { id -> dispatch(DeckCardsViewEvent.CardOpened(id, opensEditor = true)) }
+                    onEdit = { id -> dispatch(DeckCardsViewEvent.CardOpened(id, opensEditor = true)) },
+                    onDelete = { id -> dispatch(DeckCardsViewEvent.RequestCardDeletion(id)) },
+                    modifier = itemMotion
                 )
             }
             if (state.isLoading || loadError != null) {
@@ -198,8 +219,18 @@ internal fun DeckCardsScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = cancelEdit) { Text(stringResource(R.string.deck_card_cancel_edit)) }
+                TextButton(onClick = cancelEdit) { Text(stringResource(R.string.common_cancel)) }
             }
+        )
+    }
+    val deletion = state.cardDeletion
+    if (enabled && deletion != null) {
+        DeleteConfirmationDialog(
+            state = deletion,
+            title = R.string.deck_card_delete_title,
+            message = R.string.deck_card_delete_message,
+            onDismiss = { dispatch(DeckCardsViewEvent.DismissCardDeletion) },
+            onConfirm = { dispatch(DeckCardsViewEvent.ConfirmCardDeletion) }
         )
     }
 }

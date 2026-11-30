@@ -49,6 +49,7 @@ import com.slouka.app.R
 import com.slouka.app.decks.Deck
 import com.slouka.app.decks.DeckCardCounts
 import com.slouka.app.ui.animations.visibleBoundsOnScreen
+import com.slouka.app.ui.views.buttons.DeleteMenuItem
 
 private const val DeckCardsPerLayer = 10
 private const val DeckMaxRearLayers = 4
@@ -68,6 +69,7 @@ internal fun DeckStackCard(
     onAnchorChanged: ((DeckCardAnchor) -> Unit)?,
     onDismissMenu: () -> Unit,
     onEdit: () -> Unit,
+    onDelete: () -> Unit = {},
     anchorSpace: LayoutCoordinates? = null
 ) {
     val counts = deck.cardCounts
@@ -152,6 +154,7 @@ internal fun DeckStackCard(
                             leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
                             onClick = onEdit
                         )
+                        DeleteMenuItem(R.string.decks_delete, onDelete)
                     }
                 }
             }

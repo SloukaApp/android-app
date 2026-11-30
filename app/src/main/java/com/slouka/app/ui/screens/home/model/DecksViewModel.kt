@@ -8,12 +8,17 @@ import com.slouka.app.R
 import com.slouka.app.decks.Deck
 import com.slouka.app.decks.DeckPage
 import com.slouka.app.decks.DecksRepository
+import com.slouka.app.settings.AppSettingsRepository
 import com.slouka.app.ui.UiText
+import com.slouka.app.ui.views.dialogs.ItemDeletionViewState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -24,15 +29,18 @@ internal const val DeckRefreshErrorDurationMillis = 5_000L
 
 @HiltViewModel
 internal class DecksViewModel @Inject constructor(
-    private val decksRepository: DecksRepository
+    private val decksRepository: DecksRepository,
+    private val settings: AppSettingsRepository
 ) : ViewModel() {
     private val mViewState = MutableStateFlow(DecksViewState())
+    private val mEffects = Channel<DecksViewEffect>(Channel.BUFFERED)
     private var listJob: Job? = null
     private var refreshErrorJob: Job? = null
     private var loadedPageCount = 0
     private var deckToLocate: String? = null
 
     val state = this.mViewState.asStateFlow()
+    val effects = this.mEffects.receiveAsFlow()
 
     fun onEvent(event: DecksViewEvent) {
         val current = this.state.value
@@ -44,11 +52,13 @@ internal class DecksViewModel @Inject constructor(
             DecksViewEvent.RetryLoading -> if (current.loadError != null) {
                 if (this.deckToLocate != null) this.refreshDecks() else this.loadPage()
             }
-            DecksViewEvent.OpenCreation -> if (current.editor == null && current.menuDeckId == null && !current.isRefreshing) {
+            DecksViewEvent.OpenCreation -> if (current.editor == null && current.menuDeckId == null &&
+                !current.isRefreshing && !current.hasDeletion
+            ) {
                 this.mViewState.update { it.copy(editor = DeckEditorViewState()) }
             }
             is DecksViewEvent.OpenMenu -> if (current.editor == null && current.menuDeckId == null &&
-                !current.isRefreshing && current.insertedDeckId == null && current.decks.any { it.id == event.id }
+                !current.isRefreshing && !current.hasDeletion && current.insertedDeckId == null && current.decks.any { it.id == event.id }
             ) {
                 this.mViewState.update { it.copy(menuDeckId = event.id) }
             }
@@ -58,6 +68,14 @@ internal class DecksViewModel @Inject constructor(
                     it.copy(menuDeckId = null, editor = DeckEditorViewState(deckId = deck.id, name = deck.name))
                 }
             }
+            DecksViewEvent.RequestDeckDeletion -> current.decks.firstOrNull { it.id == current.menuDeckId }?.let { deck ->
+                this.mViewState.update { it.copy(menuDeckId = null, deckDeletion = ItemDeletionViewState(deck.id, deck.name)) }
+            }
+            DecksViewEvent.DismissDeckDeletion -> if (current.deckDeletion?.isDeleting == false) {
+                this.mViewState.update { it.copy(deckDeletion = null) }
+            }
+            DecksViewEvent.ConfirmDeckDeletion -> this.deleteDeck()
+            is DecksViewEvent.DeletionFinished -> this.finishDeckDeletion(event.id)
             is DecksViewEvent.NameChanged -> this.editDraft {
                 it.copy(name = event.name, nameError = null, requestError = null)
             }
@@ -70,6 +88,40 @@ internal class DecksViewModel @Inject constructor(
                 this.mViewState.update { it.copy(insertedDeckId = null) }
             }
         }
+    }
+
+    private fun deleteDeck() {
+        val deletion = this.state.value.deckDeletion?.takeUnless { it.isDeleting } ?: return
+        this.listJob?.cancel()
+        this.mViewState.update { it.copy(isLoading = false, deckDeletion = deletion.copy(isDeleting = true, error = null)) }
+        this.viewModelScope.launch {
+            val result = decksRepository.deleteDeck(deletion.id)
+            ensureActive()
+            if (result.isSuccess) {
+                settings.forgetCardDeck(deletion.id)
+                if (deckToLocate == deletion.id) deckToLocate = null
+                mViewState.update { it.copy(deckDeletion = null, departingDeckId = deletion.id) }
+            } else {
+                mViewState.update {
+                    it.copy(deckDeletion = deletion.copy(error = UiText.Resource(R.string.decks_delete_error)))
+                }
+                if (deckToLocate != null) refreshDecks()
+            }
+        }
+    }
+
+    private fun finishDeckDeletion(id: String) {
+        val current = this.state.value
+        if (current.departingDeckId != id) return
+
+        val decks = current.decks.filterNot { it.id == id }
+        // The remaining decks shift in the server's offset-based list.
+        val nextOffset = if (decks.size == current.decks.size) current.nextOffset
+        else current.nextOffset?.let { (it - 1).coerceAtLeast(0L) }
+        this.mViewState.value = current.copy(decks = decks, nextOffset = nextOffset, departingDeckId = null)
+        this.mEffects.trySend(DecksViewEffect.DeckDeleted(id))
+        if (this.deckToLocate != null) this.refreshDecks()
+        else if (nextOffset == 0L) this.loadPage()
     }
 
     private fun editDraft(edit: (DeckEditorViewState) -> DeckEditorViewState) {
@@ -149,11 +201,13 @@ internal class DecksViewModel @Inject constructor(
     private fun loadPage() {
         val current = this.state.value
         val offset = current.nextOffset ?: return
-        if (current.isLoading || current.isRefreshing) return
+        if (current.isLoading || current.isRefreshing || current.hasDeletion) return
 
         this.mViewState.value = current.copy(isLoading = true, loadError = null)
         this.listJob = this.viewModelScope.launch {
-            decksRepository.listDecks(limit = DecksPageSize, offset = offset).fold(
+            val result = decksRepository.listDecks(limit = DecksPageSize, offset = offset)
+            ensureActive()
+            result.fold(
                 onSuccess = { page ->
                     loadedPageCount++
                     mViewState.update {
@@ -170,6 +224,8 @@ internal class DecksViewModel @Inject constructor(
     }
 
     private fun refreshDecks(pullToRefresh: Boolean = false, preserveLoadedPages: Boolean = false) {
+        val current = this.state.value
+        if (current.departingDeckId != null || current.deckDeletion?.isDeleting == true) return
         val createdId = this.deckToLocate
         val pageCount = if (createdId != null || preserveLoadedPages) this.loadedPageCount.coerceAtLeast(1) else 1
         this.listJob?.cancel()
@@ -188,7 +244,9 @@ internal class DecksViewModel @Inject constructor(
             var refreshedPages = 0
             while (refreshedPages < pageCount) {
                 val offset = nextOffset ?: break
-                val page = decksRepository.listDecks(limit = DecksPageSize, offset = offset).getOrElse {
+                val result = decksRepository.listDecks(limit = DecksPageSize, offset = offset)
+                ensureActive()
+                val page = result.getOrElse {
                     if (pullToRefresh) {
                         showRefreshError()
                     } else {

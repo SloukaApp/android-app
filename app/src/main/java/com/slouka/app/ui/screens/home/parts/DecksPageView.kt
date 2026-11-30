@@ -1,7 +1,6 @@
 package com.slouka.app.ui.screens.home.parts
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -42,24 +41,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.slouka.app.R
 import com.slouka.app.decks.Deck
 import com.slouka.app.decks.DeckCardCounts
 import com.slouka.app.decks.DeckVisibility
 import com.slouka.app.ui.UiText
+import com.slouka.app.ui.animations.rememberListItemInsertion
 import com.slouka.app.ui.screens.home.model.DecksViewEvent
 import com.slouka.app.ui.screens.home.model.DecksViewState
 import com.slouka.app.ui.theme.SloukaTheme
+import com.slouka.app.ui.views.buttons.CreationFabListBottomPadding
 import com.slouka.app.ui.views.fadeScrollEdges
 import kotlinx.coroutines.flow.first
 
@@ -75,6 +73,7 @@ internal fun DecksPageView(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     listState: LazyListState = rememberLazyListState(),
+    departure: Modifier = Modifier,
     lift: State<Float>? = null,
     openingDeckId: String? = null,
     returningDeckId: String? = null,
@@ -93,6 +92,7 @@ internal fun DecksPageView(
 
     val dispatch by rememberUpdatedState(onEvent)
     val insertedId = state.insertedDeckId
+    val departingId = state.departingDeckId
     val firstDeckId = state.decks.firstOrNull()?.id
     var previousFirstDeckId by remember(listState) { mutableStateOf(firstDeckId) }
     SideEffect {
@@ -102,22 +102,9 @@ internal fun DecksPageView(
             previousFirstDeckId = firstDeckId
         }
     }
-    val insertionProgress = remember(insertedId) { Animatable(0f) }
-    val insertionReady = enabled && state.editor == null && state.menuDeckId == null
-    val enterDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
-    LaunchedEffect(listState, insertedId, insertionReady) {
-        if (insertedId != null && insertionReady) {
-            val index = state.decks.indexOfFirst { it.id == insertedId }
-            try {
-                if (index >= 0) {
-                    snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it > index }
-                    listState.animateScrollToItem(index)
-                    insertionProgress.animateTo(1f, tween(360, easing = FastOutSlowInEasing))
-                }
-            } finally {
-                dispatch(DecksViewEvent.InsertionFinished(insertedId))
-            }
-        }
+    val insertionReady = enabled && state.editor == null && state.menuDeckId == null && !state.hasDeletion
+    val insertion = rememberListItemInsertion(listState, insertedId, state.decks.indexOfFirst { it.id == insertedId }, insertionReady) {
+        dispatch(DecksViewEvent.InsertionFinished(it))
     }
     val canLoadMore = enabled && state.canLoadMore
     val prefetchIndex = (state.decks.lastIndex - DecksPrefetchDistance).coerceAtLeast(0)
@@ -157,9 +144,9 @@ internal fun DecksPageView(
                 modifier = Modifier.fillMaxSize().clipToBounds()
                     .fadeScrollEdges(listState, MaterialTheme.colorScheme.background),
                 state = listState,
-                userScrollEnabled = enabled,
+                userScrollEnabled = enabled && insertedId == null && !state.hasDeletion,
                 contentPadding = if (empty) PaddingValues(0.dp) else
-                    PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
+                    PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = CreationFabListBottomPadding),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (empty) {
@@ -180,16 +167,17 @@ internal fun DecksPageView(
                 }
                 items(state.decks, key = { it.id }) { deck ->
                     val isInserted = deck.id == insertedId
+                    val isDeparting = deck.id == departingId
                     val itemMotion = Modifier.animateItem(
                         fadeInSpec = DeckAppearance.takeUnless { isInserted },
                         placementSpec = DeckPlacement,
-                        fadeOutSpec = DeckDisappearance
+                        fadeOutSpec = DeckDisappearance.takeUnless { isDeparting }
                     )
-                    val cardModifier = if (isInserted) {
-                        itemMotion.graphicsLayer {
-                            translationX = (size.width + 16.dp.toPx()) * (1f - insertionProgress.value) * enterDirection
-                        }
-                    } else itemMotion
+                    val cardModifier = itemMotion.then(when {
+                        isInserted -> insertion
+                        isDeparting -> departure
+                        else -> Modifier
+                    })
                     val menuOpen = state.menuDeckId == deck.id
                     val editing = state.editor?.deckId == deck.id
                     val returnSpace = pageCoordinates.takeIf { deck.id == returningDeckId }
@@ -200,17 +188,18 @@ internal fun DecksPageView(
                         ),
                         menuOpen = menuOpen,
                         enabled = enabled && state.editor == null && state.menuDeckId == null &&
-                            insertedId == null && !state.isRefreshing,
+                            insertedId == null && !state.isRefreshing && !state.hasDeletion,
                         lift = lift.takeIf { editing },
                         onOpen = { anchor -> onDeckClick(deck, anchor) },
                         onMenuOpen = onMenuOpen,
                         onAnchorChanged = when {
                             returnSpace != null -> onReturnAnchorChanged
-                            menuOpen || editing -> onAnchorChanged
+                            menuOpen || editing || state.deckDeletion?.id == deck.id -> onAnchorChanged
                             else -> null
                         },
                         onDismissMenu = { onEvent(DecksViewEvent.DismissMenu) },
                         onEdit = { onEvent(DecksViewEvent.EditSelectedDeck) },
+                        onDelete = { onEvent(DecksViewEvent.RequestDeckDeletion) },
                         anchorSpace = returnSpace
                     )
                 }

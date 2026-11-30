@@ -4,6 +4,7 @@ import com.slouka.app.decks.DeckCardDetails
 import com.slouka.app.words.WordSearchResult
 
 internal sealed interface WordCardEditorViewEvent {
+    data class AddCard(val deck: WordCardDeck) : WordCardEditorViewEvent
     data class AddFromSearch(val result: WordSearchResult, val deck: WordCardDeck?) : WordCardEditorViewEvent
     data class EditCard(
         val deck: WordCardDeck,

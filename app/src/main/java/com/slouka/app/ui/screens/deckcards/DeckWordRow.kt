@@ -39,6 +39,7 @@ import com.slouka.app.R
 import com.slouka.app.decks.DeckCard
 import com.slouka.app.ui.screens.home.parts.DeckCardLift
 import com.slouka.app.ui.screens.home.parts.DeckStackMotion
+import com.slouka.app.ui.views.buttons.DeleteMenuItem
 import com.slouka.app.ui.views.cards.WordCardAnchor
 import com.slouka.app.ui.views.cards.wordCardAnchor
 import com.slouka.app.ui.views.settings.GroupedListDefaults
@@ -57,7 +58,9 @@ internal fun DeckWordRow(
     onOpen: ((DeckWordAnchor) -> Unit)?,
     onMenuOpen: (String, WordCardAnchor) -> Unit,
     onDismissMenu: () -> Unit,
-    onEdit: (String) -> Unit
+    onEdit: (String) -> Unit,
+    onDelete: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     var center by remember(opening) { mutableStateOf(Offset.Unspecified) }
     var rowCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -100,7 +103,7 @@ internal fun DeckWordRow(
     val textMotion = if (opening == null) Modifier else Modifier.graphicsLayer {
         alpha = ((opening.rowProgress(index) - 0.58f) / 0.37f).coerceIn(0f, 1f)
     }
-    Box(measureRow.then(if (covered) Modifier.drawWithContent {} else Modifier)) {
+    Box(modifier.then(measureRow).then(if (covered) Modifier.drawWithContent {} else Modifier)) {
         DeckWordCard(card, shape, modifier = flight.then(click), textModifier = textMotion, loadingEditor = loadingEditor)
         Box(Modifier.align(Alignment.CenterEnd)) {
             DropdownMenu(expanded = menuOpen, onDismissRequest = onDismissMenu) {
@@ -109,6 +112,7 @@ internal fun DeckWordRow(
                     leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
                     onClick = { onEdit(card.id) }
                 )
+                DeleteMenuItem(R.string.deck_card_delete) { onDelete(card.id) }
             }
         }
     }

@@ -43,7 +43,7 @@ internal fun SignOutConfirmationDialog(
         },
         text = { Text(stringResource(if (allDevices) R.string.sign_out_all_message else R.string.sign_out_message)) },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.sign_out_cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
         },
         confirmButton = {
             if (allDevices) {

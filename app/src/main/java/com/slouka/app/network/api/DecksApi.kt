@@ -46,6 +46,13 @@ internal interface DecksApi {
         @Tag session: SessionTokens
     ): DeckCardDetailsResponse
 
+    @DELETE("decks/{deck_id}/cards/{card_id}")
+    suspend fun deleteCard(
+        @Path("deck_id") deckId: String,
+        @Path("card_id") cardId: String,
+        @Tag session: SessionTokens
+    )
+
     @POST("decks/{deck_id}/cards/")
     suspend fun createCard(
         @Path("deck_id") deckId: String,
@@ -98,4 +105,7 @@ internal interface DecksApi {
         @Body request: UpdateDeckRequest,
         @Tag session: SessionTokens
     ): DeckResponse
+
+    @DELETE("decks/{deck_id}")
+    suspend fun deleteDeck(@Path("deck_id") id: String, @Tag session: SessionTokens)
 }

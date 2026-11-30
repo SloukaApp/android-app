@@ -96,6 +96,7 @@ import com.slouka.app.ui.screens.home.model.HomeViewEvent
 import com.slouka.app.ui.screens.home.model.LogoutPhase
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.views.decos.AnimatedLogoutIcon
+import com.slouka.app.ui.views.dialogs.DialogHorizontalMargin
 import com.slouka.app.ui.views.dialogs.SignOutConfirmationDialog
 import com.slouka.app.ui.views.decos.MemberAvatar
 import com.slouka.app.ui.views.settings.GroupedList
@@ -105,7 +106,6 @@ import kotlin.math.roundToInt
 private val AvatarFlightSize = 62.dp
 private val AccountAvatarSize = 52.dp
 private val AccountMenuInset = 12.dp
-private val AccountMenuMargin = 16.dp
 private val AccountMenuHeaderHeight = 60.dp
 private const val DialogAvatarHandoff = 0.40f
 
@@ -141,7 +141,7 @@ internal fun BoxScope.AccountQuickMenu(
     val screenInsets = WindowInsets.safeDrawing
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
-    val windowMargin = with(density) { AccountMenuMargin.roundToPx() }
+    val windowMargin = with(density) { DialogHorizontalMargin.roundToPx() }
     val windowWidth = screenWidth - 2 * windowMargin - screenInsets.getLeft(density, layoutDirection) -
         screenInsets.getRight(density, layoutDirection)
 

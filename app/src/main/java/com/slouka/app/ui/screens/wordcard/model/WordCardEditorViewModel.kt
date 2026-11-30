@@ -37,6 +37,13 @@ internal class WordCardEditorViewModel @Inject constructor(
         val current = this.state.value
         if (current == null) {
             when (event) {
+                is WordCardEditorViewEvent.AddCard -> {
+                    this.mViewState.value = WordCardEditorViewState(
+                        word = "",
+                        meanings = listOf(WordMeaning("")),
+                        deck = event.deck
+                    )
+                }
                 is WordCardEditorViewEvent.AddFromSearch -> {
                     val dictionary = event.result.dictionaryName.takeIf { it.isNotBlank() }
                     this.mViewState.value = WordCardEditorViewState(
@@ -109,7 +116,8 @@ internal class WordCardEditorViewModel @Inject constructor(
             }
             WordCardEditorViewEvent.Save -> this.save(current)
             WordCardEditorViewEvent.Dismiss -> this.dismiss()
-            WordCardEditorViewEvent.Closed, is WordCardEditorViewEvent.AddFromSearch, is WordCardEditorViewEvent.EditCard -> Unit
+            WordCardEditorViewEvent.Closed, is WordCardEditorViewEvent.AddCard,
+            is WordCardEditorViewEvent.AddFromSearch, is WordCardEditorViewEvent.EditCard -> Unit
         }
     }
 

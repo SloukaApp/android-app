@@ -14,7 +14,9 @@ import com.slouka.app.network.api.responses.DeckCardDetailsResponse
 import com.slouka.app.network.api.responses.DeckCardMeaningResponse
 import com.slouka.app.words.WordExample
 import com.slouka.app.words.WordMeaning
+import java.net.HttpURLConnection.HTTP_NOT_FOUND
 import kotlinx.coroutines.CancellationException
+import retrofit2.HttpException
 import javax.inject.Inject
 
 class DecksRepository @Inject internal constructor(
@@ -47,6 +49,9 @@ class DecksRepository @Inject internal constructor(
     suspend fun getCard(deckId: String, cardId: String): Result<DeckCardDetails> = this.request { session ->
         this.api.getCard(deckId, cardId, session).toCardDetails()
     }
+
+    suspend fun deleteCard(deckId: String, cardId: String): Result<Unit> =
+        this.deleteIfPresent { session -> this.api.deleteCard(deckId, cardId, session) }
 
     suspend fun createCard(deckId: String, word: String, meanings: List<WordMeaning>): Result<DeckCardDetails> =
         this.request { session ->
@@ -87,6 +92,18 @@ class DecksRepository @Inject internal constructor(
     suspend fun renameDeck(deck: Deck, name: String): Result<Deck> = this.request { session ->
         val response = this.api.updateDeck(deck.id, UpdateDeckRequest(name), session)
         deck.copy(name = response.name, visibility = response.visibility)
+    }
+
+    suspend fun deleteDeck(id: String): Result<Unit> =
+        this.deleteIfPresent { session -> this.api.deleteDeck(id, session) }
+
+    private suspend fun deleteIfPresent(action: suspend (SessionTokens) -> Unit): Result<Unit> = this.request { session ->
+        try {
+            action(session)
+        } catch (failure: HttpException) {
+            if (failure.code() != HTTP_NOT_FOUND) throw failure
+            failure.response()?.errorBody()?.close()
+        }
     }
 
     private fun DeckCardDetailsResponse.toCardDetails() = DeckCardDetails(

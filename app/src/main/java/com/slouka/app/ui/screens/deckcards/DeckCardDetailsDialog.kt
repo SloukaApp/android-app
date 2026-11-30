@@ -75,6 +75,7 @@ import com.slouka.app.ui.views.cards.WordCardAnchor
 import com.slouka.app.ui.views.cards.WordCardContent
 import com.slouka.app.ui.views.cards.WordCardShape
 import com.slouka.app.ui.views.cards.wordCardAnchor
+import com.slouka.app.ui.views.dialogs.DialogHorizontalMargin
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -146,8 +147,8 @@ internal fun DeckCardDetailsDialog(
                     .drawBehind { drawRect(colors.scrim, alpha = 0.54f * motion.value) }
                     .pointerInput(Unit) { detectTapGestures { dismiss() } }
             )
-            BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
-                val cardWidth = minOf(maxWidth, 560.dp)
+            BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(DialogHorizontalMargin)) {
+                val cardWidth = maxWidth
                 val cardHeight = maxHeight * 0.80f
                 Box(
                     Modifier.fillMaxSize().onGloballyPositioned { targetCenter = it.centerOnScreen() },

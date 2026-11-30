@@ -2,6 +2,8 @@
     <!-- App identity and common navigation -->
     <string name="app_name" translatable="false">Slouka</string>
     <string name="common_back">Back</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_delete">Delete</string>
 
     <!-- Shared fields and validation for authentication and password screens -->
     <string name="auth_email">Email</string>
@@ -84,6 +86,10 @@
     <string name="decks_count_separator" translatable="false">" · "</string>
     <string name="decks_menu">Options for %1$s</string>
     <string name="decks_edit_action">Edit</string>
+    <string name="decks_delete">Delete deck</string>
+    <string name="decks_delete_title">Delete deck?</string>
+    <string name="decks_delete_message">“%1$s” and all its cards will be permanently deleted.</string>
+    <string name="decks_delete_error">Could not delete the deck. Please try again.</string>
     <string name="decks_error_load">Could not load decks.</string>
     <string name="decks_error_refresh">Could not refresh decks.</string>
     <string name="decks_retry">Try again</string>
@@ -97,7 +103,10 @@
     <string name="deck_card_details_error">Could not load card details.</string>
     <string name="deck_card_details_note">Note</string>
     <string name="deck_card_open_menu">Open card menu</string>
-    <string name="deck_card_cancel_edit">Cancel</string>
+    <string name="deck_card_delete">Delete card</string>
+    <string name="deck_card_delete_title">Delete card?</string>
+    <string name="deck_card_delete_message">“%1$s” will be removed from this deck.</string>
+    <string name="deck_card_delete_error">Could not delete the card. Please try again.</string>
 
     <!-- WordCardEditorDialog and deck picker -->
     <string name="word_card_editor_add">Add card</string>
@@ -181,7 +190,6 @@
     <string name="password_change_success">Password changed</string>
 
     <!-- SignOutConfirmationDialog -->
-    <string name="sign_out_cancel">Cancel</string>
     <string name="sign_out_title">Sign out?</string>
     <string name="sign_out_message">You’ll be signed out on this device.</string>
     <string name="sign_out_all_title">Sign out on all devices?</string>

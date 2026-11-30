@@ -28,6 +28,10 @@ class AppSettingsRepository @Inject constructor(@ApplicationContext context: Con
         this.prefs.edit { putString(LAST_CARD_DECK_ID, id) }
     }
 
+    internal fun forgetCardDeck(id: String) {
+        if (this.lastCardDeckId == id) this.prefs.edit { remove(LAST_CARD_DECK_ID) }
+    }
+
     fun setFlameMode(mode: FlameMode) {
         this.prefs.edit { putString(FLAME_MODE, mode.name) }
         this.mSettings.update { it.copy(flameMode = mode) }

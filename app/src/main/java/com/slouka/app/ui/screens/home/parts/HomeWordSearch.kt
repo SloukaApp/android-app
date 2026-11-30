@@ -82,6 +82,7 @@ internal fun HomeWordSearch(
     onAdd: (WordSearchResult, WordCardAnchor?) -> Unit,
     enabled: Boolean,
     modifier: Modifier = Modifier,
+    onVisibilityChanged: (Boolean) -> Unit = {},
     editorOpen: Boolean = false,
     editor: @Composable () -> Unit = {}
 ) {
@@ -93,11 +94,15 @@ internal fun HomeWordSearch(
     )
     val textFieldState = rememberTextFieldState(initialText = search.query)
     val dispatchQuery by rememberUpdatedState(onQueryChange)
+    val visibilityChanged by rememberUpdatedState(onVisibilityChanged)
     val scope = rememberCoroutineScope()
     val searchLabel = stringResource(R.string.home_search_hint)
 
     LaunchedEffect(textFieldState) {
         snapshotFlow { textFieldState.text.toString() }.collect { dispatchQuery(it) }
+    }
+    LaunchedEffect(searchBarState) {
+        snapshotFlow { searchBarState.progress > 0f }.collect { visibilityChanged(it) }
     }
     LaunchedEffect(editorOpen) {
         if (editorOpen && searchBarState.targetValue == SearchBarValue.Collapsed) searchBarState.animateToExpanded()
