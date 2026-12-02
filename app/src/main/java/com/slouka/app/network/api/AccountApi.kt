@@ -2,6 +2,7 @@ package com.slouka.app.network.api
 
 import com.slouka.app.account.session.SessionTokens
 import com.slouka.app.network.api.requests.PasswordChangeRequest
+import com.slouka.app.network.api.responses.AccountIdentityResponse
 import com.slouka.app.network.api.responses.DevicesResponse
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -12,6 +13,9 @@ import retrofit2.http.Query
 import retrofit2.http.Tag
 
 internal interface AccountApi {
+    @GET("users/me")
+    suspend fun accountIdentity(@Tag session: SessionTokens): AccountIdentityResponse
+
     @GET("auth/devices")
     suspend fun devices(
         @Query("limit") limit: Int,

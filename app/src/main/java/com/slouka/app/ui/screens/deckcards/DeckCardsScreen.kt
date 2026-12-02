@@ -87,8 +87,9 @@ internal fun DeckCardsScreen(
     val listEnabled = enabled && opening == null && selected == null && state.menuCardId == null &&
         state.cardDeletion == null && departingId == null
     val insertedId = state.insertedCardId
+    val insertedIndex = state.cards.indexOfFirst { it.id == insertedId }
     val insertion = rememberListItemInsertion(
-        listState, insertedId, state.cards.indexOfFirst { it.id == insertedId }, listEnabled && insertionReady
+        listState, insertedId, insertedIndex, listEnabled && insertionReady && !state.isLoading && insertedIndex >= 0
     ) {
         dispatch(DeckCardsViewEvent.InsertionFinished(it))
     }

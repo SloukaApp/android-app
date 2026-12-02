@@ -102,8 +102,10 @@ internal fun DecksPageView(
             previousFirstDeckId = firstDeckId
         }
     }
-    val insertionReady = enabled && state.editor == null && state.menuDeckId == null && !state.hasDeletion
-    val insertion = rememberListItemInsertion(listState, insertedId, state.decks.indexOfFirst { it.id == insertedId }, insertionReady) {
+    val insertedIndex = state.decks.indexOfFirst { it.id == insertedId }
+    val insertionReady = enabled && state.editor == null && state.menuDeckId == null && !state.hasDeletion &&
+        !state.isLoading && insertedIndex >= 0
+    val insertion = rememberListItemInsertion(listState, insertedId, insertedIndex, insertionReady) {
         dispatch(DecksViewEvent.InsertionFinished(it))
     }
     val canLoadMore = enabled && state.canLoadMore

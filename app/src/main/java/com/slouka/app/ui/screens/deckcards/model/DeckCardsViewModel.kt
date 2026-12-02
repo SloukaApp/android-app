@@ -8,6 +8,7 @@ import com.slouka.app.decks.Deck
 import com.slouka.app.decks.DeckCard
 import com.slouka.app.decks.DecksRepository
 import com.slouka.app.ui.UiText
+import com.slouka.app.ui.animations.retainDepartingItem
 import com.slouka.app.ui.views.dialogs.ItemDeletionViewState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -36,12 +37,18 @@ internal class DeckCardsViewModel @Inject constructor(
         )
     )
     private var loadJob: Job? = null
+    private var cardsObservation: Job? = null
     private var cardDetailsJob: Job? = null
+    private var cardDetailsObservation: Job? = null
     private var cardToLocate: String? = null
     private val mEffects = Channel<DeckCardsViewEffect>(Channel.BUFFERED)
 
     val state = this.mViewState.asStateFlow()
     val effects = this.mEffects.receiveAsFlow()
+
+    init {
+        this.state.value.deckId?.let(this::observeCards)
+    }
 
     fun onEvent(event: DeckCardsViewEvent) {
         val current = this.state.value
@@ -75,24 +82,15 @@ internal class DeckCardsViewModel @Inject constructor(
                     this.mViewState.update {
                         it.copy(menuCardId = null, openedCard = DeckCardDetailsViewState(card, opensEditor = event.opensEditor))
                     }
+                    current.deckId?.let { this.observeCardDetails(it, card.id) }
                     this.loadCardDetails()
                 }
             }
             is DeckCardsViewEvent.CardSaved -> if (event.deckId == current.deckId) {
-                val card = event.details.card
-                this.mViewState.update { state ->
-                    state.copy(
-                        cards = state.cards.map { if (it.id == card.id) card else it },
-                        openedCard = state.openedCard?.let { opened ->
-                            if (opened.card.id == card.id) opened.copy(card = card, details = event.details, loadError = null)
-                            else opened
-                        }
-                    )
-                }
                 if (event.isNewCard) {
-                    this.cardToLocate = card.id
+                    this.cardToLocate = event.details.card.id
                     this.loadJob?.cancel()
-                    this.mViewState.update { it.copy(isLoading = false, insertedCardId = null) }
+                    this.mViewState.update { it.copy(isLoading = false, insertedCardId = event.details.card.id) }
                     this.loadPage()
                 }
             }
@@ -102,10 +100,12 @@ internal class DeckCardsViewModel @Inject constructor(
             DeckCardsViewEvent.RetryCardDetails -> if (current.openedCard?.loadError != null) this.loadCardDetails()
             DeckCardsViewEvent.DismissCardDetails -> {
                 this.cardDetailsJob?.cancel()
+                this.cardDetailsObservation?.cancel()
                 this.mViewState.update { it.copy(openedCard = it.openedCard?.copy(isClosing = true)) }
             }
             DeckCardsViewEvent.CardDetailsClosed -> {
                 this.cardDetailsJob?.cancel()
+                this.cardDetailsObservation?.cancel()
                 this.mViewState.update { it.copy(openedCard = null) }
             }
         }
@@ -123,7 +123,13 @@ internal class DeckCardsViewModel @Inject constructor(
             if (result.isSuccess) {
                 mViewState.update { state ->
                     if (state.deckId == deckId && state.cardDeletion?.id == deletion.id) {
-                        state.copy(cardDeletion = null, departingCardId = deletion.id)
+                        state.copy(
+                            cardDeletion = null,
+                            departingCardId = deletion.id,
+                            nextOffset = state.nextOffset?.let { offset ->
+                                if (result.getOrNull()?.let { position -> position < offset } == true) offset - 1 else offset
+                            }
+                        )
                     } else state
                 }
                 mEffects.send(DeckCardsViewEffect.CARD_DELETED)
@@ -143,11 +149,8 @@ internal class DeckCardsViewModel @Inject constructor(
         if (current.departingCardId != id) return
 
         val cards = current.cards.filterNot { it.id == id }
-        // The remaining items shift by one in the server's offset-based list.
-        val nextOffset = if (cards.size == current.cards.size) current.nextOffset
-        else current.nextOffset?.let { (it - 1).coerceAtLeast(0L) }
-        this.mViewState.value = current.copy(cards = cards, nextOffset = nextOffset, departingCardId = null)
-        if (this.cardToLocate != null || nextOffset == 0L) this.loadPage()
+        this.mViewState.value = current.copy(cards = cards, departingCardId = null)
+        if (this.cardToLocate != null || current.nextOffset == 0L) this.loadPage()
     }
 
     private fun openSelectedDeck(decks: List<Deck>) {
@@ -162,10 +165,13 @@ internal class DeckCardsViewModel @Inject constructor(
         if (current.deckId != id) {
             this.loadJob?.cancel()
             this.cardDetailsJob?.cancel()
+            this.cardsObservation?.cancel()
+            this.cardDetailsObservation?.cancel()
             this.cardToLocate = null
             this.savedStateHandle[SelectedDeckIdKey] = id
             this.savedStateHandle[SelectedDeckNameKey] = name
             this.mViewState.value = DeckCardsViewState(deckId = id, deckName = name)
+            id?.let(this::observeCards)
         } else if (current.deckName != name) {
             this.savedStateHandle[SelectedDeckNameKey] = name
             this.mViewState.update { it.copy(deckName = name) }
@@ -174,22 +180,50 @@ internal class DeckCardsViewModel @Inject constructor(
         if (selected.nextOffset == 0L && selected.loadError == null) this.loadPage()
     }
 
+    private fun observeCards(deckId: String) {
+        this.cardsObservation = this.viewModelScope.launch {
+            decksRepository.observeCards(deckId).collect { cards ->
+                mViewState.update { state ->
+                    if (state.deckId != deckId) return@update state
+                    val retained = if (decksRepository.accountId.value != null) {
+                        state.departingCardId ?: state.cardDeletion?.takeIf { it.isDeleting }?.id
+                    } else null
+                    state.copy(cards = cards.retainDepartingItem(state.cards, retained, DeckCard::id))
+                }
+            }
+        }
+    }
+
+    private fun observeCardDetails(deckId: String, cardId: String) {
+        this.cardDetailsObservation = this.viewModelScope.launch {
+            decksRepository.observeCardDetails(deckId, cardId).collect { details ->
+                mViewState.update { state ->
+                    val opened = state.openedCard?.takeIf { state.deckId == deckId && it.card.id == cardId && !it.isClosing }
+                        ?: return@update state
+                    state.copy(openedCard = opened.copy(
+                        card = details?.card ?: opened.card,
+                        details = details,
+                        loadError = opened.loadError.takeIf { details == null }
+                    ))
+                }
+            }
+        }
+    }
+
     private fun loadCardDetails() {
         val current = this.state.value
         val deckId = current.deckId ?: return
         val opened = current.openedCard?.takeUnless { it.isClosing } ?: return
         this.mViewState.update { it.copy(openedCard = opened.copy(loadError = null)) }
         this.cardDetailsJob = this.viewModelScope.launch {
-            val result = decksRepository.getCard(deckId, opened.card.id)
+            val result = decksRepository.refreshCardDetails(deckId, opened.card.id)
             ensureActive()
-            mViewState.update { state ->
-                val active = state.openedCard?.takeIf { it.card.id == opened.card.id && !it.isClosing }
-                    ?: return@update state
-                val details = result.fold(
-                    onSuccess = { active.copy(details = it) },
-                    onFailure = { active.copy(loadError = UiText.Resource(R.string.deck_card_details_error)) }
-                )
-                state.copy(openedCard = details)
+            if (result.isFailure) {
+                mViewState.update { state ->
+                    val active = state.openedCard?.takeIf { it.card.id == opened.card.id && !it.isClosing && it.details == null }
+                        ?: return@update state
+                    state.copy(openedCard = active.copy(loadError = UiText.Resource(R.string.deck_card_details_error)))
+                }
             }
         }
     }
@@ -200,40 +234,21 @@ internal class DeckCardsViewModel @Inject constructor(
         val createdId = this.cardToLocate
         val offset = if (createdId != null) 0L else current.nextOffset ?: return
         if (current.isLoading || current.cardDeletion?.isDeleting == true || current.departingCardId != null) return
-        val loadedCount = if (createdId == null) 0
-        else current.cards.size + if (current.nextOffset == null) 1 else 0
-
         this.mViewState.value = current.copy(isLoading = true, loadError = null)
         this.loadJob = this.viewModelScope.launch {
-            val loadedCards = mutableListOf<DeckCard>()
-            var nextOffset: Long? = offset
-            do {
-                val requestedOffset = nextOffset ?: break
-                val result = decksRepository.listCards(deckId, limit = DeckCardsPageSize, offset = requestedOffset)
-                ensureActive()
-                val page = result.getOrElse {
-                    mViewState.update {
-                        it.copy(isLoading = false, loadError = UiText.Resource(R.string.deck_cards_error_load))
-                    }
-                    return@launch
+            val result = decksRepository.listCards(deckId, limit = DeckCardsPageSize, offset = offset, refreshCached = true)
+            ensureActive()
+            val page = result.getOrElse {
+                mViewState.update {
+                    it.copy(isLoading = false, loadError = UiText.Resource(R.string.deck_cards_error_load))
                 }
-                loadedCards += page.cards
-                nextOffset = (page.offset + page.cards.size).takeIf {
-                    page.cards.isNotEmpty() && it > requestedOffset && it < page.total
-                }
-            } while (nextOffset != null && loadedCards.size < loadedCount)
-
-            cardToLocate = null
-            mViewState.update { state ->
-                val cards = (if (offset == 0L) loadedCards else state.cards + loadedCards).distinctBy { it.id }
-                val insertedCardId = if (createdId == null) state.insertedCardId else createdId.takeIf { id -> cards.any { it.id == id } }
-                state.copy(
-                    cards = cards,
-                    nextOffset = nextOffset,
-                    isLoading = false,
-                    insertedCardId = insertedCardId
-                )
+                return@launch
             }
+            val nextOffset = (page.offset + page.cards.size).takeIf {
+                page.cards.isNotEmpty() && it > offset && it < page.total
+            }
+            cardToLocate = null
+            mViewState.update { it.copy(nextOffset = nextOffset, isLoading = false) }
         }
     }
 }

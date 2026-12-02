@@ -15,6 +15,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -140,19 +141,27 @@ internal class WordCardEditorViewModel @Inject constructor(
         this.mViewState.update { it?.copy(isLoadingDecks = true, deckLoadError = null) }
         this.decksJob = this.viewModelScope.launch {
             val lastDeckId = settings.lastCardDeckId
+            val cached = decksRepository.observeDecks().first().map { WordCardDeck(it.id, it.name) }
+            mViewState.update { it?.copy(decks = cached, deck = it.deck ?: cached.firstOrNull { deck -> deck.id == lastDeckId }) }
             while (true) {
                 val page = decksRepository.listDecks(limit = 50, offset = offset).getOrElse {
-                    mViewState.update { it?.copy(isLoadingDecks = false, deckLoadError = UiText.Resource(R.string.decks_error_load)) }
+                    mViewState.update {
+                        it?.copy(
+                            deck = it.deck ?: it.decks.singleOrNull(),
+                            isLoadingDecks = false,
+                            deckLoadError = UiText.Resource(R.string.decks_error_load)
+                        )
+                    }
                     return@launch
                 }
+                val decks = decksRepository.observeDecks().first().map { WordCardDeck(it.id, it.name) }
                 val current = state.value ?: return@launch
-                val decks = (current.decks + page.decks.map { WordCardDeck(it.id, it.name) }).distinctBy { it.id }
                 val next = (page.offset + page.decks.size).takeIf { it > offset && it < page.total }
                 val selected = current.deck ?: decks.firstOrNull { it.id == lastDeckId }
                     ?: decks.singleOrNull()?.takeIf { next == null }
                 val findLastDeck = selected == null && lastDeckId != null && next != null && !current.isDeckPickerOpen
                 mViewState.value = current.copy(deck = selected, decks = decks, nextDeckOffset = next, isLoadingDecks = findLastDeck)
-                if (!findLastDeck || next == null) return@launch
+                if (!findLastDeck) return@launch
                 offset = next
             }
         }
