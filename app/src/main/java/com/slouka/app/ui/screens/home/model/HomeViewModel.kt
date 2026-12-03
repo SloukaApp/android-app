@@ -32,6 +32,7 @@ class HomeViewModel @Inject constructor(
     private val page = savedStateHandle.getMutableStateFlow("home_page", HomePage.HOME).apply {
         if (value == HomePage.ACCOUNT) value = HomePage.HOME
     }
+    private val cardsReturnDeckId = savedStateHandle.getMutableStateFlow<String?>("home_cards_return_deck_id", null)
     private val query = savedStateHandle.getMutableStateFlow("home_query", "")
     private val mSearch = MutableStateFlow(WordSearchViewState(query = query.value))
     private var searchTerm: String? = null
@@ -40,9 +41,10 @@ class HomeViewModel @Inject constructor(
     private val mAccountMenu = MutableStateFlow(HomeAccountMenuState())
     val accountMenu = this.mAccountMenu.asStateFlow()
 
-    private val pageState = combine(page, mSearch, appSettingsRepository.settings) { page, search, settings ->
+    private val pageState = combine(page, cardsReturnDeckId, mSearch, appSettingsRepository.settings) { page, deckId, search, settings ->
         HomeViewState(
             page = page,
+            cardsReturnDeckId = deckId.takeIf { page == HomePage.CARDS },
             search = search,
             flameMode = settings.flameMode,
             animateFlameChanges = settings.animateFlameChanges
@@ -56,6 +58,7 @@ class HomeViewModel @Inject constructor(
         SharingStarted.Eagerly,
         HomeViewState(
             page = page.value,
+            cardsReturnDeckId = cardsReturnDeckId.value.takeIf { page.value == HomePage.CARDS },
             search = mSearch.value,
             flameMode = appSettingsRepository.settings.value.flameMode,
             animateFlameChanges = appSettingsRepository.settings.value.animateFlameChanges,
@@ -69,7 +72,14 @@ class HomeViewModel @Inject constructor(
 
     fun onEvent(event: HomeViewEvent) {
         when (event) {
-            is HomeViewEvent.PageSelected -> page.value = event.page
+            is HomeViewEvent.PageSelected -> if (this.page.value != event.page) {
+                this.cardsReturnDeckId.value = null
+                this.page.value = event.page
+            }
+            is HomeViewEvent.DeckOpened -> {
+                this.cardsReturnDeckId.value = event.id
+                this.page.value = HomePage.CARDS
+            }
             is HomeViewEvent.QueryChanged -> if (this.query.value != event.query) this.startSearch(event.query)
             is HomeViewEvent.SearchSubmitted -> this.startSearch(event.query, submitted = true)
             is HomeViewEvent.SearchResultSelected -> this.mSearch.update { search ->

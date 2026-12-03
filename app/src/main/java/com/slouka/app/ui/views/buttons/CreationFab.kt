@@ -1,0 +1,66 @@
+package com.slouka.app.ui.views.buttons
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.slouka.app.R
+import com.slouka.app.ui.theme.SloukaTheme
+
+internal val CreationFabShape = RoundedCornerShape(16.dp)
+internal val CreationFabListBottomPadding = 88.dp
+
+@Composable
+internal fun CreationFab(
+    @StringRes label: Int,
+    listState: LazyListState,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val expanded by remember(listState) {
+        derivedStateOf { !listState.canScrollBackward || !listState.lastScrolledForward }
+    }
+    val text = stringResource(label)
+    val colors = MaterialTheme.colorScheme
+
+    ExtendedFloatingActionButton(
+        text = { Text(text, modifier = Modifier.clearAndSetSemantics {}) },
+        icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
+        onClick = { if (enabled) onClick() },
+        expanded = expanded,
+        shape = CreationFabShape,
+        containerColor = colors.primaryContainer,
+        contentColor = colors.onPrimaryContainer,
+        modifier = modifier.semantics {
+            contentDescription = text
+            if (!enabled) disabled()
+        }
+    )
+}
+
+@Preview
+@Composable
+private fun CreationFabPreview() {
+    SloukaTheme {
+        CreationFab(R.string.word_card_editor_add, rememberLazyListState(), enabled = true, onClick = {})
+    }
+}

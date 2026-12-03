@@ -22,6 +22,7 @@ class SessionManager @Inject constructor(
         private const val SESSION_STORAGE_KEY_ACCESS_TOKEN  = "SESSION_ACCESS_TOKEN"
         private const val SESSION_STORAGE_KEY_REFRESH_TOKEN = "SESSION_REFRESH_TOKEN"
         private const val SESSION_STORAGE_KEY_EMAIL = "SESSION_EMAIL"
+        private const val SESSION_STORAGE_KEY_ACCOUNT_ID = "SESSION_ACCOUNT_ID"
     }
 
     private var mTokens: SessionTokens? = null
@@ -29,9 +30,11 @@ class SessionManager @Inject constructor(
     private var mPendingPasswordChange: SessionReset? = null
     private val mSessionResets = MutableStateFlow(SessionReset())
     private val mAccountEmail = MutableStateFlow<String?>(null)
+    private val mAccountId = MutableStateFlow<String?>(null)
 
     internal val sessionResets = this.mSessionResets.asStateFlow()
     val accountEmail = this.mAccountEmail.asStateFlow()
+    internal val accountId = this.mAccountId.asStateFlow()
 
     @Synchronized
     internal fun getTokens(): SessionTokens? {
@@ -40,9 +43,10 @@ class SessionManager @Inject constructor(
             val accessToken = accountStorage.getString(SESSION_STORAGE_KEY_ACCESS_TOKEN, null)
             val refreshToken = accountStorage.getString(SESSION_STORAGE_KEY_REFRESH_TOKEN, null)
             if (!accessToken.isNullOrBlank() && !refreshToken.isNullOrBlank()) {
-                val email = this.readEmail(accountStorage)
+                val email = this.readSessionValue(accountStorage, SESSION_STORAGE_KEY_EMAIL)
                 this.mTokens = SessionTokens(accessToken, refreshToken, email)
                 this.mAccountEmail.value = email
+                this.mAccountId.value = this.readSessionValue(accountStorage, SESSION_STORAGE_KEY_ACCOUNT_ID)
             }
             this.mTokensLoaded = true
         }
@@ -51,8 +55,8 @@ class SessionManager @Inject constructor(
 
     fun hasStoredSession(): Boolean = this.getTokens() != null
 
-    private fun readEmail(accountStorage: SecureAccountStorage): String? = try {
-        accountStorage.getString(SESSION_STORAGE_KEY_EMAIL, null)
+    private fun readSessionValue(accountStorage: SecureAccountStorage, key: String): String? = try {
+        accountStorage.getString(key, null)
     } catch (_: GeneralSecurityException) {
         null
     } catch (_: IOException) {
@@ -61,6 +65,17 @@ class SessionManager @Inject constructor(
         null
     } catch (_: ClassCastException) {
         null
+    }
+
+    @Synchronized
+    internal fun isCurrentSession(expected: SessionTokens): Boolean = this.mTokens?.sessionId === expected.sessionId
+
+    @Synchronized
+    internal fun rememberAccountId(expected: SessionTokens, id: String): Boolean {
+        if (!this.isCurrentSession(expected)) return false
+        this.storage.get().putStrings(mapOf(SESSION_STORAGE_KEY_ACCOUNT_ID to id))
+        this.mAccountId.value = id
+        return true
     }
 
     /**
@@ -119,17 +134,20 @@ class SessionManager @Inject constructor(
     }
 
     private fun storeTokens(tokens: SessionTokens) {
+        val accountId = this.mAccountId.value.takeIf { this.isCurrentSession(tokens) }
         this.storage.get().putStrings(
             mapOf(
                 SESSION_STORAGE_KEY_ACCESS_TOKEN to tokens.accessToken,
                 SESSION_STORAGE_KEY_REFRESH_TOKEN to tokens.refreshToken,
-                SESSION_STORAGE_KEY_EMAIL to tokens.email
+                SESSION_STORAGE_KEY_EMAIL to tokens.email,
+                SESSION_STORAGE_KEY_ACCOUNT_ID to accountId
             )
         )
         this.mTokens = tokens
         this.mTokensLoaded = true
         this.mPendingPasswordChange = null
         this.mAccountEmail.value = tokens.email
+        this.mAccountId.value = accountId
     }
 
     /**
@@ -152,5 +170,6 @@ class SessionManager @Inject constructor(
         this.mTokensLoaded = true
         this.mPendingPasswordChange = null
         this.mAccountEmail.value = null
+        this.mAccountId.value = null
     }
 }

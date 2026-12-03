@@ -21,6 +21,16 @@ class AppSettingsRepository @Inject constructor(@ApplicationContext context: Con
         )
     )
     val settings = this.mSettings.asStateFlow()
+    internal val lastCardDeckId: String?
+        get() = this.prefs.getString(LAST_CARD_DECK_ID, null)
+
+    internal fun rememberCardDeck(id: String) {
+        this.prefs.edit { putString(LAST_CARD_DECK_ID, id) }
+    }
+
+    internal fun forgetCardDeck(id: String) {
+        if (this.lastCardDeckId == id) this.prefs.edit { remove(LAST_CARD_DECK_ID) }
+    }
 
     fun setFlameMode(mode: FlameMode) {
         this.prefs.edit { putString(FLAME_MODE, mode.name) }
@@ -35,5 +45,6 @@ class AppSettingsRepository @Inject constructor(@ApplicationContext context: Con
     private companion object {
         const val FLAME_MODE = "flame_mode"
         const val ANIMATE_FLAME_CHANGES = "animate_flame_changes"
+        const val LAST_CARD_DECK_ID = "last_card_deck_id"
     }
 }

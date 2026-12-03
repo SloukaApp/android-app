@@ -13,9 +13,13 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.toRoute
 import com.slouka.app.ui.screens.account.AccountScreenRoot
 import com.slouka.app.ui.screens.account.password.PasswordChangeScreenRoot
+import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewEvent
+import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewModel
 import com.slouka.app.ui.screens.home.HomeScreenRoot
+import com.slouka.app.ui.screens.home.model.HomeViewEvent
 import com.slouka.app.ui.screens.home.model.HomeViewModel
 import com.slouka.app.ui.screens.sessions.SessionsScreenRoot
 import com.slouka.app.ui.screens.settings.AppSettingsScreenRoot
@@ -188,12 +192,27 @@ fun SloukaNavigation(
                         viewModel = viewModel,
                         avatarModifier = memberAvatarSharedElement(this),
                         showPageContent = !animateOnEnter || finished,
-                        isInteractive = homeAllowed.value,
+                        isInteractive = homeAllowed.value && transition.targetState == EnterExitState.Visible,
                         finishingLogout = finishingLogout,
                         finishingPasswordChange = passwordChangePending,
                         animateOnEnter = animateOnEnter,
                         keepAvatarInPlace = keepAvatarInPlace
                     )
+                }
+            }
+
+            // Migrate a restored deck screen from the previous navigation structure.
+            composable<DeckCardsRoute>(exitTransition = { ExitTransition.None }) { entry ->
+                HomeDestination(homeAllowed.value, returnToLogin) {
+                    val homeEntry = remember(entry) { controller.getBackStackEntry(HomeRoute) }
+                    val homeViewModel: HomeViewModel = hiltViewModel(homeEntry)
+                    val cardsViewModel: DeckCardsViewModel = hiltViewModel(homeEntry)
+                    LaunchedEffect(entry) {
+                        val deck = entry.toRoute<DeckCardsRoute>()
+                        cardsViewModel.onEvent(DeckCardsViewEvent.DeckSelected(deck.deckId, deck.deckName))
+                        homeViewModel.onEvent(HomeViewEvent.DeckOpened(deck.deckId))
+                        controller.popBackStack()
+                    }
                 }
             }
 

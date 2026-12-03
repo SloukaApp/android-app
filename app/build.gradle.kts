@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.dagger.hilt)
     alias(libs.plugins.devtools.ksp)
+    alias(libs.plugins.androidx.room)
 }
 
 val authDiagnostics = providers.gradleProperty("sloukaAuthDiagnostics")
@@ -48,6 +49,10 @@ android {
     }
 }
 
+room {
+    schemaDirectory("$projectDir/schemas")
+}
+
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
@@ -62,11 +67,13 @@ dependencies {
     implementation(libs.androidx.hilt.navigation)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.security.crypto)
+    implementation(libs.androidx.room.runtime)
     implementation(libs.squareup.retrofit)
     implementation(libs.squareup.retrofit.serialization)
     implementation(libs.kotlinx.serialization.json)
 
     ksp(libs.androidx.hilt.compiler)
+    ksp(libs.androidx.room.compiler)
 
     testImplementation(libs.junit)
 

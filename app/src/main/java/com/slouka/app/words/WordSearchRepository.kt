@@ -18,7 +18,12 @@ class WordSearchRepository @Inject internal constructor(
                     word = entry.word,
                     homonym = entry.homonym?.takeIf { it.isNotBlank() },
                     forms = entry.grammar?.trim()?.trimStart(',')?.trimStart()?.takeIf { it.isNotBlank() },
-                    meanings = entry.definitions.map { it.text }.filter { it.isNotBlank() },
+                    meanings = entry.definitions.filter { it.text.isNotBlank() }.map { definition ->
+                        WordMeaning(
+                            definition = definition.text,
+                            examples = definition.examples.filter { it.text.isNotBlank() }.map { WordExample(it.text) }
+                        )
+                    },
                     dictionaryId = entry.source.dictionaryId,
                     dictionaryName = entry.source.dictionaryName,
                     articleId = entry.source.articleId

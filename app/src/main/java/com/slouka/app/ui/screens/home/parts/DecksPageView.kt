@@ -1,29 +1,270 @@
 package com.slouka.app.ui.screens.home.parts
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.pullToRefresh
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import com.slouka.app.R
+import com.slouka.app.decks.Deck
+import com.slouka.app.decks.DeckCardCounts
+import com.slouka.app.decks.DeckVisibility
+import com.slouka.app.ui.UiText
+import com.slouka.app.ui.animations.rememberListItemInsertion
+import com.slouka.app.ui.screens.home.model.DecksViewEvent
+import com.slouka.app.ui.screens.home.model.DecksViewState
 import com.slouka.app.ui.theme.SloukaTheme
+import com.slouka.app.ui.views.buttons.CreationFabListBottomPadding
+import com.slouka.app.ui.views.fadeScrollEdges
+import kotlinx.coroutines.flow.first
+
+private const val DecksPrefetchDistance = 3
+private val DeckAppearance = tween<Float>(220, easing = FastOutSlowInEasing)
+private val DeckDisappearance = tween<Float>(180, easing = FastOutSlowInEasing)
+private val DeckPlacement = tween<IntOffset>(300, easing = FastOutSlowInEasing)
 
 @Composable
-internal fun DecksPageView(modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(
-            text = stringResource(R.string.home_page_no_decks),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+internal fun DecksPageView(
+    state: DecksViewState,
+    onEvent: (DecksViewEvent) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    listState: LazyListState = rememberLazyListState(),
+    departure: Modifier = Modifier,
+    lift: State<Float>? = null,
+    openingDeckId: String? = null,
+    returningDeckId: String? = null,
+    onDeckClick: (Deck, DeckCardAnchor?) -> Unit = { _, _ -> },
+    onMenuOpen: (DeckCardAnchor) -> Unit = {},
+    onAnchorChanged: (DeckCardAnchor) -> Unit = {},
+    onReturnAnchorChanged: (DeckCardAnchor) -> Unit = {}
+) {
+    val retry = { onEvent(DecksViewEvent.RetryLoading) }
+    val refresh = { onEvent(DecksViewEvent.Refresh) }
+    val refreshGesture = rememberPullToRefreshState()
+    val canRefresh = enabled && state.canRefresh
+    val empty = state.decks.isEmpty()
+    val refreshError = UiText.Resource(R.string.decks_error_refresh)
+    var pageCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+
+    val dispatch by rememberUpdatedState(onEvent)
+    val insertedId = state.insertedDeckId
+    val departingId = state.departingDeckId
+    val firstDeckId = state.decks.firstOrNull()?.id
+    var previousFirstDeckId by remember(listState) { mutableStateOf(firstDeckId) }
+    SideEffect {
+        if (firstDeckId != previousFirstDeckId) {
+            // Keep the start of the list visible when a refresh changes which deck comes first.
+            if (insertedId == null && !listState.canScrollBackward) listState.requestScrollToItem(0)
+            previousFirstDeckId = firstDeckId
+        }
+    }
+    val insertedIndex = state.decks.indexOfFirst { it.id == insertedId }
+    val insertionReady = enabled && state.editor == null && state.menuDeckId == null && !state.hasDeletion &&
+        !state.isLoading && insertedIndex >= 0
+    val insertion = rememberListItemInsertion(listState, insertedId, insertedIndex, insertionReady) {
+        dispatch(DecksViewEvent.InsertionFinished(it))
+    }
+    val canLoadMore = enabled && state.canLoadMore
+    val prefetchIndex = (state.decks.lastIndex - DecksPrefetchDistance).coerceAtLeast(0)
+    LaunchedEffect(listState, canLoadMore, state.nextOffset, prefetchIndex) {
+        if (canLoadMore) {
+            snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
+                .first { it >= prefetchIndex }
+            dispatch(DecksViewEvent.LoadMore)
+        }
+    }
+
+    Box(
+        modifier.fillMaxSize().onGloballyPositioned { pageCoordinates = it }.pullToRefresh(
+            isRefreshing = state.isRefreshing,
+            state = refreshGesture,
+            enabled = canRefresh,
+            onRefresh = refresh
+        )
+    ) {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (!empty) {
+                AnimatedVisibility(
+                    visible = state.showsRefreshError,
+                    enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
+                    exit = shrinkVertically(shrinkTowards = Alignment.Top) +
+                        slideOutVertically(tween(240)) { it / 2 } + fadeOut(tween(220))
+                ) {
+                    DecksLoadError(
+                        message = refreshError,
+                        enabled = canRefresh && state.showsRefreshError,
+                        onRetry = refresh,
+                        retryDeadlineMillis = state.refreshErrorDeadlineMillis
+                    )
+                }
+            }
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().clipToBounds()
+                    .fadeScrollEdges(listState, MaterialTheme.colorScheme.background),
+                state = listState,
+                userScrollEnabled = enabled && insertedId == null && !state.hasDeletion,
+                contentPadding = if (empty) PaddingValues(0.dp) else
+                    PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = CreationFabListBottomPadding),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (empty) {
+                    item {
+                        Box(Modifier.fillParentMaxSize().padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+                            val error = state.loadError
+                            when {
+                                state.showsRefreshError -> DecksLoadError(refreshError, canRefresh, refresh)
+                                error != null -> DecksLoadError(error, enabled && !state.isRefreshing, retry)
+                                state.nextOffset == null -> Text(
+                                    text = stringResource(R.string.home_page_no_decks),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                !state.isRefreshing -> CircularProgressIndicator()
+                            }
+                        }
+                    }
+                }
+                items(state.decks, key = { it.id }) { deck ->
+                    val isInserted = deck.id == insertedId
+                    val isDeparting = deck.id == departingId
+                    val itemMotion = Modifier.animateItem(
+                        fadeInSpec = DeckAppearance.takeUnless { isInserted },
+                        placementSpec = DeckPlacement,
+                        fadeOutSpec = DeckDisappearance.takeUnless { isDeparting }
+                    )
+                    val cardModifier = itemMotion.then(when {
+                        isInserted -> insertion
+                        isDeparting -> departure
+                        else -> Modifier
+                    })
+                    val menuOpen = state.menuDeckId == deck.id
+                    val editing = state.editor?.deckId == deck.id
+                    val returnSpace = pageCoordinates.takeIf { deck.id == returningDeckId }
+                    DeckStackCard(
+                        deck = deck,
+                        modifier = cardModifier.then(
+                            if (deck.id == openingDeckId) Modifier.drawWithContent {} else Modifier
+                        ),
+                        menuOpen = menuOpen,
+                        enabled = enabled && state.editor == null && state.menuDeckId == null &&
+                            insertedId == null && !state.isRefreshing && !state.hasDeletion,
+                        lift = lift.takeIf { editing },
+                        onOpen = { anchor -> onDeckClick(deck, anchor) },
+                        onMenuOpen = onMenuOpen,
+                        onAnchorChanged = when {
+                            returnSpace != null -> onReturnAnchorChanged
+                            menuOpen || editing || state.deckDeletion?.id == deck.id -> onAnchorChanged
+                            else -> null
+                        },
+                        onDismissMenu = { onEvent(DecksViewEvent.DismissMenu) },
+                        onEdit = { onEvent(DecksViewEvent.EditSelectedDeck) },
+                        onDelete = { onEvent(DecksViewEvent.RequestDeckDeletion) },
+                        anchorSpace = returnSpace
+                    )
+                }
+                val paginationError = state.loadError.takeUnless { state.showsRefreshError }
+                if (!empty && !state.isRefreshing && (state.isLoading || paginationError != null)) {
+                    item {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (paginationError != null) DecksLoadError(paginationError, enabled, retry)
+                            else CircularProgressIndicator(Modifier.size(24.dp))
+                        }
+                    }
+                }
+            }
+        }
+        PullToRefreshDefaults.Indicator(
+            modifier = Modifier.align(Alignment.TopCenter),
+            isRefreshing = state.isRefreshing,
+            state = refreshGesture
         )
     }
 }
 
-@Preview(showBackground = true)
+@Composable
+private fun DecksLoadError(
+    message: UiText,
+    enabled: Boolean,
+    onRetry: () -> Unit,
+    retryDeadlineMillis: Long? = null
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(message.resolve(), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (retryDeadlineMillis != null) {
+            DeckRefreshRetryButton(retryDeadlineMillis, enabled, onRetry)
+        } else {
+            TextButton(onClick = onRetry, enabled = enabled) {
+                Text(stringResource(R.string.decks_retry))
+            }
+        }
+    }
+}
+
+@Preview(name = "Deck list", showBackground = true)
 @Composable
 private fun DecksPageViewPreview() {
-    SloukaTheme { DecksPageView() }
+    SloukaTheme {
+        DecksPageView(
+            state = DecksViewState(
+                decks = listOf(
+                    Deck("1", stringResource(R.string.preview_deck_basics), DeckVisibility.PRIVATE, DeckCardCounts(24, 4, 7)),
+                    Deck("2", stringResource(R.string.preview_deck_travel), DeckVisibility.PRIVATE, DeckCardCounts(1, 0, 0))
+                ),
+                nextOffset = null
+            ),
+            onEvent = {}
+        )
+    }
+}
+
+@Preview(name = "Empty deck list", showBackground = true)
+@Composable
+private fun EmptyDecksPageViewPreview() {
+    SloukaTheme { DecksPageView(state = DecksViewState(nextOffset = null), onEvent = {}) }
 }

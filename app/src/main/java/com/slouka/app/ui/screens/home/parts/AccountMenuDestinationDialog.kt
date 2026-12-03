@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -43,7 +44,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.slouka.app.ui.animations.PredictiveBackAnimation
-import com.slouka.app.ui.animations.revealAccountDestination
+import com.slouka.app.ui.animations.revealContainer
 import com.slouka.app.ui.navigation.AccountRoute
 import com.slouka.app.ui.navigation.AppSettingsRoute
 import com.slouka.app.ui.navigation.PasswordChangeRoute
@@ -64,6 +65,7 @@ internal fun AccountMenuDestinationDialog(
     bounds: Rect?,
     onDismiss: () -> Unit
 ) {
+    var wasOpen by rememberSaveable { mutableStateOf(false) }
     var displayedDestination by remember { mutableStateOf<AccountMenuDestination?>(null) }
     var displayedBounds by remember { mutableStateOf(Rect.Zero) }
     LaunchedEffect(destination, bounds) {
@@ -93,7 +95,7 @@ internal fun AccountMenuDestinationDialog(
             window.setDimAmount(0f)
             window.setWindowAnimations(0)
         }
-        val progress = remember { Animatable(0f) }
+        val progress = remember { Animatable(if (destination != null && wasOpen) 1f else 0f) }
         val settingAnchors = remember { mutableStateMapOf<Any, Pair<Rect, RoundedCornerShape>>() }
         var windowOrigin by remember { mutableStateOf(Offset.Unspecified) }
         val entry by navigation.currentBackStackEntryAsState()
@@ -108,8 +110,12 @@ internal fun AccountMenuDestinationDialog(
         )
         LaunchedEffect(destination, windowOrigin.isSpecified) {
             if (windowOrigin.isSpecified) {
-                val duration = if (destination == null) (500 * progress.value).roundToInt() else 500
-                progress.animateTo(if (destination == null) 0f else 1f, tween(duration))
+                val target = if (destination == null) 0f else 1f
+                if (progress.value != target) {
+                    val duration = if (destination == null) (500 * progress.value).roundToInt() else 500
+                    progress.animateTo(target, tween(duration))
+                }
+                wasOpen = destination != null
             }
             if (destination == null) {
                 navigation.popBackStack(navigation.graph.id, inclusive = true)
@@ -126,7 +132,7 @@ internal fun AccountMenuDestinationDialog(
             Modifier
                 .fillMaxSize()
                 .onGloballyPositioned { windowOrigin = it.localToScreen(Offset.Zero) }
-                .revealAccountDestination(
+                .revealContainer(
                     anchor = { if (windowOrigin.isSpecified) displayedBounds.translate(-windowOrigin) else null },
                     shape = startingShape,
                     container = colors.surfaceContainerHigh,
@@ -227,7 +233,7 @@ private fun AccountSettingDestination(
 
     val reveal = { minOf(opening.value, navigationProgress) }
     val revealModifier = anchor?.let { (bounds, shape) ->
-        Modifier.revealAccountDestination(
+        Modifier.revealContainer(
             anchor = { if (origin.isSpecified) bounds.translate(-origin) else null },
             shape = shape,
             container = colors.surfaceContainerHigh,

@@ -2,6 +2,8 @@
     <!-- App identity and common navigation -->
     <string name="app_name" translatable="false">Slouka</string>
     <string name="common_back">Back</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_delete">Delete</string>
 
     <!-- Shared fields and validation for authentication and password screens -->
     <string name="auth_email">Email</string>
@@ -66,6 +68,7 @@
     <string name="home_page_dashboard">Dashboard</string>
     <string name="home_page_home">Home</string>
     <string name="home_page_decks">Decks</string>
+    <string name="home_page_cards">Cards</string>
     <string name="home_page_dictionary">Dictionary</string>
     <string name="home_page_no_decks">No decks yet</string>
     <string name="home_page_no_words">No words yet</string>
@@ -73,6 +76,78 @@
         <item quantity="one">%d day streak</item>
         <item quantity="other">%d day streak</item>
     </plurals>
+
+    <!-- DecksPageView -->
+    <plurals name="decks_card_count">
+        <item quantity="one">%d card</item>
+        <item quantity="other">%d cards</item>
+    </plurals>
+    <string name="decks_due_count">%d due</string>
+    <string name="decks_count_separator" translatable="false">" · "</string>
+    <string name="decks_menu">Options for %1$s</string>
+    <string name="decks_edit_action">Edit</string>
+    <string name="decks_delete">Delete deck</string>
+    <string name="decks_delete_title">Delete deck?</string>
+    <string name="decks_delete_message">“%1$s” and all its cards will be permanently deleted.</string>
+    <string name="decks_delete_error">Could not delete the deck. Please try again.</string>
+    <string name="decks_error_load">Could not load decks.</string>
+    <string name="decks_error_refresh">Could not refresh decks.</string>
+    <string name="decks_retry">Try again</string>
+
+    <!-- DeckCardsScreen -->
+    <string name="deck_cards_empty">No cards in this deck yet.</string>
+    <string name="deck_cards_error_load">Could not load cards.</string>
+    <string name="deck_cards_new">New</string>
+    <string name="deck_card_details_open">View card details</string>
+    <string name="deck_card_details_close">Close card details</string>
+    <string name="deck_card_details_error">Could not load card details.</string>
+    <string name="deck_card_details_note">Note</string>
+    <string name="deck_card_open_menu">Open card menu</string>
+    <string name="deck_card_delete">Delete card</string>
+    <string name="deck_card_delete_title">Delete card?</string>
+    <string name="deck_card_delete_message">“%1$s” will be removed from this deck.</string>
+    <string name="deck_card_delete_error">Could not delete the card. Please try again.</string>
+
+    <!-- WordCardEditorDialog and deck picker -->
+    <string name="word_card_editor_add">Add card</string>
+    <string name="word_card_editor_edit">Edit card</string>
+    <string name="word_card_editor_close">Close card editor</string>
+    <string name="word_card_editor_word">Word</string>
+    <string name="word_card_editor_meaning">Meaning %1$d</string>
+    <string name="word_card_editor_definition">Definition</string>
+    <string name="word_card_editor_dictionary">Dictionary (optional)</string>
+    <string name="word_card_editor_example">Example %1$d</string>
+    <string name="word_card_editor_add_meaning">Add meaning</string>
+    <string name="word_card_editor_remove_meaning">Remove meaning %1$d</string>
+    <string name="word_card_editor_add_example">Add example</string>
+    <string name="word_card_editor_remove_example">Remove example %1$d</string>
+    <string name="word_card_editor_note">Private note (optional)</string>
+    <string name="word_card_editor_deck">Deck</string>
+    <string name="word_card_editor_choose_deck">Choose a deck</string>
+    <string name="word_card_editor_no_decks">Create a deck before adding a card.</string>
+    <string name="word_card_editor_save">Save card</string>
+    <string name="word_card_editor_word_error">Enter a word with 1 to 512 characters.</string>
+    <string name="word_card_editor_meaning_error">Enter a definition for each meaning.</string>
+    <string name="word_card_editor_example_error">Fill in or remove empty examples.</string>
+    <string name="word_card_editor_text_error">The dictionary name or note contains an unsupported character.</string>
+    <string name="word_card_editor_save_error">Could not save the card. Please try again.</string>
+    <string name="word_card_editor_partial_save">Some changes were saved. Try again to save the remaining changes.</string>
+    <string name="word_card_editor_note_failed_after_create">The card was added. Try again to save its note.</string>
+
+    <!-- CreateDeckAction and DeckEditorDialog -->
+    <string name="decks_add">New deck</string>
+    <string name="decks_edit">Edit deck</string>
+    <string name="decks_create_description">Give your deck a name that describes what you want to practice.</string>
+    <string name="decks_edit_description">Choose a name that makes this deck easy to find in your list.</string>
+    <string name="decks_name">Deck name</string>
+    <string name="decks_create">Create deck</string>
+    <string name="decks_save">Save changes</string>
+    <string name="decks_name_required">Enter a name for the deck.</string>
+    <string name="decks_name_too_long">Use up to 100 characters.</string>
+    <string name="decks_name_invalid">The deck name contains an invalid character.</string>
+    <string name="decks_error_create">Could not create the deck. Please try again.</string>
+    <string name="decks_error_update">Could not save changes to the deck. Please try again.</string>
+    <string name="decks_error_refresh_after_create">Deck created. Could not update the list.</string>
 
     <!-- HomeWordSearch -->
     <string name="home_search_hint">Search words</string>
@@ -115,7 +190,6 @@
     <string name="password_change_success">Password changed</string>
 
     <!-- SignOutConfirmationDialog -->
-    <string name="sign_out_cancel">Cancel</string>
     <string name="sign_out_title">Sign out?</string>
     <string name="sign_out_message">You’ll be signed out on this device.</string>
     <string name="sign_out_all_title">Sign out on all devices?</string>
@@ -148,6 +222,8 @@
     <!-- Compose preview values -->
     <string name="preview_auth_email" translatable="false">example@gmail.com</string>
     <string name="preview_account_email" translatable="false">member@example.com</string>
+    <string name="preview_deck_basics" translatable="false">Everyday Belarusian</string>
+    <string name="preview_deck_travel" translatable="false">Travel</string>
     <string name="preview_search_apple" translatable="false">я́блык</string>
     <string name="preview_search_apple_forms" translatable="false">-а, мн. -і, -аў, м.</string>
     <string name="preview_search_apple_meaning" translatable="false">Плод яблыні.</string>
