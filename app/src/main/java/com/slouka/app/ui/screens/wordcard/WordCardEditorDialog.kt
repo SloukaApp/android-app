@@ -251,7 +251,7 @@ private fun WordCardEditorActions(state: WordCardEditorViewState, onEvent: (Word
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             val label = state.deck?.name
-                ?: stringResource(if (state.isLoadingDecks) R.string.word_card_editor_deck else R.string.word_card_editor_choose_deck)
+                ?: stringResource(if (state.isLoadingDecks) R.string.word_card_editor_deck else R.string.decks_choose)
             val deckRow: @Composable () -> Unit = {
                 ListItem(
                     headlineContent = { Text(label) },

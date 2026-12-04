@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.slouka.app.R
+import com.slouka.app.decks.Deck
 import com.slouka.app.ui.animations.PredictiveBackAnimation
 import com.slouka.app.ui.animations.rememberListItemDeparture
 import com.slouka.app.ui.screens.deckcards.CreateCardAction
@@ -110,6 +111,11 @@ import com.slouka.app.ui.screens.home.parts.DictionaryPageView
 import com.slouka.app.ui.screens.home.parts.HomePageView
 import com.slouka.app.ui.screens.home.parts.HomeWordSearch
 import com.slouka.app.ui.screens.home.parts.centerOnScreen
+import com.slouka.app.ui.screens.practice.PracticeDialog
+import com.slouka.app.ui.screens.practice.PracticeHomeCard
+import com.slouka.app.ui.screens.practice.model.PracticeViewEffect
+import com.slouka.app.ui.screens.practice.model.PracticeViewEvent
+import com.slouka.app.ui.screens.practice.model.PracticeViewModel
 import com.slouka.app.ui.screens.wordcard.WordCardEditorDialog
 import com.slouka.app.ui.screens.wordcard.model.WordCardDeck
 import com.slouka.app.ui.screens.wordcard.model.WordCardEditorSource
@@ -117,6 +123,7 @@ import com.slouka.app.ui.screens.wordcard.model.WordCardEditorViewEvent
 import com.slouka.app.ui.screens.wordcard.model.WordCardEditorViewModel
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.views.bars.AnimatedNavigationIcon
+import com.slouka.app.ui.views.cards.DeckPickerSheet
 import com.slouka.app.ui.views.cards.WordCardAnchor
 import com.slouka.app.ui.views.decos.AnimatedFlame
 import com.slouka.app.ui.views.decos.FlameMode
@@ -185,6 +192,7 @@ private fun HomeScreen(
     searchEditor: @Composable () -> Unit = {},
     onSearchVisibilityChanged: (Boolean) -> Unit = {},
     predictivePageBack: @Composable (Boolean) -> Unit = {},
+    practiceContent: @Composable (Boolean) -> Unit = {},
     decksAction: @Composable (Boolean) -> Unit = {},
     cardsAction: @Composable (Boolean) -> Unit = {},
     decksOverlay: @Composable () -> Unit = {},
@@ -373,6 +381,7 @@ private fun HomeScreen(
                             animateFlameChanges = state.animateFlameChanges,
                             onFlameModeChange = { event(HomeViewEvent.FlameModeChanged(it)) },
                             onFlameTransitionsChange = { event(HomeViewEvent.FlameTransitionsChanged(it)) },
+                            practice = practiceContent,
                             enabled = contentVisible && !isReturningPage,
                             modifier = Modifier.fillMaxSize()
                         )
@@ -449,6 +458,10 @@ fun HomeScreenRoot(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val decksViewModel: DecksViewModel = hiltViewModel()
     val decksState by decksViewModel.state.collectAsStateWithLifecycle()
+    val practiceViewModel: PracticeViewModel = hiltViewModel()
+    val practiceState by practiceViewModel.state.collectAsStateWithLifecycle()
+    var practiceAnchor by remember { mutableStateOf<WordCardAnchor?>(null) }
+    var practicePickerOpen by rememberSaveable { mutableStateOf(false) }
     val deckCardsViewModel: DeckCardsViewModel = hiltViewModel()
     val deckCardsState by deckCardsViewModel.state.collectAsStateWithLifecycle()
     val cardEditorViewModel: WordCardEditorViewModel = hiltViewModel()
@@ -483,7 +496,8 @@ fun HomeScreenRoot(
     ) { id ->
         deckCardsViewModel.onEvent(DeckCardsViewEvent.DeletionFinished(id))
     }
-    val shouldLoadDecks = decksEnabled || (cardsEnabled && deckCardsState.deckId == null)
+    val homeEnabled = pageEnabled && state.page == HomePage.HOME
+    val shouldLoadDecks = homeEnabled || decksEnabled || (cardsEnabled && deckCardsState.deckId == null)
     val backDestination = when (state.page) {
         HomePage.HOME -> null
         HomePage.CARDS -> HomePage.DECKS
@@ -502,6 +516,16 @@ fun HomeScreenRoot(
         }
     }
 
+    LaunchedEffect(practiceViewModel, decksState.decks, decksState.nextOffset) {
+        practiceViewModel.onEvent(PracticeViewEvent.DecksChanged(decksState.decks, decksState.nextOffset != null))
+    }
+    LaunchedEffect(practiceViewModel, decksViewModel) {
+        practiceViewModel.effects.collect { effect ->
+            when (effect) {
+                PracticeViewEffect.REFRESH_DECK_COUNTS -> decksViewModel.onEvent(DecksViewEvent.RefreshCardCounts)
+            }
+        }
+    }
     LaunchedEffect(cardEditorViewModel, deckCardsViewModel, decksViewModel) {
         cardEditorViewModel.effects.collect { saved ->
             deckCardsViewModel.onEvent(DeckCardsViewEvent.CardSaved(saved.deckId, saved.details, saved.isNewCard))
@@ -638,6 +662,19 @@ fun HomeScreenRoot(
                 }
             )
         },
+        practiceContent = { enabled ->
+            PracticeHomeCard(
+                state = practiceState,
+                isLoadingDecks = decksState.isLoading,
+                deckLoadError = decksState.loadError,
+                onEvent = practiceViewModel::onEvent,
+                onChooseDeck = { practicePickerOpen = true },
+                onRetryDecks = { decksViewModel.onEvent(DecksViewEvent.RetryLoading) },
+                onAnchorChanged = { practiceAnchor = it },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = enabled && homeEnabled && !searchVisible
+            )
+        },
         decksAction = { enabled ->
             CreateDeckAction(
                 editor = decksState.editor,
@@ -736,6 +773,26 @@ fun HomeScreenRoot(
         )
     }
     editorFor(WordCardEditorSource.CARD_LIST)
+    if (homeEnabled && practicePickerOpen) {
+        DeckPickerSheet(
+            decks = decksState.decks,
+            deckId = Deck::id,
+            deckName = Deck::name,
+            selectedId = practiceState.deck?.id,
+            nextOffset = decksState.nextOffset,
+            isLoading = decksState.isLoading || decksState.isRefreshing,
+            loadError = decksState.loadError,
+            emptyMessage = stringResource(R.string.practice_no_decks),
+            onSelect = {
+                practiceViewModel.onEvent(PracticeViewEvent.DeckSelected(it))
+                practicePickerOpen = false
+            },
+            onDismiss = { practicePickerOpen = false },
+            onLoadMore = { decksViewModel.onEvent(DecksViewEvent.LoadMore) },
+            onRetry = { decksViewModel.onEvent(DecksViewEvent.RetryLoading) }
+        )
+    }
+    practiceState.run?.takeIf { homeEnabled }?.let { PracticeDialog(it, practiceAnchor, practiceViewModel::onEvent) }
 }
 
 @Preview(name = "Home tab", showBackground = true)
