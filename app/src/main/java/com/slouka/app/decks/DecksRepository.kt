@@ -18,6 +18,7 @@ import com.slouka.app.words.WordMeaning
 import java.net.HttpURLConnection.HTTP_NOT_FOUND
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import retrofit2.HttpException
 
@@ -126,21 +127,69 @@ class DecksRepository @Inject internal constructor(
         deck
     }
 
-    suspend fun renameDeck(deck: Deck, name: String): Result<Deck> = this.requests.request { session, accountId ->
-        val response = this.api.updateDeck(deck.id, UpdateDeckRequest(name), session)
-        this.requests.save(session) { this.local.dao.updateDeck(accountId, response.id, response.name, response.visibility) }
-        deck.copy(name = response.name, visibility = response.visibility)
-    }
+    suspend fun renameDeck(deck: Deck, name: String): Result<Deck> =
+        this.updateDeck(deck, name = name)
+
+    suspend fun changeDeckVisibility(deck: Deck, visibility: DeckLinkVisibility): Result<Deck> =
+        this.updateDeck(deck, visibility = visibility)
+
+    suspend fun updateDeck(deck: Deck, name: String? = null, visibility: DeckLinkVisibility? = null): Result<Deck> =
+        this.requests.request { session, accountId ->
+            val response = this.api.updateDeck(deck.id, UpdateDeckRequest(name, visibility), session)
+            this.requests.save(session) { this.local.dao.updateDeck(accountId, response.id, response.name, response.visibility) }
+            deck.copy(name = response.name, visibility = response.visibility)
+        }
 
     suspend fun deleteDeck(id: String): Result<Long?> = this.requests.request { session, accountId ->
         this.deleteIfPresent { this.api.deleteDeck(id, session) }
         this.requests.save(session) { this.local.deleteDeck(accountId, id) }
     }
 
+    suspend fun getSharedDeck(deckId: String): Result<SharedDeck> = this.requests.request { session, _ ->
+        val response = this.api.getSharedDeck(deckId, session)
+        this.requests.checkSession(session)
+        SharedDeck(response.id, response.name)
+    }
+
+    suspend fun listSharedCards(deckId: String, limit: Int, offset: Long): Result<SharedDeckCardsPage> =
+        this.requests.request { session, _ ->
+            val page = this.api.listSharedCards(deckId, limit, offset, session)
+            this.requests.checkSession(session)
+            SharedDeckCardsPage(
+                page.items.map { SharedDeckCard(it.id, it.word) }, page.total, page.limit, page.offset
+            )
+        }
+
+    suspend fun getSharedCard(deckId: String, cardId: String): Result<SharedDeckCardDetails> =
+        this.requests.request { session, _ ->
+            val card = this.api.getSharedCard(deckId, cardId, session)
+            this.requests.checkSession(session)
+            SharedDeckCardDetails(SharedDeckCard(card.id, card.word), card.meanings.map { it.toWordMeaning() })
+        }
+
+    suspend fun cloneDeck(deckId: String, name: String): Result<DeckCloneResult> = this.requests.request { session, accountId ->
+        val cloned = this.api.cloneDeck(deckId, CreateDeckRequest(name), session)
+        // The server has already created the copy if the list refresh fails.
+        val (cachedDeck, refreshError) = try {
+            val minimum = this.local.dao.deckCount(accountId) + 1
+            val page = this.fetchDecks(session, limit = 50, offset = 0L, minimum = minimum, deckId = cloned.id)
+            check(page.coherent && (page.complete || page.items.size >= minimum))
+            val deck = page.items.first { it.id == cloned.id }
+            this.requests.save(session) { this.local.saveDecks(accountId, page.items, page.offset, page.complete) }
+            deck to null
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            this.requests.checkSession(session)
+            null to failure
+        }
+        DeckCloneResult(cloned.id, cloned.name, cloned.visibility, refreshError, cachedDeck)
+    }
+
     private suspend fun ensureDeckCached(session: SessionTokens, accountId: String, deckId: String) {
         if (this.local.dao.hasDeck(accountId, deckId)) return
 
-        val page = this.fetchDecks(session, limit = 50, offset = 0L, minimum = Int.MAX_VALUE, deckId = deckId)
+        val page = this.fetchDecks(session, limit = 50, offset = 0L, minimum = 0, deckId = deckId)
         this.requests.checkSession(session)
         this.local.saveDecks(accountId, page.items, page.offset, page.complete)
         check(page.items.any { it.id == deckId })
@@ -178,9 +227,10 @@ class DecksRepository @Inject internal constructor(
             items += page.items
             page.items.forEach { if (!ids.add(id(it))) coherent = false }
             val atEnd = page.items.isEmpty() || nextOffset >= page.total
-            if (atEnd || !coherent || items.size >= minimum || stopAt in ids) {
+            val covered = items.size >= minimum && (stopAt == null || stopAt in ids)
+            if (atEnd || !coherent || covered) {
                 val complete = offset == 0L && atEnd && coherent && items.size.toLong() == total
-                return DecksRemotePage(items, page.total, offset, complete)
+                return DecksRemotePage(items, page.total, offset, complete, coherent)
             }
             page = fetch(nextOffset)
         }

@@ -130,7 +130,9 @@ internal fun PracticeHomeCard(
 private fun PracticeHomeCardPreview() {
     SloukaTheme {
         PracticeHomeCard(
-            state = PracticeViewState(deck = Deck("deck", "Everyday words", DeckVisibility.PRIVATE, DeckCardCounts(24, 3, 8))),
+            state = PracticeViewState(
+                deck = Deck("deck", stringResource(R.string.preview_deck_everyday), DeckVisibility.PRIVATE, DeckCardCounts(24, 3, 8))
+            ),
             isLoadingDecks = false,
             deckLoadError = null,
             onEvent = {},

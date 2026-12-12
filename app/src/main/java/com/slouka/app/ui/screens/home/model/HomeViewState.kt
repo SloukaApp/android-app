@@ -8,7 +8,7 @@ data class HomeViewState(
     val search: WordSearchViewState = WordSearchViewState(),
     val flameMode: FlameMode = FlameMode.BURNING,
     val animateFlameChanges: Boolean = true,
-    val streakDays: Int = 0,
+    val streak: StreakViewState = StreakViewState(),
     val accountEmail: String? = null,
     val accountMenu: HomeAccountMenuState = HomeAccountMenuState()
 )

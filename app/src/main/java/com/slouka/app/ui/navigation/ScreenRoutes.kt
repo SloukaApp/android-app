@@ -18,6 +18,9 @@ data object HomeRoute
 data class DeckCardsRoute(val deckId: String, val deckName: String)
 
 @Serializable
+internal data class SharedDeckRoute(val deckId: String)
+
+@Serializable
 data object AccountRoute
 
 @Serializable

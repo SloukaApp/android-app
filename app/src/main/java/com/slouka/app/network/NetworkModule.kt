@@ -18,6 +18,8 @@ import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import javax.inject.Singleton
 
+internal const val SloukaApiBaseUrl = "https://api.slouka.csmmark.me/api/v1/"
+
 @Module
 @InstallIn(SingletonComponent::class)
 class NetworkModule {
@@ -36,10 +38,14 @@ class NetworkModule {
         val client = OkHttpClient.Builder()
             .addInterceptor(authenticationInterceptor)
             .authenticator(tokenAuthenticator)
-        if (BuildConfig.AUTH_DIAGNOSTICS) {
+        if (BuildConfig.AUTH_DIAGNOSTICS || BuildConfig.API_DIAGNOSTICS) {
             client.eventListenerFactory { call ->
-                if (call.request().url.encodedPath.endsWith("/auth/logout")) AuthenticationDiagnostics()
-                else EventListener.NONE
+                when {
+                    BuildConfig.AUTH_DIAGNOSTICS && call.request().url.encodedPath.endsWith("/auth/logout") ->
+                        AuthenticationDiagnostics()
+                    BuildConfig.API_DIAGNOSTICS -> ApiRequestDiagnostics.forCall(call) ?: EventListener.NONE
+                    else -> EventListener.NONE
+                }
             }
         }
         return this.buildRetrofit(client.build())
@@ -81,7 +87,7 @@ class NetworkModule {
 
     private fun buildRetrofit(client: OkHttpClient): Retrofit {
         return Retrofit.Builder()
-            .baseUrl("https://api.slouka.csmmark.me/api/v1/")
+            .baseUrl(SloukaApiBaseUrl)
             .client(client)
             .addConverterFactory(mNetworkJson.asConverterFactory(contentType))
             .build()

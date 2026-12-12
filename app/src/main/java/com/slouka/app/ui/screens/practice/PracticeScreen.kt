@@ -245,8 +245,10 @@ private fun ReviewGrade.label() = when (this) {
 @Preview(name = "Practice session", showBackground = true)
 @Composable
 private fun PracticeScreenPreview() {
-    val deck = Deck("deck", "Everyday words", DeckVisibility.PRIVATE, DeckCardCounts(24, 3, 8))
-    val card = PracticeSessionCard("card", "word", "word", 0, null, PracticeCardContent("лён", listOf("Flax")))
+    val deck = Deck("deck", stringResource(R.string.preview_deck_everyday), DeckVisibility.PRIVATE, DeckCardCounts(24, 3, 8))
+    val card = PracticeSessionCard(
+        "card", "word", "word", 0, null, PracticeCardContent("лён", listOf(stringResource(R.string.preview_practice_flax)))
+    )
     SloukaTheme {
         PracticeScreen(
             state = PracticeRunViewState(

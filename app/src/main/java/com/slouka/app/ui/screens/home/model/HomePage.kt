@@ -4,6 +4,7 @@ enum class HomePage {
     HOME,
     DECKS,
     CARDS,
+    // Kept for restoring navigation state from older versions.
     DICTIONARY,
-    ACCOUNT // Kept for restoring navigation state from older versions.
+    ACCOUNT
 }

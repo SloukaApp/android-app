@@ -10,14 +10,17 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
+internal const val AppSettingsPreferencesName = "app_settings"
+
 @Singleton
-class AppSettingsRepository @Inject constructor(@ApplicationContext context: Context) {
-    private val prefs = context.getSharedPreferences("app_settings", Context.MODE_PRIVATE)
+class AppSettingsRepository @Inject constructor(@ApplicationContext private val context: Context) {
+    private val prefs = context.getSharedPreferences(AppSettingsPreferencesName, Context.MODE_PRIVATE)
     private val mSettings = MutableStateFlow(
         AppSettings(
             flameMode = FlameMode.entries.firstOrNull { it.name == prefs.getString(FLAME_MODE, null) }
                 ?: FlameMode.BURNING,
-            animateFlameChanges = prefs.getBoolean(ANIMATE_FLAME_CHANGES, true)
+            animateFlameChanges = prefs.getBoolean(ANIMATE_FLAME_CHANGES, true),
+            language = AppLanguagePreferences.get(context)
         )
     )
     val settings = this.mSettings.asStateFlow()
@@ -40,6 +43,16 @@ class AppSettingsRepository @Inject constructor(@ApplicationContext context: Con
     fun setAnimateFlameChanges(enabled: Boolean) {
         this.prefs.edit { putBoolean(ANIMATE_FLAME_CHANGES, enabled) }
         this.mSettings.update { it.copy(animateFlameChanges = enabled) }
+    }
+
+    fun setLanguage(language: AppLanguage) {
+        if (AppLanguagePreferences.get(this.context) != language) AppLanguagePreferences.set(this.context, language)
+        this.mSettings.update { it.copy(language = language) }
+    }
+
+    internal fun refreshLanguage() {
+        val language = AppLanguagePreferences.get(this.context)
+        this.mSettings.update { it.copy(language = language) }
     }
 
     private companion object {

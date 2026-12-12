@@ -8,7 +8,7 @@ import com.slouka.app.R
 import com.slouka.app.account.AccountRepository
 import com.slouka.app.account.exceptions.AccountRequestException
 import com.slouka.app.account.validation.AuthFormValidator
-import com.slouka.app.ui.UiText
+import com.slouka.app.ui.accountErrorMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.net.HttpURLConnection.HTTP_UNAUTHORIZED
 import kotlinx.coroutines.channels.Channel
@@ -218,8 +218,6 @@ class RegisterViewModel @Inject constructor(
     }
 
     private suspend fun showRequestError(failure: Throwable, @StringRes fallback: Int) {
-        val message = (failure as? AccountRequestException)?.detailMessage?.let { UiText.Raw(it) }
-            ?: UiText.Resource(fallback)
-        this.mViewEffect.send(RegisterViewEffect.ShowError(message))
+        this.mViewEffect.send(RegisterViewEffect.ShowError(failure.accountErrorMessage(fallback)))
     }
 }

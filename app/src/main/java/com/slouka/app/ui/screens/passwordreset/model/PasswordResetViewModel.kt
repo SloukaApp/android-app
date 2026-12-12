@@ -141,7 +141,7 @@ internal class PasswordResetViewModel @Inject constructor(
     private suspend fun showRequestError(phase: PasswordResetPhase, failure: Throwable, @StringRes fallback: Int) {
         this.mViewState.update { it.copy(phase = phase) }
         val message = if ((failure as? AccountRequestException)?.statusCode == 429) {
-            R.string.password_reset_error_rate_limit
+            R.string.auth_error_rate_limit
         } else fallback
         this.mViewEffect.send(PasswordResetViewEffect.ShowError(UiText.Resource(message)))
     }

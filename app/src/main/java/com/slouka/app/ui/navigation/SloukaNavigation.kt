@@ -4,16 +4,22 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.withResumed
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.toRoute
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.onGloballyPositioned
 import com.slouka.app.ui.screens.account.AccountScreenRoot
 import com.slouka.app.ui.screens.account.password.PasswordChangeScreenRoot
 import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewEvent
@@ -21,11 +27,15 @@ import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewModel
 import com.slouka.app.ui.screens.home.HomeScreenRoot
 import com.slouka.app.ui.screens.home.model.HomeViewEvent
 import com.slouka.app.ui.screens.home.model.HomeViewModel
+import com.slouka.app.ui.screens.home.model.HomePage
+import com.slouka.app.ui.screens.home.parts.DeckCopyFlight
+import com.slouka.app.ui.screens.home.parts.DeckCopyOverlay
 import com.slouka.app.ui.screens.sessions.SessionsScreenRoot
 import com.slouka.app.ui.screens.settings.AppSettingsScreenRoot
 import com.slouka.app.ui.screens.login.LoginScreenRoot
 import com.slouka.app.ui.screens.passwordreset.PasswordResetScreen
 import com.slouka.app.ui.screens.register.RegisterScreenRoot
+import com.slouka.app.ui.screens.shareddeck.SharedDeckScreenRoot
 import com.slouka.app.ui.animations.AuthPanelTransitionMillis
 import com.slouka.app.ui.animations.PasswordResetTransitionMillis
 import com.slouka.app.ui.views.decos.memberAvatarSharedElement
@@ -39,6 +49,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 
+private const val OpenDecksAfterClone = "open_decks_after_clone"
+
 @Composable
 fun SloukaNavigation(
     startDestination: Any,
@@ -46,9 +58,13 @@ fun SloukaNavigation(
     animateLogout: Boolean,
     passwordChangePending: Boolean,
     passwordChanged: Boolean,
-    onHomeOpened: () -> Unit
+    onHomeOpened: () -> Unit,
+    pendingSharedDeck: String? = null,
+    onSharedDeckOpened: (String) -> Unit = {},
+    onSharedDeckSignInRequired: (String) -> Unit = {}
 ) {
     val controller = rememberNavController()
+    val currentEntry by controller.currentBackStackEntryAsState()
     val homeAllowed = rememberUpdatedState(allowHome)
     val logoutAnimationAllowed = rememberUpdatedState(animateLogout)
     var playMemberAvatarTransition by remember { mutableStateOf(false) }
@@ -56,6 +72,13 @@ fun SloukaNavigation(
     var revealHomeOnEnter by rememberSaveable { mutableStateOf(startDestination == HomeRoute) }
     var resetEmail by remember { mutableStateOf("") }
     var resetNotice by rememberSaveable { mutableIntStateOf(0) }
+    var deckCopyFlight by remember { mutableStateOf<DeckCopyFlight?>(null) }
+    var navigationOrigin by remember { mutableStateOf(Offset.Unspecified) }
+    val openMyDecks = {
+        val home = controller.getBackStackEntry(HomeRoute)
+        home.savedStateHandle[OpenDecksAfterClone] = true
+        controller.popBackStack(HomeRoute, inclusive = false)
+    }
     val openHome = { fromClubCard: Boolean ->
         playMemberAvatarTransition = fromClubCard
         revealHomeOnEnter = true
@@ -69,6 +92,7 @@ fun SloukaNavigation(
     val returnToLogin = {
         val currentDestination = controller.currentDestination
         if (currentDestination?.hasRoute<LoginRoute>() != true) {
+            deckCopyFlight = null
             closeLoginPanels = !passwordChanged && currentDestination?.hasRoute<HomeRoute>() == true
             playMemberAvatarTransition = false
             controller.navigate(LoginRoute) {
@@ -78,7 +102,28 @@ fun SloukaNavigation(
         }
     }
 
-    SharedTransitionLayout {
+    LaunchedEffect(allowHome, pendingSharedDeck, currentEntry) {
+        val deckId = pendingSharedDeck ?: return@LaunchedEffect
+        val entry = currentEntry ?: return@LaunchedEffect
+        val showsSharedDeck = entry.destination.hasRoute<SharedDeckRoute>()
+        if (!allowHome || entry.destination.hasRoute<LoginRoute>() || entry.destination.hasRoute<RegisterRoute>() ||
+            entry.destination.hasRoute<PasswordResetRoute>()
+        ) return@LaunchedEffect
+
+        entry.lifecycle.withResumed {
+            if (homeAllowed.value && controller.currentBackStackEntry == entry) {
+                if (!showsSharedDeck || entry.toRoute<SharedDeckRoute>().deckId != deckId) {
+                    deckCopyFlight = null
+                    controller.navigate(SharedDeckRoute(deckId)) {
+                        if (showsSharedDeck) popUpTo(entry.destination.id) { inclusive = true }
+                    }
+                }
+                onSharedDeckOpened(deckId)
+            }
+        }
+    }
+
+    SharedTransitionLayout(Modifier.onGloballyPositioned { navigationOrigin = it.localToScreen(Offset.Zero) }) {
         NavHost(
             navController = controller,
             startDestination = startDestination
@@ -169,8 +214,16 @@ fun SloukaNavigation(
                         else -> null
                     }
                 }
-            ) {
+            ) { entry ->
                 val viewModel: HomeViewModel = hiltViewModel()
+                LaunchedEffect(entry, viewModel) {
+                    entry.savedStateHandle.getStateFlow(OpenDecksAfterClone, false).collect { openDecks ->
+                        if (openDecks) {
+                            viewModel.onEvent(HomeViewEvent.PageSelected(HomePage.DECKS))
+                            entry.savedStateHandle[OpenDecksAfterClone] = false
+                        }
+                    }
+                }
                 val menu by viewModel.accountMenu.collectAsStateWithLifecycle()
                 val finishingLogout = !homeAllowed.value && logoutAnimationAllowed.value && menu.isLoggingOut
                 HomeDestination(
@@ -196,7 +249,25 @@ fun SloukaNavigation(
                         finishingLogout = finishingLogout,
                         finishingPasswordChange = passwordChangePending,
                         animateOnEnter = animateOnEnter,
-                        keepAvatarInPlace = keepAvatarInPlace
+                        keepAvatarInPlace = keepAvatarInPlace,
+                        arrivingDeckId = deckCopyFlight?.deck?.id,
+                        onDeckArrivalPositioned = { bounds -> deckCopyFlight?.target = bounds }
+                    )
+                }
+            }
+
+            composable<SharedDeckRoute> { entry ->
+                HomeDestination(homeAllowed.value, onSessionMissing = {
+                    onSharedDeckSignInRequired(entry.toRoute<SharedDeckRoute>().deckId)
+                    returnToLogin()
+                }) {
+                    SharedDeckScreenRoot(
+                        onBack = { controller.popBackStack() },
+                        onMyDecks = { openMyDecks() },
+                        onCopyAssembled = { deck, bounds ->
+                            deckCopyFlight = DeckCopyFlight(deck, bounds)
+                            openMyDecks()
+                        }
                     )
                 }
             }
@@ -243,6 +314,11 @@ fun SloukaNavigation(
                 HomeDestination(homeAllowed.value, returnToLogin) {
                     AppSettingsScreenRoot(onBack = { controller.popBackStack() })
                 }
+            }
+        }
+        deckCopyFlight?.let { flight ->
+            DeckCopyOverlay(flight, navigationOrigin, Modifier.fillMaxSize()) {
+                if (deckCopyFlight === flight) deckCopyFlight = null
             }
         }
     }

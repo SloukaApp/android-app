@@ -26,6 +26,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Label
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -35,6 +37,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -72,6 +77,10 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.slouka.app.R
+import com.slouka.app.decks.Deck
+import com.slouka.app.decks.DeckCardCounts
+import com.slouka.app.decks.DeckLinkVisibility
+import com.slouka.app.decks.DeckVisibility
 import com.slouka.app.ui.animations.PredictiveBackAnimation
 import com.slouka.app.ui.animations.rememberInvalidInputFeedback
 import com.slouka.app.ui.animations.revealContainer
@@ -168,7 +177,7 @@ private fun editorContentProgress(progress: Float, editing: Boolean): Float {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DeckEditorForm(
+internal fun DeckEditorForm(
     draft: DeckEditorViewState,
     enabled: Boolean,
     onEvent: (DecksViewEvent) -> Unit,
@@ -235,6 +244,7 @@ private fun DeckEditorForm(
                     draft = draft,
                     enabled = enabled,
                     onNameChange = { onEvent(DecksViewEvent.NameChanged(it)) },
+                    onVisibilityChange = { onEvent(DecksViewEvent.VisibilityChanged(it)) },
                     onDone = submit,
                     modifier = coverModifier
                 )
@@ -251,6 +261,7 @@ private fun DeckEditorCover(
     draft: DeckEditorViewState,
     enabled: Boolean,
     onNameChange: (String) -> Unit,
+    onVisibilityChange: (DeckLinkVisibility) -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -292,7 +303,55 @@ private fun DeckEditorCover(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { onDone() })
             )
+            if (draft.isEditing) {
+                DeckVisibilitySelector(draft.visibility, enabled, onVisibilityChange)
+            }
         }
+    }
+}
+
+@Composable
+private fun DeckVisibilitySelector(
+    visibility: DeckVisibility,
+    enabled: Boolean,
+    onVisibilityChange: (DeckLinkVisibility) -> Unit
+) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(stringResource(R.string.decks_visibility), style = MaterialTheme.typography.labelLarge)
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            DeckLinkVisibility.entries.forEachIndexed { index, option ->
+                SegmentedButton(
+                    selected = option.deckVisibility == visibility,
+                    onClick = { onVisibilityChange(option) },
+                    enabled = enabled,
+                    shape = SegmentedButtonDefaults.itemShape(index, DeckLinkVisibility.entries.size),
+                    icon = {
+                        val icon = when (option) {
+                            DeckLinkVisibility.PRIVATE -> Icons.Rounded.Lock
+                            DeckLinkVisibility.BY_LINK -> Icons.Rounded.Link
+                        }
+                        Icon(icon, contentDescription = null, modifier = Modifier.size(SegmentedButtonDefaults.IconSize))
+                    },
+                    label = {
+                        val label = when (option) {
+                            DeckLinkVisibility.PRIVATE -> R.string.decks_visibility_private
+                            DeckLinkVisibility.BY_LINK -> R.string.decks_visibility_by_link
+                        }
+                        Text(stringResource(label))
+                    }
+                )
+            }
+        }
+        val description = when (visibility) {
+            DeckVisibility.PRIVATE -> R.string.decks_visibility_private_description
+            DeckVisibility.BY_LINK -> R.string.decks_visibility_by_link_description
+            DeckVisibility.PUBLIC -> R.string.decks_visibility_public_description
+        }
+        Text(
+            stringResource(description),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -300,4 +359,11 @@ private fun DeckEditorCover(
 @Composable
 private fun DeckEditorFormPreview() {
     SloukaTheme { DeckEditorForm(DeckEditorViewState(), enabled = true, onEvent = {}) }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun DeckEditorVisibilityPreview() {
+    val deck = Deck("preview", stringResource(R.string.preview_deck_everyday), DeckVisibility.BY_LINK, DeckCardCounts(10, 4, 3))
+    SloukaTheme { DeckEditorForm(DeckEditorViewState(original = deck), enabled = true, onEvent = {}) }
 }

@@ -8,6 +8,7 @@ import com.slouka.app.account.exceptions.AccountRequestException
 import com.slouka.app.account.validation.AuthFormValidator
 import com.slouka.app.account.validation.FormField
 import com.slouka.app.ui.UiText
+import com.slouka.app.ui.accountErrorMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.net.HttpURLConnection.HTTP_UNAUTHORIZED
 import javax.inject.Inject
@@ -86,8 +87,7 @@ class LoginViewModel @Inject constructor(
                     UiText.Resource(R.string.login_error_invalid_credentials)
                 } else {
                     this@LoginViewModel.mViewState.update { it.copy(isLoading = false) }
-                    requestFailure?.detailMessage?.let { UiText.Raw(it) }
-                        ?: UiText.Resource(R.string.login_error_request)
+                    failure.accountErrorMessage(R.string.login_error_request)
                 }
                 this@LoginViewModel.mViewEffect.send(LoginViewEffect.ShowError(message))
             }

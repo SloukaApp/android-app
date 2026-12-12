@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.slouka.app.account.session.SessionManager
@@ -20,12 +21,16 @@ import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private const val PendingSharedDeck = "pending_shared_deck"
+
 @HiltViewModel
 class StartupViewModel @Inject constructor(
-    private val sessionManager: SessionManager
+    private val sessionManager: SessionManager,
+    private val savedState: SavedStateHandle
 ) : ViewModel() {
     private val mState = MutableStateFlow(StartupState.CHECKING)
     val state = mState.asStateFlow()
+    val pendingSharedDeck = this.savedState.getStateFlow<String?>(PendingSharedDeck, null)
     var allowHome by mutableStateOf(false)
         private set
     var animateLogout by mutableStateOf(false)
@@ -61,6 +66,18 @@ class StartupViewModel @Inject constructor(
         passwordChangePending = false
         passwordChanged = false
         allowHome = true
+    }
+
+    fun onSharedDeckLink(deckId: String) {
+        this.savedState[PendingSharedDeck] = deckId
+    }
+
+    fun onSharedDeckOpened(deckId: String) {
+        if (this.pendingSharedDeck.value == deckId) this.savedState[PendingSharedDeck] = null
+    }
+
+    fun onSharedDeckSignInRequired(deckId: String) {
+        if (this.pendingSharedDeck.value == null) this.onSharedDeckLink(deckId)
     }
 
     private fun hasReadableSession(): Boolean = try {

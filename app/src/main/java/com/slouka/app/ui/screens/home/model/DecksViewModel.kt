@@ -7,10 +7,12 @@ import androidx.lifecycle.viewModelScope
 import com.slouka.app.R
 import com.slouka.app.decks.Deck
 import com.slouka.app.decks.DeckPage
+import com.slouka.app.decks.DeckVisibility
 import com.slouka.app.decks.DecksRepository
 import com.slouka.app.settings.AppSettingsRepository
 import com.slouka.app.ui.UiText
 import com.slouka.app.ui.animations.retainDepartingItem
+import com.slouka.app.ui.validation.deckNameError
 import com.slouka.app.ui.views.dialogs.ItemDeletionViewState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -25,7 +27,6 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 private const val DecksPageSize = 20
-private const val MaxDeckNameLength = 100
 internal const val DeckRefreshErrorDurationMillis = 5_000L
 
 @HiltViewModel
@@ -78,8 +79,14 @@ internal class DecksViewModel @Inject constructor(
             DecksViewEvent.DismissMenu -> this.mViewState.update { it.copy(menuDeckId = null) }
             DecksViewEvent.EditSelectedDeck -> current.decks.firstOrNull { it.id == current.menuDeckId }?.let { deck ->
                 this.mViewState.update {
-                    it.copy(menuDeckId = null, editor = DeckEditorViewState(deckId = deck.id, name = deck.name))
+                    it.copy(menuDeckId = null, editor = DeckEditorViewState(original = deck))
                 }
+            }
+            DecksViewEvent.ShareSelectedDeck -> current.decks.firstOrNull {
+                it.id == current.menuDeckId && it.visibility == DeckVisibility.BY_LINK
+            }?.let { deck ->
+                this.mViewState.update { it.copy(menuDeckId = null) }
+                this.mEffects.trySend(DecksViewEffect.ShareDeck(deck.id, deck.name))
             }
             DecksViewEvent.RequestDeckDeletion -> current.decks.firstOrNull { it.id == current.menuDeckId }?.let { deck ->
                 this.mViewState.update { it.copy(menuDeckId = null, deckDeletion = ItemDeletionViewState(deck.id, deck.name)) }
@@ -91,6 +98,9 @@ internal class DecksViewModel @Inject constructor(
             is DecksViewEvent.DeletionFinished -> this.finishDeckDeletion(event.id)
             is DecksViewEvent.NameChanged -> this.editDraft {
                 it.copy(name = event.name, nameError = null, requestError = null)
+            }
+            is DecksViewEvent.VisibilityChanged -> if (current.editor?.isEditing == true) this.editDraft {
+                it.copy(visibility = event.visibility.deckVisibility, requestError = null)
             }
             DecksViewEvent.Save -> this.saveDeck()
             DecksViewEvent.DismissEditor -> this.editDraft { it.copy(isClosing = true) }
@@ -150,13 +160,9 @@ internal class DecksViewModel @Inject constructor(
     private fun saveDeck() {
         val current = this.state.value
         val draft = current.editor?.takeIf { it.canEdit } ?: return
-        val name = draft.name.trim()
-        val nameError = when {
-            name.isEmpty() -> R.string.decks_name_required
-            Character.codePointCount(name, 0, name.length) > MaxDeckNameLength -> R.string.decks_name_too_long
-            '\u0000' in name -> R.string.decks_name_invalid
-            else -> null
-        }
+        val name = draft.nameChange
+        val visibility = draft.visibilityChange
+        val nameError = name?.let(::deckNameError)
         if (nameError != null) {
             this.editDraft {
                 it.copy(
@@ -173,7 +179,7 @@ internal class DecksViewModel @Inject constructor(
             this.editDraft { it.copy(requestError = UiText.Resource(R.string.decks_error_update)) }
             return
         }
-        if (original?.name == name) {
+        if (original != null && name == null && visibility == null) {
             this.editDraft { it.copy(isClosing = true) }
             return
         }
@@ -181,14 +187,15 @@ internal class DecksViewModel @Inject constructor(
         this.editDraft { it.copy(isSubmitting = true, nameError = null, requestError = null) }
         this.viewModelScope.launch {
             val result = if (original == null) {
-                decksRepository.createDeck(name)
+                decksRepository.createDeck(checkNotNull(name))
             } else {
-                decksRepository.renameDeck(original, name)
+                decksRepository.updateDeck(original, name, visibility)
             }
             result.fold(
                 onSuccess = { deck ->
                     val savedDraft = draft.copy(
                         name = deck.name,
+                        visibility = deck.visibility,
                         nameError = null,
                         requestError = null,
                         isClosing = true,
