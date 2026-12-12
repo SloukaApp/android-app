@@ -276,7 +276,10 @@ internal fun SearchResultsStatus(search: WordSearchViewState, onLoadMore: () -> 
                 Text(stringResource(R.string.home_search_load_more))
             }
             hint != null -> Text(hint.resolve(), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            else -> Text(stringResource(R.string.home_search_no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else -> Text(
+                stringResource(R.string.home_search_no_results, search.query.trim()),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
