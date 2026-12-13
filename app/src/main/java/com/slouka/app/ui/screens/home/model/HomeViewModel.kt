@@ -5,9 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.slouka.app.R
 import com.slouka.app.account.AccountRepository
-import com.slouka.app.account.exceptions.AccountRequestException
 import com.slouka.app.settings.AppSettingsRepository
 import com.slouka.app.ui.UiText
+import com.slouka.app.ui.accountErrorMessage
 import com.slouka.app.words.WordSearchRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.text.Normalizer
@@ -30,7 +30,7 @@ class HomeViewModel @Inject constructor(
     private val wordSearchRepository: WordSearchRepository
 ) : ViewModel() {
     private val page = savedStateHandle.getMutableStateFlow("home_page", HomePage.HOME).apply {
-        if (value == HomePage.ACCOUNT) value = HomePage.HOME
+        if (value == HomePage.ACCOUNT || value == HomePage.DICTIONARY) value = HomePage.HOME
     }
     private val cardsReturnDeckId = savedStateHandle.getMutableStateFlow<String?>("home_cards_return_deck_id", null)
     private val query = savedStateHandle.getMutableStateFlow("home_query", "")
@@ -39,6 +39,7 @@ class HomeViewModel @Inject constructor(
     private var searchJob: Job? = null
     private var isSearchDebounced = false
     private val mAccountMenu = MutableStateFlow(HomeAccountMenuState())
+    private val mStreak = MutableStateFlow(StreakViewState())
     val accountMenu = this.mAccountMenu.asStateFlow()
 
     private val pageState = combine(page, cardsReturnDeckId, mSearch, appSettingsRepository.settings) { page, deckId, search, settings ->
@@ -51,8 +52,8 @@ class HomeViewModel @Inject constructor(
         )
     }
 
-    val state = combine(pageState, mAccountMenu, accountRepository.accountEmail) { pageState, menu, email ->
-        pageState.copy(accountMenu = menu, accountEmail = email)
+    val state = combine(pageState, mAccountMenu, accountRepository.accountEmail, mStreak) { pageState, menu, email, streak ->
+        pageState.copy(accountMenu = menu, accountEmail = email, streak = streak)
     }.stateIn(
         viewModelScope,
         SharingStarted.Eagerly,
@@ -68,6 +69,13 @@ class HomeViewModel @Inject constructor(
 
     init {
         this.startSearch(query.value)
+    }
+
+    /** Updates the counter after a confirmed streak extension and requests its celebration. */
+    fun extendStreak(days: Int) {
+        this.mStreak.update { streak ->
+            if (days > streak.days) StreakViewState(days, previousDays = streak.previousDays ?: streak.days) else streak
+        }
     }
 
     fun onEvent(event: HomeViewEvent) {
@@ -86,8 +94,9 @@ class HomeViewModel @Inject constructor(
                 if (event.index in search.results.indices) search.copy(selectedIndex = event.index) else search
             }
             HomeViewEvent.LoadMoreSearchResults -> if (!this.mSearch.value.isLoading) this.loadSearchPage()
-            is HomeViewEvent.FlameModeChanged -> this.appSettingsRepository.setFlameMode(event.mode)
-            is HomeViewEvent.FlameTransitionsChanged -> this.appSettingsRepository.setAnimateFlameChanges(event.enabled)
+            is HomeViewEvent.StreakCelebrationFinished -> this.mStreak.update { streak ->
+                if (streak.days == event.days) streak.copy(previousDays = null) else streak
+            }
             HomeViewEvent.OpenAccountMenu -> if (!this.mAccountMenu.value.isOpen) {
                 this.mAccountMenu.value = HomeAccountMenuState(isOpen = true)
             }
@@ -205,8 +214,7 @@ class HomeViewModel @Inject constructor(
             this@HomeViewModel.mAccountMenu.value = this@HomeViewModel.accountRepository.logout().fold(
                 onSuccess = { HomeAccountMenuState(isOpen = true, logoutPhase = LogoutPhase.CONFIRMED) },
                 onFailure = { failure ->
-                    val message = (failure as? AccountRequestException)?.detailMessage?.let { UiText.Raw(it) }
-                        ?: UiText.Resource(R.string.account_menu_error_logout)
+                    val message = failure.accountErrorMessage(R.string.account_menu_error_logout)
                     HomeAccountMenuState(isOpen = true, logoutError = message)
                 }
             )

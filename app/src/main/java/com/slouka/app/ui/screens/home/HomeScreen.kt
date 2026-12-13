@@ -18,16 +18,13 @@ import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -56,20 +53,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,6 +78,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.slouka.app.R
+import com.slouka.app.decks.Deck
 import com.slouka.app.ui.animations.PredictiveBackAnimation
 import com.slouka.app.ui.animations.rememberListItemDeparture
 import com.slouka.app.ui.screens.deckcards.CreateCardAction
@@ -96,7 +96,7 @@ import com.slouka.app.ui.screens.home.model.HomePage
 import com.slouka.app.ui.screens.home.model.HomeViewEvent
 import com.slouka.app.ui.screens.home.model.HomeViewModel
 import com.slouka.app.ui.screens.home.model.HomeViewState
-import com.slouka.app.ui.screens.home.model.WordSearchViewState
+import com.slouka.app.ui.screens.home.model.StreakViewState
 import com.slouka.app.ui.screens.home.parts.AccountQuickMenu
 import com.slouka.app.ui.screens.home.parts.CreateDeckAction
 import com.slouka.app.ui.screens.home.parts.DeckManagementOverlay
@@ -106,10 +106,18 @@ import com.slouka.app.ui.screens.home.parts.DeckReturnMotionMillis
 import com.slouka.app.ui.screens.home.parts.HomeTabMotionMillis
 import com.slouka.app.ui.screens.home.parts.DeckCardAnchor
 import com.slouka.app.ui.screens.home.parts.DecksPageView
-import com.slouka.app.ui.screens.home.parts.DictionaryPageView
 import com.slouka.app.ui.screens.home.parts.HomePageView
 import com.slouka.app.ui.screens.home.parts.HomeWordSearch
+import com.slouka.app.ui.screens.home.parts.StreakCelebration
+import com.slouka.app.ui.screens.home.parts.StreakCelebrationMotion
+import com.slouka.app.ui.screens.home.parts.StreakIndicator
 import com.slouka.app.ui.screens.home.parts.centerOnScreen
+import com.slouka.app.ui.screens.home.parts.deckShareIntent
+import com.slouka.app.ui.screens.practice.PracticeDialog
+import com.slouka.app.ui.screens.practice.PracticeHomeCard
+import com.slouka.app.ui.screens.practice.model.PracticeViewEffect
+import com.slouka.app.ui.screens.practice.model.PracticeViewEvent
+import com.slouka.app.ui.screens.practice.model.PracticeViewModel
 import com.slouka.app.ui.screens.wordcard.WordCardEditorDialog
 import com.slouka.app.ui.screens.wordcard.model.WordCardDeck
 import com.slouka.app.ui.screens.wordcard.model.WordCardEditorSource
@@ -117,14 +125,14 @@ import com.slouka.app.ui.screens.wordcard.model.WordCardEditorViewEvent
 import com.slouka.app.ui.screens.wordcard.model.WordCardEditorViewModel
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.views.bars.AnimatedNavigationIcon
+import com.slouka.app.ui.views.cards.DeckPickerSheet
 import com.slouka.app.ui.views.cards.WordCardAnchor
-import com.slouka.app.ui.views.decos.AnimatedFlame
 import com.slouka.app.ui.views.decos.FlameMode
 import com.slouka.app.ui.views.decos.MemberAvatar
 import com.slouka.app.words.WordSearchResult
 import kotlin.math.roundToInt
 
-private val HomeNavigationPages = listOf(HomePage.HOME, HomePage.DECKS, HomePage.CARDS, HomePage.DICTIONARY)
+private val HomeNavigationPages = listOf(HomePage.HOME, HomePage.DECKS, HomePage.CARDS)
 private val HomeTabMotion = tween<IntOffset>(HomeTabMotionMillis, easing = FastOutSlowInEasing)
 private val HomeTabBackMotion = tween<IntOffset>(HomeTabMotionMillis, easing = LinearEasing)
 private val DeckReturnTabMotion = tween<IntOffset>(DeckReturnMotionMillis, easing = Easing { fraction ->
@@ -178,6 +186,7 @@ private fun HomeScreen(
     isOpeningDeck: Boolean = false,
     isReturningDeck: Boolean = false,
     isReturningPage: Boolean = false,
+    canCelebrateStreak: Boolean = true,
     pageTransition: Transition<HomePage> = updateTransition(state.page, label = "home_page"),
     onPageBack: () -> Unit = {},
     onAddWord: (WordSearchResult, WordCardAnchor?) -> Unit = { _, _ -> },
@@ -185,6 +194,7 @@ private fun HomeScreen(
     searchEditor: @Composable () -> Unit = {},
     onSearchVisibilityChanged: (Boolean) -> Unit = {},
     predictivePageBack: @Composable (Boolean) -> Unit = {},
+    practiceContent: @Composable (Boolean) -> Unit = {},
     decksAction: @Composable (Boolean) -> Unit = {},
     cardsAction: @Composable (Boolean) -> Unit = {},
     decksOverlay: @Composable () -> Unit = {},
@@ -204,6 +214,19 @@ private fun HomeScreen(
     var accountAvatarOrigin by remember { mutableStateOf(Offset.Unspecified) }
     var pageOrigin by remember { mutableStateOf(Offset.Unspecified) }
     var pageWidth by remember { mutableIntStateOf(0) }
+    val showsStreak = state.page != HomePage.CARDS || state.cardsReturnDeckId == null
+    var rootOrigin by remember { mutableStateOf(Offset.Unspecified) }
+    var streakOrigin by remember(showsStreak) { mutableStateOf(Offset.Unspecified) }
+    var streakLabelCenter by remember(showsStreak) { mutableStateOf(Offset.Unspecified) }
+    val previousStreak = state.streak.previousDays
+    val celebrating = previousStreak != null && canCelebrateStreak && ready && isInteractive &&
+        !isReturningPage && !state.accountMenu.isOpen && showsStreak && rootOrigin.isSpecified &&
+        streakOrigin.isSpecified && streakLabelCenter.isSpecified
+    val streakMotion = if (celebrating) remember(state.streak.days) { StreakCelebrationMotion() } else null
+    val streakLayer = rememberGraphicsLayer()
+    val streakIgnited = streakMotion?.ignited == true
+    val streakHighlighted = streakIgnited && streakMotion?.reopening == false
+    val streakDays = if (streakIgnited) state.streak.days else previousStreak ?: state.streak.days
     val focusManager = LocalFocusManager.current
     val controlsEnabled = ready && isInteractive && !isReturningPage
 
@@ -212,12 +235,14 @@ private fun HomeScreen(
         if (pageAppearance.value != target) pageAppearance.animateTo(target, tween(320))
     }
 
-    val backEnabled = state.page != HomePage.HOME && contentVisible && isInteractive
+    val backEnabled = state.page != HomePage.HOME && contentVisible && isInteractive && !celebrating
     BackHandler(enabled = backEnabled, onBack = onPageBack)
     predictivePageBack(backEnabled)
+    BackHandler(enabled = celebrating) {}
 
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().onGloballyPositioned { rootOrigin = it.localToScreen(Offset.Zero) }) {
         Scaffold(
+            modifier = if (celebrating) Modifier.clearAndSetSemantics { hideFromAccessibility() } else Modifier,
             topBar = {
                 val colors = TopAppBarDefaults.topAppBarColors()
                 val reveal = Modifier.revealHomeContent(appearance, contentVisible, startOffset = (-32).dp)
@@ -242,8 +267,7 @@ private fun HomeScreen(
                                 val title = when (page) {
                                     HomePage.DECKS -> stringResource(R.string.home_page_decks)
                                     HomePage.CARDS -> cardsDeckTitle ?: stringResource(R.string.home_page_cards)
-                                    HomePage.DICTIONARY -> stringResource(R.string.home_page_dictionary)
-                                    HomePage.HOME, HomePage.ACCOUNT -> stringResource(R.string.home_page_dashboard)
+                                    HomePage.HOME, HomePage.DICTIONARY, HomePage.ACCOUNT -> stringResource(R.string.home_page_dashboard)
                                 }
                                 Text(
                                     title,
@@ -257,7 +281,7 @@ private fun HomeScreen(
                         },
                         navigationIcon = {
                             Box(Modifier.onSizeChanged { navigationWidth = it.width }) {
-                                if (state.page == HomePage.CARDS && state.cardsReturnDeckId != null) {
+                                if (!showsStreak) {
                                     IconButton(
                                         onClick = onPageBack,
                                         modifier = reveal,
@@ -266,7 +290,27 @@ private fun HomeScreen(
                                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.common_back))
                                     }
                                 } else {
-                                    StreakIndicator(days = state.streakDays, modifier = reveal)
+                                    val mode = when {
+                                        streakHighlighted && state.flameMode == FlameMode.REST -> FlameMode.BURNING_STATIC
+                                        streakDays > 0 -> state.flameMode
+                                        else -> FlameMode.REST
+                                    }
+                                    StreakIndicator(
+                                        days = streakDays,
+                                        mode = mode,
+                                        animateStateChanges = state.animateFlameChanges,
+                                        ignite = streakIgnited,
+                                        modifier = reveal.padding(start = 12.dp)
+                                            .onGloballyPositioned { streakOrigin = it.localToScreen(Offset.Zero) }
+                                            .drawWithContent {
+                                                if (celebrating) {
+                                                    streakLayer.record { this@drawWithContent.drawContent() }
+                                                } else drawContent()
+                                            },
+                                        labelModifier = Modifier.onGloballyPositioned {
+                                            streakLabelCenter = it.centerOnScreen()
+                                        }
+                                    )
                                 }
                             }
                         },
@@ -335,12 +379,7 @@ private fun HomeScreen(
                                     R.drawable.ic_nav_cards_rounded_filled,
                                     R.string.home_page_cards
                                 )
-                                HomePage.DICTIONARY -> Triple(
-                                    R.drawable.ic_nav_dictionary_rounded_outline,
-                                    R.drawable.ic_nav_dictionary_rounded_filled,
-                                    R.string.home_page_dictionary
-                                )
-                                HomePage.HOME, HomePage.ACCOUNT -> Triple(
+                                HomePage.HOME, HomePage.DICTIONARY, HomePage.ACCOUNT -> Triple(
                                     R.drawable.ic_nav_home_rounded_outline,
                                     R.drawable.ic_nav_home_rounded_filled,
                                     R.string.home_page_home
@@ -368,17 +407,13 @@ private fun HomeScreen(
                     transitionSpec = { homeTabTransition(isOpeningDeck, isReturningDeck, isReturningPage) }
                 ) { page ->
                     when (page) {
-                        HomePage.HOME, HomePage.ACCOUNT -> HomePageView(
-                            flameMode = state.flameMode,
-                            animateFlameChanges = state.animateFlameChanges,
-                            onFlameModeChange = { event(HomeViewEvent.FlameModeChanged(it)) },
-                            onFlameTransitionsChange = { event(HomeViewEvent.FlameTransitionsChanged(it)) },
+                        HomePage.HOME, HomePage.DICTIONARY, HomePage.ACCOUNT -> HomePageView(
+                            practice = practiceContent,
                             enabled = contentVisible && !isReturningPage,
                             modifier = Modifier.fillMaxSize()
                         )
                         HomePage.DECKS -> decksContent(Modifier.fillMaxSize(), pageOrigin)
                         HomePage.CARDS -> cardsContent(Modifier.fillMaxSize())
-                        HomePage.DICTIONARY -> DictionaryPageView(modifier = Modifier.fillMaxSize())
                     }
                 }
                 deckOpeningOverlay()
@@ -401,6 +436,18 @@ private fun HomeScreen(
         if (finishingPasswordChange) {
             Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.background))
         }
+        if (streakMotion != null) {
+            StreakCelebration(
+                motion = streakMotion,
+                indicatorLayer = streakLayer,
+                days = streakDays,
+                indicatorOrigin = streakOrigin - rootOrigin,
+                labelCenter = streakLabelCenter - rootOrigin,
+                animateFlame = state.animateFlameChanges,
+                onFinished = { event(HomeViewEvent.StreakCelebrationFinished(state.streak.days)) },
+                modifier = Modifier.matchParentSize()
+            )
+        }
     }
 }
 
@@ -417,25 +464,6 @@ private fun Modifier.revealHomeContent(
         }
 
 @Composable
-private fun StreakIndicator(days: Int, modifier: Modifier = Modifier) {
-    val description = pluralStringResource(R.plurals.streak_days, days, days)
-
-    Row(
-        modifier = modifier
-            .padding(start = 12.dp)
-            .clearAndSetSemantics { contentDescription = description },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        AnimatedFlame(
-            mode = if (days > 0) FlameMode.BURNING_STATIC else FlameMode.REST,
-            modifier = Modifier.size(24.dp)
-        )
-        Text(text = days.toString(), style = MaterialTheme.typography.labelLarge)
-    }
-}
-
-@Composable
 fun HomeScreenRoot(
     viewModel: HomeViewModel = hiltViewModel(),
     avatarModifier: Modifier = Modifier,
@@ -444,11 +472,19 @@ fun HomeScreenRoot(
     finishingLogout: Boolean = false,
     finishingPasswordChange: Boolean = false,
     animateOnEnter: Boolean = false,
-    keepAvatarInPlace: Boolean = false
+    keepAvatarInPlace: Boolean = false,
+    arrivingDeckId: String? = null,
+    onDeckArrivalPositioned: (Rect) -> Unit = {}
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val homeState by viewModel.state.collectAsStateWithLifecycle()
+    val state = if (arrivingDeckId == null) homeState else homeState.copy(page = HomePage.DECKS, cardsReturnDeckId = null)
     val decksViewModel: DecksViewModel = hiltViewModel()
     val decksState by decksViewModel.state.collectAsStateWithLifecycle()
+    val practiceViewModel: PracticeViewModel = hiltViewModel()
+    val practiceState by practiceViewModel.state.collectAsStateWithLifecycle()
+    var practiceAnchor by remember { mutableStateOf<WordCardAnchor?>(null) }
+    var practicePickerOpen by rememberSaveable { mutableStateOf(false) }
     val deckCardsViewModel: DeckCardsViewModel = hiltViewModel()
     val deckCardsState by deckCardsViewModel.state.collectAsStateWithLifecycle()
     val cardEditorViewModel: WordCardEditorViewModel = hiltViewModel()
@@ -483,7 +519,8 @@ fun HomeScreenRoot(
     ) { id ->
         deckCardsViewModel.onEvent(DeckCardsViewEvent.DeletionFinished(id))
     }
-    val shouldLoadDecks = decksEnabled || (cardsEnabled && deckCardsState.deckId == null)
+    val homeEnabled = pageEnabled && state.page == HomePage.HOME
+    val shouldLoadDecks = homeEnabled || decksEnabled || (cardsEnabled && deckCardsState.deckId == null)
     val backDestination = when (state.page) {
         HomePage.HOME -> null
         HomePage.CARDS -> HomePage.DECKS
@@ -492,6 +529,11 @@ fun HomeScreenRoot(
     val returnAnchor = cardsSourceAnchor?.takeIf { it.id == state.cardsReturnDeckId && it.id == deckCardsState.deckId }
     val returnDeck = returnAnchor?.let { anchor -> decksState.decks.firstOrNull { it.id == anchor.id } }
     val currentCardsDeck = deckCardsState.deckId?.let { WordCardDeck(it, deckCardsState.deckName) }
+    val hasPageModal = when (state.page) {
+        HomePage.DECKS -> decksState.editor != null || decksState.menuDeckId != null || decksState.hasDeletion
+        HomePage.CARDS -> deckCardsState.openedCard != null || deckCardsState.menuCardId != null || deckCardsState.cardDeletion != null
+        else -> practicePickerOpen || practiceState.run != null
+    }
     val editorFor: @Composable (WordCardEditorSource) -> Unit = { source ->
         val editor = cardEditorState
         if (pageEnabled && editor?.source == source) {
@@ -502,6 +544,16 @@ fun HomeScreenRoot(
         }
     }
 
+    LaunchedEffect(practiceViewModel, decksState.decks, decksState.nextOffset) {
+        practiceViewModel.onEvent(PracticeViewEvent.DecksChanged(decksState.decks, decksState.nextOffset != null))
+    }
+    LaunchedEffect(practiceViewModel, decksViewModel) {
+        practiceViewModel.effects.collect { effect ->
+            when (effect) {
+                PracticeViewEffect.REFRESH_DECK_COUNTS -> decksViewModel.onEvent(DecksViewEvent.RefreshCardCounts)
+            }
+        }
+    }
     LaunchedEffect(cardEditorViewModel, deckCardsViewModel, decksViewModel) {
         cardEditorViewModel.effects.collect { saved ->
             deckCardsViewModel.onEvent(DeckCardsViewEvent.CardSaved(saved.deckId, saved.details, saved.isNewCard))
@@ -515,10 +567,11 @@ fun HomeScreenRoot(
             }
         }
     }
-    LaunchedEffect(decksViewModel, deckCardsViewModel) {
+    LaunchedEffect(decksViewModel, deckCardsViewModel, context) {
         decksViewModel.effects.collect { effect ->
             when (effect) {
                 is DecksViewEffect.DeckDeleted -> deckCardsViewModel.onEvent(DeckCardsViewEvent.DeckDeleted(effect.id))
+                is DecksViewEffect.ShareDeck -> context.startActivity(deckShareIntent(effect.id, effect.name))
             }
         }
     }
@@ -558,8 +611,9 @@ fun HomeScreenRoot(
             if (decks.departingDeckId == null) deckCardsViewModel.onEvent(DeckCardsViewEvent.Opened(decks.decks))
         }
     }
-    LaunchedEffect(state.page, returningTo) {
+    LaunchedEffect(state.page, returningTo, arrivingDeckId) {
         when {
+            arrivingDeckId != null && state.page == HomePage.DECKS -> pagePlayback.snapTo(state.page)
             returningTo != null && state.page != returningTo -> {
                 snapshotFlow { 1f - pageReturnProgress.value }.collect { fraction ->
                     pagePlayback.seekTo(fraction, returningTo)
@@ -601,7 +655,7 @@ fun HomeScreenRoot(
         },
         avatarModifier = avatarModifier,
         showPageContent = showPageContent,
-        isInteractive = isInteractive,
+        isInteractive = isInteractive && arrivingDeckId == null,
         finishingLogout = finishingLogout,
         finishingPasswordChange = finishingPasswordChange,
         animateOnEnter = animateOnEnter,
@@ -610,6 +664,7 @@ fun HomeScreenRoot(
         isOpeningDeck = deckOpening != null && returningDeck == null,
         isReturningDeck = returningDeck != null,
         isReturningPage = returningTo != null,
+        canCelebrateStreak = !hasPageModal && !searchVisible && cardEditorState == null && deckOpening == null && arrivingDeckId == null,
         pageTransition = pageTransition,
         onPageBack = { goBackFromPage() },
         searchEditorOpen = pageEnabled && cardEditorState?.source == WordCardEditorSource.SEARCH,
@@ -636,6 +691,19 @@ fun HomeScreenRoot(
                         pageReturnTarget = null
                     }
                 }
+            )
+        },
+        practiceContent = { enabled ->
+            PracticeHomeCard(
+                state = practiceState,
+                isLoadingDecks = decksState.isLoading,
+                deckLoadError = decksState.loadError,
+                onEvent = practiceViewModel::onEvent,
+                onChooseDeck = { practicePickerOpen = true },
+                onRetryDecks = { decksViewModel.onEvent(DecksViewEvent.RetryLoading) },
+                onAnchorChanged = { practiceAnchor = it },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = enabled && homeEnabled && !searchVisible
             )
         },
         decksAction = { enabled ->
@@ -708,7 +776,7 @@ fun HomeScreenRoot(
             state = decksState,
             onEvent = decksViewModel::onEvent,
             modifier = modifier,
-            enabled = decksEnabled && returningTo == null,
+            enabled = decksEnabled && returningTo == null && arrivingDeckId == null,
             listState = decksListState,
             departure = deckDeparture,
             lift = deckLiftProgress,
@@ -732,30 +800,50 @@ fun HomeScreenRoot(
                     front = anchor.front.translate(origin),
                     stack = anchor.stack.translate(origin)
                 )
-            }
+            },
+            arrivingDeckId = arrivingDeckId,
+            onArrivalPositioned = onDeckArrivalPositioned
         )
     }
     editorFor(WordCardEditorSource.CARD_LIST)
+    if (homeEnabled && practicePickerOpen) {
+        DeckPickerSheet(
+            decks = decksState.decks,
+            deckId = Deck::id,
+            deckName = Deck::name,
+            selectedId = practiceState.deck?.id,
+            nextOffset = decksState.nextOffset,
+            isLoading = decksState.isLoading || decksState.isRefreshing,
+            loadError = decksState.loadError,
+            emptyMessage = stringResource(R.string.practice_no_decks),
+            onSelect = {
+                practiceViewModel.onEvent(PracticeViewEvent.DeckSelected(it))
+                practicePickerOpen = false
+            },
+            onDismiss = { practicePickerOpen = false },
+            onLoadMore = { decksViewModel.onEvent(DecksViewEvent.LoadMore) },
+            onRetry = { decksViewModel.onEvent(DecksViewEvent.RetryLoading) }
+        )
+    }
+    practiceState.run?.takeIf { homeEnabled }?.let { PracticeDialog(it, practiceAnchor, practiceViewModel::onEvent) }
 }
 
 @Preview(name = "Home tab", showBackground = true)
 @Composable
 private fun HomeScreenPreview() {
     SloukaTheme {
-        HomeScreen(state = HomeViewState(streakDays = 7), event = {})
+        HomeScreen(state = HomeViewState(streak = StreakViewState(days = 7)), event = {})
     }
 }
 
-@Preview(name = "Dictionary tab", showBackground = true)
+@Preview(name = "Streak celebration", showBackground = true)
 @Composable
-private fun HomeScreenDictionaryPreview() {
+private fun HomeStreakPreview() {
     SloukaTheme {
+        var streak by remember { mutableStateOf(StreakViewState(days = 7, previousDays = 6)) }
         HomeScreen(
-            state = HomeViewState(
-                page = HomePage.DICTIONARY,
-                search = WordSearchViewState(query = stringResource(R.string.preview_search_apple))
-            ),
-            event = {}
+            state = HomeViewState(streak = streak),
+            event = { if (it is HomeViewEvent.StreakCelebrationFinished) streak = streak.copy(previousDays = null) }
         )
     }
 }

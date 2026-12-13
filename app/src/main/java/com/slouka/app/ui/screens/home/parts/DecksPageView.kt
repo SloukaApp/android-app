@@ -37,10 +37,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
@@ -80,7 +82,9 @@ internal fun DecksPageView(
     onDeckClick: (Deck, DeckCardAnchor?) -> Unit = { _, _ -> },
     onMenuOpen: (DeckCardAnchor) -> Unit = {},
     onAnchorChanged: (DeckCardAnchor) -> Unit = {},
-    onReturnAnchorChanged: (DeckCardAnchor) -> Unit = {}
+    onReturnAnchorChanged: (DeckCardAnchor) -> Unit = {},
+    arrivingDeckId: String? = null,
+    onArrivalPositioned: (Rect) -> Unit = {}
 ) {
     val retry = { onEvent(DecksViewEvent.RetryLoading) }
     val refresh = { onEvent(DecksViewEvent.Refresh) }
@@ -91,6 +95,7 @@ internal fun DecksPageView(
     var pageCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
     val dispatch by rememberUpdatedState(onEvent)
+    val positionArrival by rememberUpdatedState(onArrivalPositioned)
     val insertedId = state.insertedDeckId
     val departingId = state.departingDeckId
     val firstDeckId = state.decks.firstOrNull()?.id
@@ -103,6 +108,16 @@ internal fun DecksPageView(
         }
     }
     val insertedIndex = state.decks.indexOfFirst { it.id == insertedId }
+    val arrivingIndex = state.decks.indexOfFirst { it.id == arrivingDeckId }
+    var arrivalAnchor by remember(arrivingDeckId) { mutableStateOf<DeckCardAnchor?>(null) }
+    LaunchedEffect(listState, arrivingDeckId, arrivingIndex) {
+        if (arrivingIndex >= 0) {
+            listState.scrollToItem(arrivingIndex)
+            withFrameNanos { }
+            val anchor = snapshotFlow { arrivalAnchor }.first { it != null }
+            if (anchor != null) positionArrival(anchor.stack)
+        }
+    }
     val insertionReady = enabled && state.editor == null && state.menuDeckId == null && !state.hasDeletion &&
         !state.isLoading && insertedIndex >= 0
     val insertion = rememberListItemInsertion(listState, insertedId, insertedIndex, insertionReady) {
@@ -146,7 +161,7 @@ internal fun DecksPageView(
                 modifier = Modifier.fillMaxSize().clipToBounds()
                     .fadeScrollEdges(listState, MaterialTheme.colorScheme.background),
                 state = listState,
-                userScrollEnabled = enabled && insertedId == null && !state.hasDeletion,
+                userScrollEnabled = enabled && insertedId == null && arrivingDeckId == null && !state.hasDeletion,
                 contentPadding = if (empty) PaddingValues(0.dp) else
                     PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = CreationFabListBottomPadding),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -170,6 +185,7 @@ internal fun DecksPageView(
                 items(state.decks, key = { it.id }) { deck ->
                     val isInserted = deck.id == insertedId
                     val isDeparting = deck.id == departingId
+                    val isArriving = deck.id == arrivingDeckId
                     val itemMotion = Modifier.animateItem(
                         fadeInSpec = DeckAppearance.takeUnless { isInserted },
                         placementSpec = DeckPlacement,
@@ -186,7 +202,7 @@ internal fun DecksPageView(
                     DeckStackCard(
                         deck = deck,
                         modifier = cardModifier.then(
-                            if (deck.id == openingDeckId) Modifier.drawWithContent {} else Modifier
+                            if (deck.id == openingDeckId || isArriving) Modifier.drawWithContent {} else Modifier
                         ),
                         menuOpen = menuOpen,
                         enabled = enabled && state.editor == null && state.menuDeckId == null &&
@@ -195,12 +211,14 @@ internal fun DecksPageView(
                         onOpen = { anchor -> onDeckClick(deck, anchor) },
                         onMenuOpen = onMenuOpen,
                         onAnchorChanged = when {
+                            isArriving -> { anchor -> arrivalAnchor = anchor }
                             returnSpace != null -> onReturnAnchorChanged
                             menuOpen || editing || state.deckDeletion?.id == deck.id -> onAnchorChanged
                             else -> null
                         },
                         onDismissMenu = { onEvent(DecksViewEvent.DismissMenu) },
                         onEdit = { onEvent(DecksViewEvent.EditSelectedDeck) },
+                        onShare = { onEvent(DecksViewEvent.ShareSelectedDeck) },
                         onDelete = { onEvent(DecksViewEvent.RequestDeckDeletion) },
                         anchorSpace = returnSpace
                     )

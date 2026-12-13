@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 internal const val FlameCycleMillis = 1800
+internal const val FlameIgnitionMillis = 1350
 internal const val FlameExtinguishMillis = 760
 
 @Stable
@@ -71,9 +72,9 @@ internal class FlameTransitionState(initialMode: FlameMode) {
     private fun easingBetween(start: Float, end: Float): Float =
         FastOutSlowInEasing.transform(((progress - start) / (end - start)).coerceIn(0f, 1f))
 
-    suspend fun moveTo(mode: FlameMode, animate: Boolean, phase: Float?) {
+    suspend fun moveTo(mode: FlameMode, animate: Boolean, phase: Float?, ignite: Boolean = false) {
         val previousMode = targetMode ?: settledMode
-        if (animate && mode != previousMode) {
+        if (animate && (mode != previousMode || (ignite && mode != FlameMode.REST))) {
             val previousOutlineAlpha = outlineAlpha
             val previousCenterAlpha = centerAlpha
             startFillAlpha = fillAlpha
@@ -84,7 +85,7 @@ internal class FlameTransitionState(initialMode: FlameMode) {
             val transition = Animatable(0f)
             animation = transition
             targetMode = mode
-            val duration = if (mode == FlameMode.REST) FlameExtinguishMillis else 1350
+            val duration = if (mode == FlameMode.REST) FlameExtinguishMillis else FlameIgnitionMillis
             transition.animateTo(1f, tween(duration, easing = LinearEasing))
         }
         settledMode = mode

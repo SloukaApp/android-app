@@ -80,6 +80,12 @@ internal class DeckStackMotion(val deck: Deck, anchor: DeckCardAnchor, returning
         this.returnProgress = progress
     }
 
+    suspend fun gather() {
+        val progress = Animatable(1f)
+        this.startReturn(progress.asState(), fromGesture = false)
+        progress.animateTo(0f, tween(this.durationMillis, easing = LinearEasing))
+    }
+
     fun resumeOpening() {
         this.returnStartedByGesture = false
         this.returnProgress = null

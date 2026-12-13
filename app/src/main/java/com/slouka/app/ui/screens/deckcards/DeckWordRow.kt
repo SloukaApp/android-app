@@ -27,24 +27,20 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.lerp
 import com.slouka.app.R
 import com.slouka.app.decks.DeckCard
-import com.slouka.app.ui.screens.home.parts.DeckCardLift
 import com.slouka.app.ui.screens.home.parts.DeckStackMotion
+import com.slouka.app.ui.screens.home.parts.deckRowFlight
+import com.slouka.app.ui.screens.home.parts.deckRowTextMotion
 import com.slouka.app.ui.views.buttons.DeleteMenuItem
 import com.slouka.app.ui.views.cards.WordCardAnchor
 import com.slouka.app.ui.views.cards.wordCardAnchor
 import com.slouka.app.ui.views.settings.GroupedListDefaults
-import kotlin.math.PI
-import kotlin.math.sin
 
 @Composable
 internal fun DeckWordRow(
@@ -85,24 +81,8 @@ internal fun DeckWordRow(
             }
         }
     )
-    val flight = if (opening == null) Modifier else Modifier.graphicsLayer {
-        val progress = opening.rowProgress(index)
-        val source = opening.anchor.front
-        alpha = if (center.isSpecified || opening.isReturning) (progress * 5f).coerceAtMost(1f) else 0f
-        if (center.isSpecified && size.width > 0f && size.height > 0f) {
-            val side = if ((opening.rowOrder(index) % 2 == 0) == (layoutDirection == LayoutDirection.Ltr)) -1f else 1f
-            val arc = sin(progress * PI).toFloat()
-            val lift = DeckCardLift.toPx() * opening.coverLift
-            translationX = (source.center.x - center.x) * (1f - progress) + side * 16.dp.toPx() * arc
-            translationY = (source.center.y - center.y - lift) * (1f - progress) - 24.dp.toPx() * arc
-            rotationZ = side * 6f * arc
-            scaleX = lerp((0.94f * source.width / size.width).coerceIn(0.5f, 1.15f), 1f, progress)
-            scaleY = lerp((0.9f * source.height / size.height).coerceIn(0.5f, 1.35f), 1f, progress)
-        }
-    }
-    val textMotion = if (opening == null) Modifier else Modifier.graphicsLayer {
-        alpha = ((opening.rowProgress(index) - 0.58f) / 0.37f).coerceIn(0f, 1f)
-    }
+    val flight = Modifier.deckRowFlight(opening, index, layoutDirection) { center }
+    val textMotion = Modifier.deckRowTextMotion(opening, index)
     Box(modifier.then(measureRow).then(if (covered) Modifier.drawWithContent {} else Modifier)) {
         DeckWordCard(card, shape, modifier = flight.then(click), textModifier = textMotion, loadingEditor = loadingEditor)
         Box(Modifier.align(Alignment.CenterEnd)) {

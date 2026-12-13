@@ -14,6 +14,9 @@ import com.slouka.app.network.api.responses.DeckCardNoteResponse
 import com.slouka.app.network.api.responses.DeckCardsResponse
 import com.slouka.app.network.api.responses.DeckResponse
 import com.slouka.app.network.api.responses.DecksResponse
+import com.slouka.app.network.api.responses.SharedDeckCardResponse
+import com.slouka.app.network.api.responses.SharedDeckCardsResponse
+import com.slouka.app.network.api.responses.SharedDeckResponse
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -108,4 +111,32 @@ internal interface DecksApi {
 
     @DELETE("decks/{deck_id}")
     suspend fun deleteDeck(@Path("deck_id") id: String, @Tag session: SessionTokens)
+
+    @GET("decks/{deck_id}/shared")
+    suspend fun getSharedDeck(
+        @Path("deck_id") deckId: String,
+        @Tag session: SessionTokens
+    ): SharedDeckResponse
+
+    @GET("decks/{deck_id}/shared/cards/")
+    suspend fun listSharedCards(
+        @Path("deck_id") deckId: String,
+        @Query("limit") limit: Int,
+        @Query("offset") offset: Long,
+        @Tag session: SessionTokens
+    ): SharedDeckCardsResponse
+
+    @GET("decks/{deck_id}/shared/cards/{card_id}")
+    suspend fun getSharedCard(
+        @Path("deck_id") deckId: String,
+        @Path("card_id") cardId: String,
+        @Tag session: SessionTokens
+    ): SharedDeckCardResponse
+
+    @POST("decks/{deck_id}/clone")
+    suspend fun cloneDeck(
+        @Path("deck_id") deckId: String,
+        @Body request: CreateDeckRequest,
+        @Tag session: SessionTokens
+    ): DeckResponse
 }

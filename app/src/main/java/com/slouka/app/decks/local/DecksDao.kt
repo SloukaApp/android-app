@@ -71,6 +71,23 @@ internal interface DecksDao {
     @Query("UPDATE cards SET note = :note WHERE account_id = :accountId AND deck_id = :deckId AND id = :id")
     suspend fun updateNote(accountId: String, deckId: String, id: String, note: String?)
 
+    @Query("""
+        UPDATE cards SET ease_factor = :easeFactor, interval = :interval, repetitions = :repetitions,
+            is_new = :isNew, next_review_at = :nextReviewAt, learned_at = :learnedAt
+        WHERE account_id = :accountId AND deck_id = :deckId AND id = :id
+    """)
+    suspend fun updateReview(
+        accountId: String,
+        deckId: String,
+        id: String,
+        easeFactor: String,
+        interval: Int,
+        repetitions: Int,
+        isNew: Boolean,
+        nextReviewAt: String?,
+        learnedAt: String?
+    )
+
     @Query("UPDATE card_meanings SET definition = :definition WHERE account_id = :accountId AND card_id = :cardId AND id = :id")
     suspend fun updateMeaning(accountId: String, cardId: String, id: String, definition: String)
 

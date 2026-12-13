@@ -1,7 +1,9 @@
 package com.slouka.app.ui.screens.settings
 
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
@@ -25,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.slouka.app.R
+import com.slouka.app.settings.AppLanguage
 import com.slouka.app.settings.AppSettings
 import com.slouka.app.ui.screens.settings.model.AppSettingsViewModel
 import com.slouka.app.ui.theme.SloukaTheme
@@ -33,6 +36,7 @@ import com.slouka.app.ui.views.decos.FlameMode
 import com.slouka.app.ui.views.settings.FlameModeSelector
 import com.slouka.app.ui.views.settings.GroupedList
 import com.slouka.app.ui.views.settings.GroupedListDefaults
+import com.slouka.app.ui.views.settings.LanguageSettings
 
 @Composable
 fun AppSettingsScreenRoot(
@@ -43,6 +47,7 @@ fun AppSettingsScreenRoot(
     AppSettingsScreen(
         settings = settings,
         onBack = onBack,
+        onLanguageChange = viewModel::setLanguage,
         onFlameModeChange = viewModel::setFlameMode,
         onFlameTransitionsChange = viewModel::setAnimateFlameChanges
     )
@@ -53,6 +58,7 @@ fun AppSettingsScreenRoot(
 private fun AppSettingsScreen(
     settings: AppSettings,
     onBack: () -> Unit,
+    onLanguageChange: (AppLanguage) -> Unit,
     onFlameModeChange: (FlameMode) -> Unit,
     onFlameTransitionsChange: (Boolean) -> Unit
 ) {
@@ -66,44 +72,55 @@ private fun AppSettingsScreen(
             }
         )
     }) { innerPadding ->
-        GroupedList(
-            count = 2,
-            title = stringResource(R.string.app_settings_flame),
+        Column(
             modifier = Modifier
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 16.dp)
-        ) { index ->
-            when (index) {
-                0 -> ListItem(
-                    headlineContent = { Text(stringResource(R.string.app_settings_flame_mode)) },
-                    leadingContent = {
-                        AnimatedFlame(
-                            mode = settings.flameMode,
-                            modifier = Modifier.size(28.dp),
-                            animateStateChanges = settings.animateFlameChanges
-                        )
-                    },
-                    supportingContent = {
-                        FlameModeSelector(
-                            flameMode = settings.flameMode,
-                            onFlameModeChange = onFlameModeChange,
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
-                    },
-                    colors = GroupedListDefaults.itemColors()
-                )
-                else -> ListItem(
-                    headlineContent = { Text(stringResource(R.string.app_settings_flame_transitions)) },
-                    trailingContent = { Switch(checked = settings.animateFlameChanges, onCheckedChange = null) },
-                    colors = GroupedListDefaults.itemColors(),
-                    modifier = Modifier.toggleable(
-                        value = settings.animateFlameChanges,
-                        role = Role.Switch,
-                        onValueChange = onFlameTransitionsChange
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp)
+        ) {
+            LanguageSettings(settings.language, onLanguageChange)
+            FlameSettingsGroup(settings, onFlameModeChange, onFlameTransitionsChange)
+        }
+    }
+}
+
+@Composable
+private fun FlameSettingsGroup(
+    settings: AppSettings,
+    onFlameModeChange: (FlameMode) -> Unit,
+    onFlameTransitionsChange: (Boolean) -> Unit
+) {
+    GroupedList(count = 2, title = stringResource(R.string.app_settings_flame)) { index ->
+        when (index) {
+            0 -> ListItem(
+                headlineContent = { Text(stringResource(R.string.app_settings_flame_mode)) },
+                leadingContent = {
+                    AnimatedFlame(
+                        mode = settings.flameMode,
+                        modifier = Modifier.size(28.dp),
+                        animateStateChanges = settings.animateFlameChanges
                     )
+                },
+                supportingContent = {
+                    FlameModeSelector(
+                        flameMode = settings.flameMode,
+                        onFlameModeChange = onFlameModeChange,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                },
+                colors = GroupedListDefaults.itemColors()
+            )
+            else -> ListItem(
+                headlineContent = { Text(stringResource(R.string.app_settings_flame_transitions)) },
+                trailingContent = { Switch(checked = settings.animateFlameChanges, onCheckedChange = null) },
+                colors = GroupedListDefaults.itemColors(),
+                modifier = Modifier.toggleable(
+                    value = settings.animateFlameChanges,
+                    role = Role.Switch,
+                    onValueChange = onFlameTransitionsChange
                 )
-            }
+            )
         }
     }
 }
@@ -112,6 +129,12 @@ private fun AppSettingsScreen(
 @Composable
 private fun AppSettingsScreenPreview() {
     SloukaTheme {
-        AppSettingsScreen(AppSettings(), onBack = {}, onFlameModeChange = {}, onFlameTransitionsChange = {})
+        AppSettingsScreen(
+            settings = AppSettings(),
+            onBack = {},
+            onLanguageChange = {},
+            onFlameModeChange = {},
+            onFlameTransitionsChange = {}
+        )
     }
 }

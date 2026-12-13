@@ -44,12 +44,14 @@ fun AnimatedFlame(
 
 private const val OneShotIgnitionEnd = 0.08f
 private const val OneShotGlowEnd = 0.84f
+internal val FlameWarmTipColor = Color(0xFFFFB347)
 
 @Composable
 fun AnimatedFlame(
     mode: FlameMode,
     modifier: Modifier = Modifier,
-    animateStateChanges: Boolean = true
+    animateStateChanges: Boolean = true,
+    ignite: Boolean = false
 ) {
     val transition = remember { FlameTransitionState(mode) }
     val phase = if (transition.needsDynamicPhase) {
@@ -62,8 +64,8 @@ fun AnimatedFlame(
     } else {
         null
     }
-    LaunchedEffect(mode, animateStateChanges) {
-        transition.moveTo(mode, animateStateChanges, phase = phase?.value)
+    LaunchedEffect(mode, animateStateChanges, ignite) {
+        transition.moveTo(mode, animateStateChanges, phase = phase?.value, ignite = ignite)
     }
 
     val outlineColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -133,7 +135,7 @@ fun AnimatedFlame(
 
         val iconSize = size.minDimension
         val flicker = ((sin(time * 2f) + 1f) * newMotion + (sin(previousPhase * 2f) + 1f) * carryover) * 0.5f
-        val warmTip = lerp(Color(0xFFFFB347), Color(0xFFFFD36D), flicker)
+        val warmTip = lerp(FlameWarmTipColor, Color(0xFFFFD36D), flicker)
         val flameBrush = Brush.verticalGradient(
             colors = listOf(
                 lerp(lerp(warmTip, Color(0xFFE57335), cooling), Color(0xFFFFF4BD), flash),

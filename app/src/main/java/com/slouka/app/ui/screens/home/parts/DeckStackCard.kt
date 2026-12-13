@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -39,6 +40,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import com.slouka.app.R
 import com.slouka.app.decks.Deck
 import com.slouka.app.decks.DeckCardCounts
+import com.slouka.app.decks.DeckVisibility
 import com.slouka.app.ui.animations.visibleBoundsOnScreen
 import com.slouka.app.ui.views.buttons.DeleteMenuItem
 
@@ -70,6 +74,7 @@ internal fun DeckStackCard(
     onDismissMenu: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit = {},
+    onShare: () -> Unit = {},
     anchorSpace: LayoutCoordinates? = null
 ) {
     val counts = deck.cardCounts
@@ -154,12 +159,39 @@ internal fun DeckStackCard(
                             leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
                             onClick = onEdit
                         )
+                        if (deck.visibility == DeckVisibility.BY_LINK) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.decks_share_link)) },
+                                leadingIcon = { Icon(Icons.Rounded.Share, contentDescription = null) },
+                                onClick = onShare
+                            )
+                        }
                         DeleteMenuItem(R.string.decks_delete, onDelete)
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+internal fun DeckStackArtwork(
+    deck: Deck,
+    modifier: Modifier,
+    onAnchorChanged: ((DeckCardAnchor) -> Unit)? = null
+) {
+    DeckStackCard(
+        deck = deck,
+        modifier = modifier.clearAndSetSemantics { hideFromAccessibility() },
+        menuOpen = false,
+        enabled = false,
+        lift = null,
+        onOpen = {},
+        onMenuOpen = {},
+        onAnchorChanged = onAnchorChanged,
+        onDismissMenu = {},
+        onEdit = {}
+    )
 }
 
 @Composable

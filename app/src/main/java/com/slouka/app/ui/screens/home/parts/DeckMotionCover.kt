@@ -15,8 +15,6 @@ import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
 
@@ -32,7 +30,7 @@ internal fun DeckMotionCover(opening: DeckStackMotion?, modifier: Modifier = Mod
         val bounds = opening?.anchor?.stack
         if (opening != null && bounds != null && origin.isSpecified) {
             val width = with(LocalDensity.current) { bounds.width.toDp() }
-            DeckStackCard(
+            DeckStackArtwork(
                 deck = opening.deck,
                 modifier = Modifier
                     .absoluteOffset {
@@ -43,15 +41,6 @@ internal fun DeckMotionCover(opening: DeckStackMotion?, modifier: Modifier = Mod
                         alpha = opening.coverAlpha
                         translationY = -DeckCardLift.toPx() * opening.coverLift
                     }
-                    .clearAndSetSemantics { hideFromAccessibility() },
-                menuOpen = false,
-                enabled = false,
-                lift = null,
-                onOpen = {},
-                onMenuOpen = {},
-                onAnchorChanged = null,
-                onDismissMenu = {},
-                onEdit = {}
             )
         }
     }

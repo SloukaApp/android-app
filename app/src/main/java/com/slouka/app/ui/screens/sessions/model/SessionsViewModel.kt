@@ -1,12 +1,10 @@
 package com.slouka.app.ui.screens.sessions.model
 
-import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.slouka.app.R
 import com.slouka.app.account.AccountRepository
-import com.slouka.app.account.exceptions.AccountRequestException
-import com.slouka.app.ui.UiText
+import com.slouka.app.ui.accountErrorMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,7 +50,7 @@ class SessionsViewModel @Inject constructor(
                     mViewState.update { it.copy(sessions = sessions, isLoading = false) }
                 },
                 onFailure = { failure ->
-                    val message = errorMessage(failure, R.string.sessions_error_load)
+                    val message = failure.accountErrorMessage(R.string.sessions_error_load)
                     mViewState.update { it.copy(isLoading = false, loadError = message) }
                 }
             )
@@ -73,7 +71,7 @@ class SessionsViewModel @Inject constructor(
                         mViewState.update { it.copy(sessions = it.sessions.filterNot { session -> session.id == id }) }
                     },
                     onFailure = { failure ->
-                        mViewEffect.send(SessionsViewEffect.ShowError(errorMessage(failure, R.string.sessions_error_end)))
+                        mViewEffect.send(SessionsViewEffect.ShowError(failure.accountErrorMessage(R.string.sessions_error_end)))
                     }
                 )
             } finally {
@@ -89,14 +87,10 @@ class SessionsViewModel @Inject constructor(
         this.mViewState.value = current.copy(isSignOutAllConfirmationOpen = false, isSigningOutAll = true)
         this.viewModelScope.launch {
             accountRepository.logoutEverywhere().onFailure { failure ->
-                val message = errorMessage(failure, R.string.sessions_error_sign_out_all)
+                val message = failure.accountErrorMessage(R.string.sessions_error_sign_out_all)
                 mViewState.update { it.copy(isSigningOutAll = false) }
                 mViewEffect.send(SessionsViewEffect.ShowError(message))
             }
         }
     }
-
-    private fun errorMessage(failure: Throwable, @StringRes fallback: Int): UiText =
-        (failure as? AccountRequestException)?.detailMessage?.takeIf { it.isNotBlank() }?.let { UiText.Raw(it) }
-            ?: UiText.Resource(fallback)
 }

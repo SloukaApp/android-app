@@ -11,6 +11,10 @@ val authDiagnostics = providers.gradleProperty("sloukaAuthDiagnostics")
     .map { it.toBooleanStrict() }
     .orElse(false)
 
+val apiDiagnostics = providers.gradleProperty("sloukaApiDiagnostics")
+    .map { it.toBooleanStrict() }
+    .orElse(false)
+
 android {
     namespace = "com.slouka.app"
     compileSdk {
@@ -25,12 +29,14 @@ android {
         versionName = "1.0"
 
         buildConfigField("boolean", "AUTH_DIAGNOSTICS", "false")
+        buildConfigField("boolean", "API_DIAGNOSTICS", "false")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         release {
             buildConfigField("boolean", "AUTH_DIAGNOSTICS", authDiagnostics.get().toString())
+            buildConfigField("boolean", "API_DIAGNOSTICS", apiDiagnostics.get().toString())
             proguardFiles("proguard-rules.pro")
             optimization {
                 enable = true
@@ -47,6 +53,8 @@ android {
         buildConfig = true
         compose = true
     }
+
+    sourceSets.getByName("androidTest").assets.directories.add("$projectDir/schemas")
 }
 
 room {
