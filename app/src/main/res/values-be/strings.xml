@@ -9,70 +9,71 @@
     <string name="auth_password">Пароль</string>
     <string name="auth_password_hide">Схаваць пароль</string>
     <string name="auth_password_show">Паказаць пароль</string>
-    <string name="auth_error_invalid_email">Увядзіце правільны адрас электроннай пошты.</string>
+    <string name="auth_error_invalid_email">Праверце адрас электроннай пошты. Ён мусіць змяшчаць знак @ і назву дамена.</string>
     <string name="auth_error_password_required">Увядзіце пароль.</string>
-    <string name="auth_error_password_length">Увядзіце не менш за 8 сімвалаў.</string>
-    <string name="auth_error_password_mismatch">Паролі мусяць супадаць.</string>
+    <string name="auth_error_password_length">Пароль мусіць змяшчаць не менш за 8 знакаў.</string>
+    <string name="auth_error_password_mismatch">Паролі не супадаюць.</string>
     <string name="auth_error_confirmation_required">Пацвердзіце пароль.</string>
     <string name="auth_error_rate_limit">Зашмат спроб. Паспрабуйце пазней.</string>
     <string name="auth_error_retry">Паспрабуйце яшчэ раз крыху пазней.</string>
-    <string name="auth_error_sign_in_again">Увайдзіце зноў, каб працягнуць.</string>
+    <string name="auth_error_sign_in_again">Увайдзіце яшчэ раз.</string>
 
     <!-- LoginScreen and LoginClubCard -->
     <string name="login_title">Увайсці</string>
-    <string name="login_description">Увайдзіце ў свой уліковы запіс Slouka, каб вучыць словы.</string>
+    <string name="login_description">Увайдзіце ў Sloŭka, каб вучыць словы.</string>
     <string name="login_password_changed">Пароль зменены. Увайдзіце з новым паролем.</string>
     <string name="login_forgot_password">Забылі пароль?</string>
     <string name="login_divider_or">АБО</string>
     <string name="login_create_account">Стварыць уліковы запіс</string>
     <string name="login_card_title">Клубная картка</string>
+    <string name="login_card_club_name">Клуб Sloŭka</string>
     <string name="login_card_member">Удзельнік клуба</string>
-    <string name="login_error_invalid_credentials">Няправільны адрас пошты або пароль. Паспрабуйце яшчэ раз.</string>
-    <string name="login_error_device_limit">Дасягнута мяжа колькасці актыўных прылад. Завяршыце іншы сеанс або скіньце пароль.</string>
-    <string name="login_error_email_unconfirmed">Пацвердзіце адрас электроннай пошты перад уваходам.</string>
-    <string name="login_error_request">Не ўдалося ўвайсці. Паспрабуйце яшчэ раз.</string>
+    <string name="login_error_invalid_credentials">Няслушны адрас электроннай пошты або пароль.</string>
+    <string name="login_error_device_limit">Зашмат актыўных прылад. Выйдзіце з уліковага запісу на адной з іх або скіньце пароль.</string>
+    <string name="login_error_email_unconfirmed">Пацвердзіце адрас электроннай пошты.</string>
+    <string name="login_error_request">Не атрымалася ўвайсці. Паспрабуйце яшчэ раз.</string>
 
     <!-- Password reset request and confirmation -->
     <string name="password_reset_request_title">Скінуць пароль</string>
-    <string name="password_reset_request_description">Увядзіце адрас электроннай пошты, каб атрымаць код для скіду пароля.</string>
-    <string name="password_reset_send_code">Адправіць код</string>
+    <string name="password_reset_request_description">Увядзіце адрас пошты, каб атрымаць код для скіду пароля.</string>
+    <string name="password_reset_send_code">Атрымаць код</string>
     <string name="password_reset_code_title">Задаць новы пароль</string>
-    <string name="password_reset_code_label">Код скіду пароля</string>
+    <string name="password_reset_code_label">Код з ліста</string>
     <string name="password_reset_confirm">Скінуць пароль</string>
-    <string name="password_reset_edit_email">Змяніць адрас пошты</string>
-    <string name="password_reset_error_send">Не ўдалося запытаць код. Паспрабуйце яшчэ раз.</string>
-    <string name="password_reset_error_confirm">Не ўдалося скінуць пароль. Паспрабуйце яшчэ раз.</string>
-    <string name="password_reset_error_code_length">Увядзіце шасцізначны код.</string>
-    <string name="password_reset_error_code">Код няправільны або тэрмін яго дзеяння скончыўся.</string>
+    <string name="password_reset_edit_email">Змяніць адрас</string>
+    <string name="password_reset_error_send">Не атрымалася запытаць код. Паспрабуйце яшчэ раз.</string>
+    <string name="password_reset_error_confirm">Не атрымалася скінуць пароль. Паспрабуйце яшчэ раз.</string>
+    <string name="password_reset_error_code_length">Увядзіце 6 знакаў з ліста. Выкарыстоўвайце лацінскія літары і лічбы.</string>
+    <string name="password_reset_error_code">Няслушны або пратэрмінаваны код. Увядзіце код з апошняга ліста ці запытайце новы.</string>
 
     <!-- RegisterScreen and RegisterFormPart -->
-    <string name="register_title">Рэгістрацыя</string>
-    <string name="register_description">Стварыце ўліковы запіс за два крокі. Спачатку запоўніце форму.</string>
-    <string name="register_form_title">Форма</string>
+    <string name="register_title">Стварыць уліковы запіс</string>
+    <string name="register_description">Стварыце ўліковы запіс за два крокі.</string>
+    <string name="register_form_title">Анкета</string>
     <string name="register_confirm_password">Паўтарыце пароль</string>
     <string name="register_divider_and">І</string>
-    <string name="register_consent">Дазваляю Slouka выкарыстоўваць мой адрас электроннай пошты для кіравання маім уліковым запісам.</string>
-    <string name="register_error_consent_required">Дайце згоду, каб працягнуць.</string>
-    <string name="register_error_email_taken">Уліковы запіс з гэтым адрасам пошты ўжо існуе.</string>
-    <string name="register_error_request">Не ўдалося зарэгістравацца. Паспрабуйце яшчэ раз.</string>
+    <string name="register_consent">Даю згоду на выкарыстанне маёй электроннай пошты для кіравання ўліковым запісам у Sloŭka.</string>
+    <string name="register_error_consent_required">Каб працягнуць, пацвердзіце сваю згоду.</string>
+    <string name="register_error_email_taken">Гэты адрас пошты ўжо зарэгістраваны.</string>
+    <string name="register_error_request">Не атрымалася зарэгістравацца. Паспрабуйце яшчэ раз.</string>
 
     <!-- RegisterVerificationPart and confirmation errors -->
-    <string name="verification_title">Пацвердзіце пошту</string>
+    <string name="verification_title">Пацвердзіце адрас пошты</string>
     <string name="verification_enter_code">Увядзіце код з ліста</string>
-    <string name="verification_enter_code_for_email">Увядзіце код, адпраўлены на %1$s</string>
-    <string name="verification_resend">Адправіць новы код</string>
-    <string name="verification_resending">Адпраўляем новы код…</string>
+    <string name="verification_enter_code_for_email">Увядзіце код, дасланы на %1$s</string>
+    <string name="verification_resend">Запытаць новы код</string>
+    <string name="verification_resending">Запытваем новы код…</string>
     <string name="verification_stamp">ПОШТА ПАЦВЕРДЖАНА</string>
-    <string name="verification_error_invalid_code">Праверце код і паспрабуйце яшчэ раз.</string>
-    <string name="verification_error_request">Не ўдалося праверыць код. Паспрабуйце яшчэ раз.</string>
-    <string name="verification_error_resend">Не ўдалося адправіць новы код. Паспрабуйце яшчэ раз.</string>
-    <string name="verification_error_resend_unavailable">Пошта ўжо пацверджана або яшчэ рана запытваць новы код.</string>
-    <string name="verification_error_email_delivery">Код захаваны, але ліст не ўдалося адправіць. Пачакайце крыху і запытайце новы код.</string>
+    <string name="verification_error_invalid_code">Няслушны або пратэрмінаваны код. Увядзіце код з апошняга ліста ці запытайце новы.</string>
+    <string name="verification_error_request">Не атрымалася праверыць код. Паспрабуйце яшчэ раз.</string>
+    <string name="verification_error_resend">Не атрымалася адправіць новы код. Паспрабуйце яшчэ раз.</string>
+    <string name="verification_error_resend_unavailable">Магчыма, адрас ужо пацверджаны. Паспрабуйце ўвайсці або запытайце новы код пазней.</string>
+    <string name="verification_error_email_delivery">Не атрымалася адправіць ліст. Запытайце новы код крыху пазней.</string>
 
     <!-- HomeScreen and its tabs -->
     <string name="home_page_dashboard">Галоўная</string>
     <string name="home_page_home">Галоўная</string>
-    <string name="home_page_decks">Калоды</string>
+    <string name="home_page_decks">Мае калоды</string>
     <string name="home_page_cards">Карткі</string>
     <string name="home_page_no_decks">Пакуль няма калод</string>
     <plurals name="streak_days">
@@ -83,51 +84,51 @@
     </plurals>
 
     <!-- Practice on Home and the full-screen practice session -->
-    <string name="practice_title">Паўтарэнне</string>
-    <string name="practice_start">Пачаць паўтарэнне</string>
-    <string name="practice_resume">Працягнуць паўтарэнне</string>
+    <string name="practice_title">Практыка</string>
+    <string name="practice_start">Пачаць практыку</string>
+    <string name="practice_resume">Працягнуць практыку</string>
     <string name="practice_forward">Слова → значэнне</string>
     <string name="practice_reverse">Значэнне → слова</string>
-    <string name="practice_counts">Да паўтарэння: %1$d · Новыя: %2$d</string>
-    <string name="practice_no_decks">Стварыце калоду, каб пачаць паўтарэнне.</string>
-    <string name="practice_prompt">Успомніце</string>
+    <string name="practice_counts">На паўтарэнне: %1$d · Новых: %2$d</string>
+    <string name="practice_no_decks">Стварыце калоду, каб пачаць практыку.</string>
+    <string name="practice_prompt">Згадайце адказ</string>
     <string name="practice_answer">Адказ</string>
-    <string name="practice_rate_prompt">Наколькі добра вы памятаеце адказ?</string>
-    <string name="practice_grade_again">Не памятаю</string>
-    <string name="practice_grade_hard">Памятаю часткова</string>
-    <string name="practice_grade_good">Памятаю</string>
+    <string name="practice_rate_prompt">Як добра вы ведаеце гэтае слова?</string>
+    <string name="practice_grade_again">Зноў</string>
+    <string name="practice_grade_hard">Цяжка</string>
+    <string name="practice_grade_good">Добра</string>
     <string name="practice_grade_easy">Лёгка</string>
     <string name="practice_selected_grade">Ацэнка: %1$s</string>
     <string name="practice_show_answer">Паказаць адказ</string>
     <string name="practice_next">Далей</string>
-    <string name="practice_no_meaning">Значэнне адсутнічае</string>
-    <string name="practice_empty">Пакуль няма картак для паўтарэння.</string>
-    <string name="practice_missing_cards">Карткі гэтага сеанса недаступныя.</string>
-    <string name="practice_finished">Паўтарэнне завершана</string>
-    <string name="practice_summary">Удалося ўспомніць %1$d з %2$d картак.</string>
+    <string name="practice_no_meaning">Няма тлумачэння</string>
+    <string name="practice_empty">Няма картак для практыкі. Дадайце новыя карткі або абярыце іншую калоду.</string>
+    <string name="practice_missing_cards">Карткі для гэтай практыкі больш недаступныя.</string>
+    <string name="practice_finished">Практыка скончана</string>
+    <string name="practice_summary">Паспяховых адказаў: %1$d з %2$d.</string>
     <string name="practice_back_home">На галоўную</string>
-    <string name="practice_load_error">Не ўдалося загрузіць паўтарэнне. Паспрабуйце яшчэ раз.</string>
-    <string name="practice_rate_error">Не ўдалося захаваць ацэнку. Паспрабуйце яшчэ раз.</string>
-    <string name="practice_rate_pending">Ацэнка чакае сінхранізацыі.</string>
+    <string name="practice_load_error">Не атрымалася загрузіць карткі для практыкі. Паспрабуйце яшчэ раз.</string>
+    <string name="practice_rate_error">Не атрымалася захаваць ацэнку. Паспрабуйце яшчэ раз.</string>
+    <string name="practice_rate_pending">Ацэнка захавана на прыладзе. Чакаем пацвярджэння ад сервера.</string>
 
     <!-- DecksPageView and shared deck picker -->
-    <string name="decks_choose">Выбраць калоду</string>
+    <string name="decks_choose">Абярыце калоду</string>
     <plurals name="decks_card_count">
         <item quantity="one">%d картка</item>
         <item quantity="few">%d карткі</item>
         <item quantity="many">%d картак</item>
         <item quantity="other">%d карткі</item>
     </plurals>
-    <string name="decks_due_count">%d да паўтарэння</string>
+    <string name="decks_due_count">На паўтарэнне: %d</string>
     <string name="decks_menu">Меню калоды «%1$s»</string>
-    <string name="decks_edit_action">Рэдагаваць</string>
+    <string name="decks_edit_action">Змяніць</string>
     <string name="decks_share_link">Падзяліцца спасылкай</string>
     <string name="decks_delete">Выдаліць калоду</string>
     <string name="decks_delete_title">Выдаліць калоду?</string>
     <string name="decks_delete_message">Калода «%1$s» і ўсе яе карткі будуць выдалены назаўсёды.</string>
-    <string name="decks_delete_error">Не ўдалося выдаліць калоду. Паспрабуйце яшчэ раз.</string>
-    <string name="decks_error_load">Не ўдалося загрузіць калоды.</string>
-    <string name="decks_error_refresh">Не ўдалося абнавіць калоды.</string>
+    <string name="decks_delete_error">Не атрымалася выдаліць калоду. Паспрабуйце яшчэ раз.</string>
+    <string name="decks_error_load">Не атрымалася загрузіць калоды.</string>
+    <string name="decks_error_refresh">Не атрымалася абнавіць калоды.</string>
     <string name="decks_retry">Паспрабаваць яшчэ раз</string>
 
     <!-- Shared deck preview and copy -->
@@ -135,31 +136,31 @@
     <string name="shared_deck_empty">Гэтая калода пустая.</string>
     <string name="shared_deck_unavailable">Гэтая калода больш недаступная па спасылцы.</string>
     <string name="shared_deck_verification_required">Пацвердзіце адрас пошты, каб адкрываць агульныя калоды.</string>
-    <string name="shared_deck_load_error">Не ўдалося загрузіць агульную калоду.</string>
+    <string name="shared_deck_load_error">Не атрымалася загрузіць агульную калоду.</string>
     <string name="shared_deck_copy">Скапіяваць калоду</string>
-    <string name="shared_deck_copy_description">Выберыце назву копіі, якая з’явіцца ў вашым спісе калод.</string>
-    <string name="shared_deck_name_conflict">У вас ужо ёсць калода з такой назвай.</string>
-    <string name="shared_deck_copy_error">Не ўдалося скапіяваць калоду. Паспрабуйце яшчэ раз.</string>
+    <string name="shared_deck_copy_description">Абярыце назву копіі, якая з’явіцца ў вашым спісе калод.</string>
+    <string name="shared_deck_name_conflict">Калода з такой назвай ужо ёсць. Абярыце іншую назву.</string>
+    <string name="shared_deck_copy_error">Не атрымалася скапіяваць калоду. Паспрабуйце яшчэ раз.</string>
     <string name="shared_deck_copied_refresh_error">Калода скапіявана. Пацягніце спіс калод уніз, каб абнавіць яго.</string>
     <string name="shared_deck_my_decks">Мае калоды</string>
 
     <!-- DeckCardsScreen -->
-    <string name="deck_cards_empty">У гэтай калодзе пакуль няма картак.</string>
-    <string name="deck_cards_error_load">Не ўдалося загрузіць карткі.</string>
+    <string name="deck_cards_empty">У калодзе пакуль няма картак. Націсніце «+», каб дадаць першую.</string>
+    <string name="deck_cards_error_load">Не атрымалася загрузіць карткі.</string>
     <string name="deck_cards_new">Новая</string>
     <string name="deck_card_details_open">Паглядзець звесткі пра картку</string>
     <string name="deck_card_details_close">Закрыць звесткі пра картку</string>
-    <string name="deck_card_details_error">Не ўдалося загрузіць звесткі пра картку.</string>
-    <string name="deck_card_details_note">Нататка</string>
+    <string name="deck_card_details_error">Не атрымалася загрузіць звесткі пра картку.</string>
+    <string name="deck_card_details_note">Асабістая нататка</string>
     <string name="deck_card_open_menu">Адкрыць меню карткі</string>
     <string name="deck_card_delete">Выдаліць картку</string>
     <string name="deck_card_delete_title">Выдаліць картку?</string>
     <string name="deck_card_delete_message">Картка «%1$s» будзе выдалена з гэтай калоды.</string>
-    <string name="deck_card_delete_error">Не ўдалося выдаліць картку. Паспрабуйце яшчэ раз.</string>
+    <string name="deck_card_delete_error">Не атрымалася выдаліць картку. Паспрабуйце яшчэ раз.</string>
 
     <!-- WordCardEditorDialog and deck picker -->
     <string name="word_card_editor_add">Дадаць картку</string>
-    <string name="word_card_editor_edit">Рэдагаваць картку</string>
+    <string name="word_card_editor_edit">Змяніць картку</string>
     <string name="word_card_editor_close">Закрыць рэдактар карткі</string>
     <string name="word_card_editor_word">Слова</string>
     <string name="word_card_editor_meaning">Значэнне %1$d</string>
@@ -172,21 +173,21 @@
     <string name="word_card_editor_remove_example">Выдаліць прыклад %1$d</string>
     <string name="word_card_editor_note">Асабістая нататка (неабавязкова)</string>
     <string name="word_card_editor_deck">Калода</string>
-    <string name="word_card_editor_no_decks">Стварыце калоду перад тым, як дадаць картку.</string>
-    <string name="word_card_editor_save">Захаваць картку</string>
-    <string name="word_card_editor_word_error">Увядзіце слова даўжынёй ад 1 да 512 сімвалаў.</string>
-    <string name="word_card_editor_meaning_error">Увядзіце тлумачэнне для кожнага значэння.</string>
+    <string name="word_card_editor_no_decks">Перш чым дадаць картку, стварыце калоду.</string>
+    <string name="word_card_editor_save">Захаваць</string>
+    <string name="word_card_editor_word_error">Слова мусіць змяшчаць ад 1 да 512 знакаў.</string>
+    <string name="word_card_editor_meaning_error">Дадайце тлумачэнне для кожнага значэння.</string>
     <string name="word_card_editor_example_error">Запоўніце або выдаліце пустыя прыклады.</string>
-    <string name="word_card_editor_text_error">Назва слоўніка або нататка змяшчае недапушчальны сімвал.</string>
-    <string name="word_card_editor_save_error">Не ўдалося захаваць картку. Паспрабуйце яшчэ раз.</string>
-    <string name="word_card_editor_partial_save">Частка змен захавана. Паспрабуйце яшчэ раз, каб захаваць астатнія змены.</string>
+    <string name="word_card_editor_text_error">Выдаліце недапушчальны знак з нататкі або назвы слоўніка.</string>
+    <string name="word_card_editor_save_error">Не атрымалася захаваць картку. Паспрабуйце яшчэ раз.</string>
+    <string name="word_card_editor_partial_save">Частка змен захавана. Паспрабуйце яшчэ раз, каб захаваць астатнія.</string>
     <string name="word_card_editor_note_failed_after_create">Картка дададзена. Паспрабуйце яшчэ раз, каб захаваць нататку.</string>
 
     <!-- CreateDeckAction and DeckEditorDialog -->
     <string name="decks_add">Новая калода</string>
-    <string name="decks_edit">Рэдагаваць калоду</string>
-    <string name="decks_create_description">Выберыце назву калоды, якая падкажа, што вы хочаце паўтараць.</string>
-    <string name="decks_edit_description">Выберыце назву, па якой калоду будзе лёгка знайсці ў спісе.</string>
+    <string name="decks_edit">Змяніць калоду</string>
+    <string name="decks_create_description">Дайце калодзе назву, якая падкажа, якія словы ў ёй сабраны.</string>
+    <string name="decks_edit_description">Змяніце назву калоды або абярыце, хто можа яе бачыць.</string>
     <string name="decks_name">Назва калоды</string>
     <string name="decks_visibility">Бачнасць</string>
     <string name="decks_visibility_private">Прыватная</string>
@@ -195,42 +196,42 @@
     <string name="decks_visibility_by_link_description">Карыстальнікі са спасылкай і пацверджаным уліковым запісам могуць праглядаць і капіяваць калоду.</string>
     <string name="decks_visibility_public_description">Цяпер гэтая калода агульнадаступная.</string>
     <string name="decks_create">Стварыць калоду</string>
-    <string name="decks_save">Захаваць змены</string>
+    <string name="decks_save">Захаваць</string>
     <string name="decks_name_required">Увядзіце назву калоды.</string>
-    <string name="decks_name_too_long">Увядзіце не больш за 100 сімвалаў.</string>
-    <string name="decks_name_invalid">Назва калоды змяшчае недапушчальны сімвал.</string>
-    <string name="decks_error_create">Не ўдалося стварыць калоду. Паспрабуйце яшчэ раз.</string>
-    <string name="decks_error_update">Не ўдалося захаваць змены ў калодзе. Паспрабуйце яшчэ раз.</string>
-    <string name="decks_error_refresh_after_create">Калода створана. Не ўдалося абнавіць спіс.</string>
+    <string name="decks_name_too_long">Увядзіце не больш за 100 знакаў.</string>
+    <string name="decks_name_invalid">Назва калоды змяшчае недапушчальны знак.</string>
+    <string name="decks_error_create">Не атрымалася стварыць калоду. Паспрабуйце яшчэ раз.</string>
+    <string name="decks_error_update">Не атрымалася захаваць змены ў калодзе. Паспрабуйце яшчэ раз.</string>
+    <string name="decks_error_refresh_after_create">Калода створана. Не атрымалася абнавіць спіс.</string>
 
     <!-- HomeWordSearch -->
     <string name="home_search_hint">Пошук слоў</string>
     <string name="home_search_clear">Ачысціць пошук</string>
     <string name="home_search_results_title">Вынікі пошуку</string>
-    <string name="home_search_no_results">Словы не знойдзены</string>
-    <string name="home_search_more_characters">Увядзіце больш сімвалаў або націсніце кнопку пошуку.</string>
-    <string name="home_search_add_word">Дадаць слова</string>
-    <string name="home_search_hide_meanings">Згарнуць значэнні</string>
+    <string name="home_search_no_results">Па запыце «%1$s» нічога не знойдзена. Праверце напісанне або ўвядзіце іншае слова.</string>
+    <string name="home_search_more_characters">Увядзіце яшчэ адзін знак або націсніце «Пошук».</string>
+    <string name="home_search_add_word">Дадаць у калоду</string>
+    <string name="home_search_hide_meanings">Згарнуць</string>
     <plurals name="home_search_show_more_meanings">
         <item quantity="one">Паказаць яшчэ %1$d значэнне</item>
         <item quantity="few">Паказаць яшчэ %1$d значэнні</item>
         <item quantity="many">Паказаць яшчэ %1$d значэнняў</item>
         <item quantity="other">Паказаць яшчэ %1$d значэння</item>
     </plurals>
-    <string name="home_search_error">Не ўдалося загрузіць вынікі пошуку.</string>
-    <string name="home_search_invalid_query">Увядзіце да 200 сімвалаў у адным радку.</string>
+    <string name="home_search_error">Не атрымалася выканаць пошук. Паспрабуйце пазней.</string>
+    <string name="home_search_invalid_query">Увядзіце да 200 знакаў у адзін радок.</string>
     <string name="home_search_retry">Паспрабаваць яшчэ раз</string>
     <string name="home_search_load_more">Загрузіць яшчэ</string>
 
     <!-- AccountQuickMenu and AccountScreen -->
     <string name="account_menu_open">Адкрыць меню ўліковага запісу</string>
-    <string name="account_menu_close">Закрыць меню ўліковага запісу</string>
-    <string name="account_menu_title">Уліковы запіс Slouka</string>
+    <string name="account_menu_close">Закрыць меню профілю</string>
+    <string name="account_menu_title">Уліковы запіс Sloŭka</string>
     <string name="account_menu_signed_in">Вы ўвайшлі</string>
-    <string name="account_menu_manage">Кіраваць уліковым запісам</string>
+    <string name="account_menu_manage">Кіраванне ўліковым запісам</string>
     <string name="account_menu_logout">Выйсці</string>
     <string name="account_menu_signing_out">Выходзім…</string>
-    <string name="account_menu_error_logout">Не ўдалося выйсці. Паспрабуйце яшчэ раз.</string>
+    <string name="account_menu_error_logout">Не атрымалася выйсці. Паспрабуйце яшчэ раз.</string>
     <string name="account_security">Бяспека</string>
     <string name="account_sessions">Сеансы</string>
 
@@ -239,43 +240,43 @@
     <string name="password_change_current">Бягучы пароль</string>
     <string name="password_change_new">Новы пароль</string>
     <string name="password_change_confirm">Паўтарыце новы пароль</string>
-    <string name="password_change_sign_in_again">Вам трэба будзе ўвайсці зноў на ўсіх прыладах.</string>
-    <string name="password_change_error_current">Бягучы пароль няправільны.</string>
-    <string name="password_change_error_request">Не ўдалося змяніць пароль. Паспрабуйце яшчэ раз.</string>
+    <string name="password_change_sign_in_again">Пасля змены пароля ўвайдзіце зноў на ўсіх прыладах.</string>
+    <string name="password_change_error_current">Няслушны бягучы пароль.</string>
+    <string name="password_change_error_request">Не атрымалася змяніць пароль. Паспрабуйце яшчэ раз.</string>
     <string name="password_change_success">Пароль зменены</string>
 
     <!-- SignOutConfirmationDialog -->
-    <string name="sign_out_title">Выйсці?</string>
-    <string name="sign_out_message">Сеанс на гэтай прыладзе завершыцца.</string>
-    <string name="sign_out_all_title">Выйсці на ўсіх прыладах?</string>
-    <string name="sign_out_all_message">Вам трэба будзе ўвайсці зноў на ўсіх прыладах, у тым ліку на гэтай.</string>
+    <string name="sign_out_title">Выйсці на гэтай прыладзе?</string>
+    <string name="sign_out_message">Сеанс на гэтай прыладзе скончыцца.</string>
+    <string name="sign_out_all_title">Выйсці на ўсіх прыладах, у тым ліку на гэтай?</string>
+    <string name="sign_out_all_message">Каб зноў карыстацца Sloŭka, увайдзіце ва ўліковы запіс.</string>
 
     <!-- AppSettingsScreen and FlameSettings -->
-    <string name="app_settings_title">Налады праграмы</string>
+    <string name="app_settings_title">Налады</string>
     <string name="app_settings_language">Мова праграмы</string>
     <string name="app_settings_language_system">Сістэмная мова</string>
     <string name="app_settings_flame">Агеньчык серыі</string>
     <string name="app_settings_flame_mode">Рэжым агеньчыка</string>
     <string name="app_settings_flame_off">Выключаны</string>
-    <string name="app_settings_flame_static">Нерухомы</string>
-    <string name="app_settings_flame_dynamic">Рухомы</string>
+    <string name="app_settings_flame_static">Статычны</string>
+    <string name="app_settings_flame_dynamic">Дынамічны</string>
     <string name="app_settings_flame_transitions">Анімацыя запальвання і згасання</string>
 
     <!-- SessionsScreen, SessionCard and SignOutAllDevicesCard -->
-    <string name="sessions_swipe_hint">Змахніце картку сеанса, каб завяршыць яго.</string>
+    <string name="sessions_swipe_hint">Змахніце картку сеанса, каб скончыць яго.</string>
     <string name="sessions_empty">Іншых актыўных сеансаў няма.</string>
-    <string name="sessions_device_current">Гэтая прылада Android</string>
+    <string name="sessions_device_current">Гэтая прылада</string>
     <string name="sessions_device_with_id">Прылада %1$s</string>
-    <string name="sessions_last_authorized">Апошні ўваход: %1$s</string>
-    <string name="sessions_current_last_authorized">Бягучы сеанс · Апошні ўваход: %1$s</string>
-    <string name="sessions_end_on_device">Завяршыць сеанс на прыладзе «%1$s»</string>
-    <string name="sessions_error_load">Не ўдалося загрузіць сеансы.</string>
-    <string name="sessions_error_end">Не ўдалося завяршыць гэты сеанс. Паспрабуйце яшчэ раз.</string>
+    <string name="sessions_last_authorized">Апошні ўваход — %1$s</string>
+    <string name="sessions_current_last_authorized">Бягучы сеанс · Апошні ўваход — %1$s</string>
+    <string name="sessions_end_on_device">Скончыць сеанс на прыладзе «%1$s»</string>
+    <string name="sessions_error_load">Не атрымалася загрузіць сеансы.</string>
+    <string name="sessions_error_end">Не атрымалася скончыць гэты сеанс. Паспрабуйце яшчэ раз.</string>
     <string name="sessions_error_not_found">Гэты сеанс больш недаступны.</string>
     <string name="sessions_retry">Паспрабаваць яшчэ раз</string>
     <string name="sessions_sign_out_all">Выйсці на ўсіх прыладах</string>
     <string name="sessions_sign_out_all_details">У тым ліку на гэтай прыладзе</string>
-    <string name="sessions_error_sign_out_all">Не ўдалося выйсці на ўсіх прыладах. Паспрабуйце яшчэ раз.</string>
+    <string name="sessions_error_sign_out_all">Не атрымалася выйсці на ўсіх прыладах. Паспрабуйце яшчэ раз.</string>
 
     <!-- Compose preview values -->
     <string name="preview_deck_basics">Беларуская на кожны дзень</string>
