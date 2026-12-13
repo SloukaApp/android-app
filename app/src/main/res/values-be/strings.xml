@@ -29,7 +29,7 @@
     <string name="login_card_club_name">Клуб Sloŭka</string>
     <string name="login_card_member">Удзельнік клуба</string>
     <string name="login_error_invalid_credentials">Няслушны адрас электроннай пошты або пароль.</string>
-    <string name="login_error_device_limit">Зашмат актыўных прылад. Выйдзіце з уліковага запісу на адной з іх.</string>
+    <string name="login_error_device_limit">Зашмат актыўных прылад. Выйдзіце з уліковага запісу на адной з іх або скіньце пароль.</string>
     <string name="login_error_email_unconfirmed">Пацвердзіце адрас электроннай пошты.</string>
     <string name="login_error_request">Не атрымалася ўвайсці. Паспрабуйце яшчэ раз.</string>
 
