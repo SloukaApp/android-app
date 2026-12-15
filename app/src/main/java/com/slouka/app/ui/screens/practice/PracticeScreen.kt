@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -81,6 +82,11 @@ internal fun PracticeScreen(
                                 modifier = Modifier.padding(horizontal = 16.dp),
                                 style = MaterialTheme.typography.labelLarge
                             )
+                        }
+                        if (state.session?.isFinished == false) {
+                            IconButton(onClick = { onEvent(PracticeViewEvent.RequestFinish) }, enabled = enabled && state.canFinish) {
+                                Icon(Icons.Rounded.Flag, contentDescription = stringResource(R.string.practice_finish_early))
+                            }
                         }
                     }
                 )
@@ -215,7 +221,7 @@ private fun PracticeStatus(state: PracticeRunViewState, onEvent: (PracticeViewEv
                     Text(stringResource(R.string.decks_retry))
                 }
             }
-            session?.finishReason == PracticeFinishReason.COMPLETED -> {
+            session?.finishReason == PracticeFinishReason.COMPLETED || session?.finishReason == PracticeFinishReason.INTERRUPTED -> {
                 PracticeResult(session)
             }
             session != null -> Text(stringResource(R.string.practice_missing_cards), textAlign = TextAlign.Center)

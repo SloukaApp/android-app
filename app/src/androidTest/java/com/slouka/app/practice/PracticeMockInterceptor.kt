@@ -26,6 +26,9 @@ internal class PracticeMockInterceptor : Interceptor {
     val requests = mutableListOf<PracticeAnswerRequest>()
     var loseRequest = false
     var loseResponse = false
+    var loseFinishResponse = false
+    var finishRequests = 0
+    var includeSecondCard = false
     private var accepted: PracticeReviewResponse? = null
     private var active: PracticeSessionResponse? = null
 
@@ -37,11 +40,16 @@ internal class PracticeMockInterceptor : Interceptor {
             route == "practice/sessions/" -> this.start(request)
             route.endsWith("/answers/") -> this.answer(request)
             route.endsWith("/finish") -> {
+                this.finishRequests++
                 val current = checkNotNull(this.active)
                 val session = if (current.finishedAt == null) current.copy(
                     finishedAt = "2026-12-03T12:15:00Z", finishReason = PracticeFinishReason.INTERRUPTED
                 ) else current
                 this.active = session
+                if (this.loseFinishResponse) {
+                    this.loseFinishResponse = false
+                    throw IOException("Test connection closed after finishing practice")
+                }
                 this.json(request, 200, session)
             }
             route == "practice/sessions/test-session" -> this.json(request, 200, checkNotNull(this.active))
@@ -64,8 +72,12 @@ internal class PracticeMockInterceptor : Interceptor {
             this.sessionCardId, this.cardId, this.cardId, 0, null,
             PracticeCardContentResponse("яблык", listOf("Плод яблыні."))
         )
+        val cards = if (this.includeSecondCard) listOf(card, card.copy(
+            id = "second", cardId = "pear", originalCardId = "pear", position = 1,
+            content = PracticeCardContentResponse("груша", listOf("Плод грушавага дрэва."))
+        )) else listOf(card)
         val session = PracticeSessionResponse(
-            "test-session", this.deckId, start.mode, "2026-12-03T12:00:00Z", null, null, listOf(card), 0, 0
+            "test-session", this.deckId, start.mode, "2026-12-03T12:00:00Z", null, null, cards, 0, 0
         )
         this.active = session
         return this.json(request, 201, session)
@@ -90,11 +102,11 @@ internal class PracticeMockInterceptor : Interceptor {
         this.accepted = review
         val session = checkNotNull(this.active)
         this.active = session.copy(
-            cards = listOf(session.cards.single().copy(grade = body.grade)),
+            cards = session.cards.map { if (it.id == body.sessionCardId) it.copy(grade = body.grade) else it },
             answered = 1,
             successful = if (ReviewGrade.fromValue(body.grade).isSuccessful) 1 else 0,
-            finishedAt = session.finishedAt ?: review.acceptedAt,
-            finishReason = session.finishReason ?: PracticeFinishReason.COMPLETED
+            finishedAt = session.finishedAt ?: review.acceptedAt.takeIf { session.cards.size == 1 },
+            finishReason = session.finishReason ?: PracticeFinishReason.COMPLETED.takeIf { session.cards.size == 1 }
         )
         if (this.loseResponse) {
             this.loseResponse = false

@@ -1,0 +1,69 @@
+package com.slouka.app.ui.screens.practice
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import com.slouka.app.R
+import com.slouka.app.ui.screens.practice.model.PracticeFinishViewState
+import com.slouka.app.ui.screens.practice.model.PracticeViewEvent
+import com.slouka.app.ui.theme.SloukaTheme
+
+@Composable
+internal fun PracticeFinishDialog(state: PracticeFinishViewState, onEvent: (PracticeViewEvent) -> Unit) {
+    val dismiss = { onEvent(PracticeViewEvent.DismissFinish) }
+    val colors = MaterialTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = dismiss,
+        properties = DialogProperties(
+            dismissOnBackPress = !state.isFinishing,
+            dismissOnClickOutside = !state.isFinishing
+        ),
+        icon = {
+            Icon(Icons.Rounded.Flag, contentDescription = null, modifier = Modifier.size(32.dp), tint = colors.primary)
+        },
+        title = { Text(stringResource(R.string.practice_finish_title), textAlign = TextAlign.Center) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.practice_finish_message))
+                state.error?.let { Text(it.resolve(), color = colors.error) }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = dismiss, enabled = !state.isFinishing) { Text(stringResource(R.string.common_cancel)) }
+        },
+        confirmButton = {
+            Button(onClick = { onEvent(PracticeViewEvent.ConfirmFinish) }, enabled = !state.isFinishing) {
+                if (state.isFinishing) {
+                    CircularProgressIndicator(Modifier.size(ButtonDefaults.IconSize), strokeWidth = 2.dp)
+                } else {
+                    Text(stringResource(if (state.error == null) R.string.practice_finish else R.string.decks_retry))
+                }
+            }
+        }
+    )
+}
+
+@Preview
+@Composable
+private fun PracticeFinishDialogPreview() {
+    SloukaTheme {
+        PracticeFinishDialog(PracticeFinishViewState(), onEvent = {})
+    }
+}

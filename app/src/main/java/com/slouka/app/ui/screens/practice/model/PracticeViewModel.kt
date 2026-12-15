@@ -47,6 +47,9 @@ internal class PracticeViewModel @Inject constructor(
     fun onEvent(event: PracticeViewEvent) {
         val current = this.state.value
         val run = current.run
+        if (run?.finishConfirmation != null && event != PracticeViewEvent.DismissFinish &&
+            event != PracticeViewEvent.ConfirmFinish && event !is PracticeViewEvent.DecksChanged
+        ) return
         when (event) {
             is PracticeViewEvent.DecksChanged -> this.updateDecks(event.decks, event.hasMore)
             is PracticeViewEvent.DeckSelected -> this.select(event.deck, current.mode, saveDeck = true)
@@ -67,6 +70,15 @@ internal class PracticeViewModel @Inject constructor(
                 this.updateRun { it.copy(isAnswerVisible = true) }
             }
             PracticeViewEvent.Next -> if (run?.canAdvance == true && !run.isClosing) this.next(run)
+            PracticeViewEvent.RequestFinish -> if (run?.canFinish == true) {
+                this.updateRun { it.copy(finishConfirmation = PracticeFinishViewState()) }
+            }
+            PracticeViewEvent.DismissFinish -> if (run?.finishConfirmation?.isFinishing == false) {
+                this.updateRun { it.copy(finishConfirmation = null) }
+            }
+            PracticeViewEvent.ConfirmFinish -> if (run?.finishConfirmation != null && run.canFinish) {
+                this.finish(run)
+            }
             PracticeViewEvent.Dismiss -> if (run != null) this.updateRun { it.copy(isClosing = true) }
             PracticeViewEvent.Closed -> if (run?.isClosing == true) {
                 this.sessionJob?.cancel()
@@ -168,6 +180,26 @@ internal class PracticeViewModel @Inject constructor(
                 needsCountRefresh = true
                 refreshCountsIfClosed()
             }
+        }
+    }
+
+    private fun finish(run: PracticeRunViewState) {
+        val session = run.session ?: return
+        this.updateRun { it.copy(finishConfirmation = PracticeFinishViewState(isFinishing = true)) }
+        this.viewModelScope.launch {
+            val result = repository.finishSession(session.id)
+            ensureActive()
+            result.fold(
+                onSuccess = { finished ->
+                    sessionJob?.cancel()
+                    needsCountRefresh = true
+                    updateRun { it.copy(session = finished, finishConfirmation = null).display(null) }
+                },
+                onFailure = {
+                    val error = UiText.Resource(R.string.practice_finish_error)
+                    updateRun { it.copy(finishConfirmation = PracticeFinishViewState(error = error)) }
+                }
+            )
         }
     }
 

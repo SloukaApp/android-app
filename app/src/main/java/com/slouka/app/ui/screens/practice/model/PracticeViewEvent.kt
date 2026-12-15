@@ -13,6 +13,9 @@ internal sealed interface PracticeViewEvent {
     data class Rated(val grade: ReviewGrade) : PracticeViewEvent
     data object ShowAnswer : PracticeViewEvent
     data object Next : PracticeViewEvent
+    data object RequestFinish : PracticeViewEvent
+    data object DismissFinish : PracticeViewEvent
+    data object ConfirmFinish : PracticeViewEvent
     data object Dismiss : PracticeViewEvent
     data object Closed : PracticeViewEvent
 }

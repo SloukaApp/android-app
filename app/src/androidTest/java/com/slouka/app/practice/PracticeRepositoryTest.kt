@@ -2,6 +2,8 @@ package com.slouka.app.practice
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -10,18 +12,27 @@ import com.slouka.app.account.crypto.SecureAccountStorage
 import com.slouka.app.account.crypto.StorageCryptoEngine
 import com.slouka.app.account.session.AccountDataRequests
 import com.slouka.app.account.session.SessionManager
+import com.slouka.app.decks.Deck
 import com.slouka.app.decks.DeckCard
+import com.slouka.app.decks.DeckCardCounts
 import com.slouka.app.decks.DeckCardDetails
+import com.slouka.app.decks.DeckVisibility
 import com.slouka.app.decks.local.DecksDatabase
 import com.slouka.app.decks.local.DecksLocalDataSource
 import com.slouka.app.network.api.AccountApi
 import com.slouka.app.network.api.DecksApi
 import com.slouka.app.network.api.PracticeApi
 import com.slouka.app.practice.local.PracticeLocalDataSource
+import com.slouka.app.ui.screens.practice.model.PracticeViewEvent
+import com.slouka.app.ui.screens.practice.model.PracticeViewModel
 import com.slouka.app.words.WordMeaning
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -139,6 +150,57 @@ class PracticeRepositoryTest {
             assertEquals(2, mock.requests.size)
             assertEquals(mock.requests.first(), mock.requests.last())
             assertEquals(PracticeFinishReason.INTERRUPTED, repository.observeSession(session.id).first()?.finishReason)
+        }
+    }
+
+    @Test
+    fun pauseResumesAndEarlyFinishKeepsOnlyConfirmedRatingsAfterRetry() = runBlocking<Unit> {
+        val mock = PracticeMockInterceptor().apply { includeSecondCard = true }
+        val (retrofit, requests) = makeRequests(mock)
+        val deck = Deck(mock.deckId, "Test", DeckVisibility.PRIVATE, DeckCardCounts(2, 2, 0))
+        Room.inMemoryDatabaseBuilder(context, DecksDatabase::class.java).build().useDatabase { database ->
+            val repository = retrofit.practiceRepository(requests, database)
+            val model = PracticeViewModel(repository, SavedStateHandle())
+            suspend fun send(vararg events: PracticeViewEvent) = withContext(Dispatchers.Main) {
+                events.forEach(model::onEvent)
+            }
+            try {
+                withTimeout(10_000) {
+                    send(PracticeViewEvent.DeckSelected(deck), PracticeViewEvent.ModeSelected(PracticeMode.REVERSE), PracticeViewEvent.Start)
+                    model.state.first { it.run?.canFinish == true }
+                    send(PracticeViewEvent.RequestFinish, PracticeViewEvent.DismissFinish)
+                    assertNull(model.state.value.run?.finishConfirmation)
+                    assertEquals(0, mock.finishRequests)
+
+                    send(PracticeViewEvent.Rated(ReviewGrade.GOOD))
+                    model.state.first { it.run?.canAdvance == true }
+                    send(PracticeViewEvent.Dismiss, PracticeViewEvent.Closed)
+                    assertEquals(0, mock.finishRequests)
+                    send(PracticeViewEvent.Start)
+                    model.state.first { it.run?.cardId == "second" }
+
+                    mock.loseFinishResponse = true
+                    send(PracticeViewEvent.RequestFinish, PracticeViewEvent.ConfirmFinish, PracticeViewEvent.ConfirmFinish)
+                    model.state.first { it.run?.finishConfirmation?.error != null }
+                    assertEquals(1, mock.finishRequests)
+                    assertEquals("second", model.state.value.run?.cardId)
+                    send(PracticeViewEvent.ConfirmFinish)
+                    val result = model.state.first {
+                        it.run?.session?.finishReason == PracticeFinishReason.INTERRUPTED &&
+                            it.run.finishConfirmation == null && !it.hasActiveSession
+                    }
+                    assertNull(result.run?.card)
+                    val session = checkNotNull(result.run?.session)
+                    assertEquals(1, session.answered)
+                    assertEquals(1, session.successful)
+                    assertEquals(ReviewGrade.GOOD, session.cards.first().grade)
+                    assertNull(session.cards.last().grade)
+                    assertEquals(2, mock.finishRequests)
+                    assertNull(repository.observeActiveSession(deck.id, PracticeMode.REVERSE).first())
+                }
+            } finally {
+                model.viewModelScope.cancel()
+            }
         }
     }
 

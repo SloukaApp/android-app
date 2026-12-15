@@ -132,6 +132,13 @@
     <string name="practice_empty">No cards are due for practice.</string>
     <string name="practice_missing_cards">The cards in this session are unavailable.</string>
     <string name="practice_finished">Practice complete</string>
+    <string name="practice_finish_early">End practice early</string>
+    <string name="practice_finish_title">End practice early?</string>
+    <string name="practice_finish_message">Your ratings will be kept. You can review the remaining cards in a new session. To resume this session later, cancel and go back.</string>
+    <string name="practice_finish">End session</string>
+    <string name="practice_finish_error">Could not confirm the end of this session. Please try again.</string>
+    <string name="practice_interrupted">Practice ended early</string>
+    <string name="practice_reviewed">Cards reviewed: %1$d of %2$d</string>
     <string name="practice_perfect">Perfect score!</string>
     <string name="practice_success_rate">%1$s remembered</string>
     <string name="practice_summary">You remembered %1$d of %2$d cards.</string>

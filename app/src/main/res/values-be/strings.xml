@@ -131,6 +131,13 @@
     <string name="practice_empty">Няма картак для практыкі. Дадайце новыя карткі або абярыце іншую калоду.</string>
     <string name="practice_missing_cards">Карткі для гэтай практыкі больш недаступныя.</string>
     <string name="practice_finished">Практыка скончана</string>
+    <string name="practice_finish_early">Завяршыць практыку датэрмінова</string>
+    <string name="practice_finish_title">Завяршыць практыку датэрмінова?</string>
+    <string name="practice_finish_message">Вашы ацэнкі захаваюцца. Астатнія карткі можна будзе паўтарыць падчас новай практыкі. Каб працягнуць гэтую практыку пазней, націсніце «Скасаваць» і вярніцеся назад.</string>
+    <string name="practice_finish">Завяршыць</string>
+    <string name="practice_finish_error">Не атрымалася пацвердзіць завяршэнне практыкі. Паспрабуйце яшчэ раз.</string>
+    <string name="practice_interrupted">Практыка завершана датэрмінова</string>
+    <string name="practice_reviewed">Паўторана картак: %1$d з %2$d</string>
     <string name="practice_perfect">Бездакорны вынік!</string>
     <string name="practice_success_rate">%1$s паспяховых адказаў</string>
     <string name="practice_summary">Паспяховых адказаў: %1$d з %2$d.</string>

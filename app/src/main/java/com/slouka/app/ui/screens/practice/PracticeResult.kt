@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,7 +46,13 @@ import kotlin.math.sin
 @Composable
 internal fun PracticeResult(session: PracticeSession) {
     val rate = session.successRate
-    val perfect = rate == 1.0
+    val interrupted = session.finishReason == PracticeFinishReason.INTERRUPTED
+    val perfect = !interrupted && rate == 1.0
+    val title = when {
+        interrupted -> R.string.practice_interrupted
+        perfect -> R.string.practice_perfect
+        else -> R.string.practice_finished
+    }
     val preview = LocalInspectionMode.current
     val progress = remember(session.id) { Animatable(if (preview) 1f else 0f) }
     LaunchedEffect(progress) {
@@ -60,7 +67,7 @@ internal fun PracticeResult(session: PracticeSession) {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Icon(
-            Icons.Rounded.CheckCircle,
+            if (interrupted) Icons.Rounded.Flag else Icons.Rounded.CheckCircle,
             contentDescription = null,
             tint = colors.primary,
             modifier = Modifier.size(48.dp).graphicsLayer {
@@ -86,10 +93,17 @@ internal fun PracticeResult(session: PracticeSession) {
             )
         }
         Text(
-            stringResource(if (perfect) R.string.practice_perfect else R.string.practice_finished),
+            stringResource(title),
             style = typography.headlineSmall.emphasized,
             textAlign = TextAlign.Center
         )
+        if (interrupted) {
+            Text(
+                stringResource(R.string.practice_reviewed, session.answered, session.cards.size),
+                style = typography.bodyLarge.tabular,
+                textAlign = TextAlign.Center
+            )
+        }
         if (rate != null) {
             val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.getDefault()
             val percent = remember(locale, rate) { NumberFormat.getPercentInstance(locale).format(rate) }
