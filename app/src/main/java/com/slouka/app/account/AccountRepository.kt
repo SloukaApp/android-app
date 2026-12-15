@@ -2,6 +2,7 @@ package com.slouka.app.account
 
 import com.slouka.app.BuildConfig
 import com.slouka.app.account.exceptions.AccountRequestException
+import com.slouka.app.account.session.AccountDataRequests
 import com.slouka.app.account.session.AccountSession
 import com.slouka.app.account.session.SessionManager
 import com.slouka.app.account.session.SessionTokens
@@ -14,15 +15,20 @@ import com.slouka.app.network.api.requests.PasswordResetConfirmRequest
 import com.slouka.app.network.api.requests.PasswordResetRequest
 import com.slouka.app.network.api.requests.RegisterRequest
 import com.slouka.app.network.api.requests.ResendCodeRequest
+import com.slouka.app.network.api.requests.UpdateTimezoneRequest
 import com.slouka.app.network.api.requests.VerificationRequest
 import com.slouka.app.network.api.responses.DeviceResponse
 import com.slouka.app.network.api.responses.TokenResponse
+import com.slouka.app.stats.local.StatsLocalDataSource
 import java.io.IOException
 import java.net.HttpURLConnection.HTTP_NOT_FOUND
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -33,9 +39,32 @@ import retrofit2.HttpException
 class AccountRepository @Inject internal constructor(
     private val api: AuthenticationApi,
     private val accountApi: AccountApi,
-    private val sessionManager: SessionManager
+    private val sessionManager: SessionManager,
+    private val requests: AccountDataRequests,
+    private val stats: StatsLocalDataSource
 ) {
     val accountEmail = this.sessionManager.accountEmail
+    private val mTimezoneRevision = MutableStateFlow(0)
+    internal val timezoneRevision = this.mTimezoneRevision.asStateFlow()
+
+    internal suspend fun getTimezone(): Result<String> = this.request("read profile timezone") {
+        val session = checkNotNull(this.sessionManager.getTokens())
+        val profile = this.accountApi.getProfile(session)
+        check(this.sessionManager.isCurrentSession(session))
+        profile.timezone ?: "UTC"
+    }
+
+    internal suspend fun updateTimezone(timezone: String): Result<String> = this.request("update profile timezone") {
+        this.requests.request { session, accountId ->
+            val profile = this.accountApi.updateTimezone(UpdateTimezoneRequest(timezone), session)
+            check(profile.id == accountId)
+            this.requests.save(session) {
+                this.stats.dao.clear(accountId)
+                this.mTimezoneRevision.update { it + 1 }
+            }
+            profile.timezone ?: "UTC"
+        }.getOrThrow()
+    }
 
     suspend fun login(email: String, password: String): Result<Unit> = this.request("login") {
         val accountEmail = email.trim()

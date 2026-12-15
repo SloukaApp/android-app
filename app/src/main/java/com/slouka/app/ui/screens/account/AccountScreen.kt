@@ -11,6 +11,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -22,6 +23,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -30,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.slouka.app.R
 import com.slouka.app.ui.navigation.PasswordChangeRoute
 import com.slouka.app.ui.navigation.SessionsRoute
+import com.slouka.app.ui.navigation.TimezoneRoute
 import com.slouka.app.ui.screens.account.model.AccountViewModel
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.views.settings.GroupedList
@@ -40,6 +43,7 @@ fun AccountScreenRoot(
     onBack: () -> Unit,
     onSessionsClick: () -> Unit,
     onPasswordChangeClick: () -> Unit,
+    onTimezoneClick: () -> Unit,
     settingModifier: (route: Any, shape: RoundedCornerShape) -> Modifier = { _, _ -> Modifier },
     isInteractive: Boolean = true,
     viewModel: AccountViewModel = hiltViewModel()
@@ -50,6 +54,7 @@ fun AccountScreenRoot(
         onBack = onBack,
         onSessionsClick = onSessionsClick,
         onPasswordChangeClick = onPasswordChangeClick,
+        onTimezoneClick = onTimezoneClick,
         settingModifier = settingModifier,
         isInteractive = isInteractive
     )
@@ -62,6 +67,7 @@ private fun AccountScreen(
     onBack: () -> Unit,
     onSessionsClick: () -> Unit,
     onPasswordChangeClick: () -> Unit,
+    onTimezoneClick: () -> Unit,
     settingModifier: (route: Any, shape: RoundedCornerShape) -> Modifier = { _, _ -> Modifier },
     isInteractive: Boolean = true
 ) {
@@ -89,6 +95,14 @@ private fun AccountScreen(
                     modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 16.dp)
                 )
             }
+            GroupedList(
+                count = 1,
+                title = stringResource(R.string.account_profile),
+                modifier = Modifier.padding(bottom = 16.dp),
+                itemModifier = { settingModifier(TimezoneRoute, GroupedListDefaults.itemShape(it, 1)) }
+            ) {
+                AccountSettingItem(stringResource(R.string.timezone_title), Icons.Rounded.Schedule, isInteractive, onTimezoneClick)
+            }
             val settings = listOf(PasswordChangeRoute, SessionsRoute)
             GroupedList(
                 count = settings.size,
@@ -100,21 +114,24 @@ private fun AccountScreen(
                 val isPasswordItem = settings[index] == PasswordChangeRoute
                 val title = if (isPasswordItem) R.string.password_change_title else R.string.account_sessions
                 val icon = if (isPasswordItem) Icons.Rounded.Lock else Icons.Rounded.Devices
-                ListItem(
-                    headlineContent = { Text(stringResource(title)) },
-                    leadingContent = { Icon(icon, contentDescription = null) },
-                    trailingContent = {
-                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
-                    },
-                    colors = GroupedListDefaults.itemColors(),
-                    modifier = Modifier.clickable(
-                        enabled = isInteractive,
-                        onClick = if (isPasswordItem) onPasswordChangeClick else onSessionsClick
-                    )
+                AccountSettingItem(
+                    stringResource(title), icon, isInteractive,
+                    if (isPasswordItem) onPasswordChangeClick else onSessionsClick
                 )
             }
         }
     }
+}
+
+@Composable
+private fun AccountSettingItem(title: String, icon: ImageVector, enabled: Boolean, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(title) },
+        leadingContent = { Icon(icon, contentDescription = null) },
+        trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null) },
+        colors = GroupedListDefaults.itemColors(),
+        modifier = Modifier.clickable(enabled = enabled, onClick = onClick)
+    )
 }
 
 @Preview(showBackground = true)
@@ -125,7 +142,8 @@ private fun AccountScreenPreview() {
             email = stringResource(R.string.preview_account_email),
             onBack = {},
             onSessionsClick = {},
-            onPasswordChangeClick = {}
+            onPasswordChangeClick = {},
+            onTimezoneClick = {}
         )
     }
 }

@@ -2,7 +2,6 @@ package com.slouka.app.settings
 
 import android.content.Context
 import androidx.core.content.edit
-import com.slouka.app.ui.views.decos.FlameMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -17,8 +16,10 @@ class AppSettingsRepository @Inject constructor(@ApplicationContext private val 
     private val prefs = context.getSharedPreferences(AppSettingsPreferencesName, Context.MODE_PRIVATE)
     private val mSettings = MutableStateFlow(
         AppSettings(
-            flameMode = FlameMode.entries.firstOrNull { it.name == prefs.getString(FLAME_MODE, null) }
-                ?: FlameMode.BURNING,
+            dynamicFlameEnabled = prefs.getBoolean(
+                DYNAMIC_FLAME_ENABLED,
+                prefs.getString(LEGACY_FLAME_MODE, null) !in setOf("REST", "BURNING_STATIC")
+            ),
             animateFlameChanges = prefs.getBoolean(ANIMATE_FLAME_CHANGES, true),
             language = AppLanguagePreferences.get(context)
         )
@@ -35,9 +36,12 @@ class AppSettingsRepository @Inject constructor(@ApplicationContext private val 
         if (this.lastCardDeckId == id) this.prefs.edit { remove(LAST_CARD_DECK_ID) }
     }
 
-    fun setFlameMode(mode: FlameMode) {
-        this.prefs.edit { putString(FLAME_MODE, mode.name) }
-        this.mSettings.update { it.copy(flameMode = mode) }
+    fun setDynamicFlameEnabled(enabled: Boolean) {
+        this.prefs.edit {
+            putBoolean(DYNAMIC_FLAME_ENABLED, enabled)
+            remove(LEGACY_FLAME_MODE)
+        }
+        this.mSettings.update { it.copy(dynamicFlameEnabled = enabled) }
     }
 
     fun setAnimateFlameChanges(enabled: Boolean) {
@@ -56,7 +60,8 @@ class AppSettingsRepository @Inject constructor(@ApplicationContext private val 
     }
 
     private companion object {
-        const val FLAME_MODE = "flame_mode"
+        const val DYNAMIC_FLAME_ENABLED = "dynamic_flame_enabled"
+        const val LEGACY_FLAME_MODE = "flame_mode"
         const val ANIMATE_FLAME_CHANGES = "animate_flame_changes"
         const val LAST_CARD_DECK_ID = "last_card_deck_id"
     }

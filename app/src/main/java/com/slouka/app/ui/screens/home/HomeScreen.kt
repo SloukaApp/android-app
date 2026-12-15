@@ -76,11 +76,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.slouka.app.R
 import com.slouka.app.decks.Deck
 import com.slouka.app.ui.animations.PredictiveBackAnimation
 import com.slouka.app.ui.animations.rememberListItemDeparture
+import com.slouka.app.ui.screens.activity.ActivityDialog
 import com.slouka.app.ui.screens.deckcards.CreateCardAction
 import com.slouka.app.ui.screens.deckcards.DeckCardsPlaceholder
 import com.slouka.app.ui.screens.deckcards.DeckCardsScreen
@@ -225,7 +228,7 @@ private fun HomeScreen(
     val streakMotion = if (celebrating) remember(state.streak.days) { StreakCelebrationMotion() } else null
     val streakLayer = rememberGraphicsLayer()
     val streakIgnited = streakMotion?.ignited == true
-    val streakHighlighted = streakIgnited && streakMotion?.reopening == false
+    val streakBurning = streakIgnited || (previousStreak == null && state.streak.activeToday)
     val streakDays = if (streakIgnited) state.streak.days else previousStreak ?: state.streak.days
     val focusManager = LocalFocusManager.current
     val controlsEnabled = ready && isInteractive && !isReturningPage
@@ -291,15 +294,18 @@ private fun HomeScreen(
                                     }
                                 } else {
                                     val mode = when {
-                                        streakHighlighted && state.flameMode == FlameMode.REST -> FlameMode.BURNING_STATIC
-                                        streakDays > 0 -> state.flameMode
-                                        else -> FlameMode.REST
+                                        !streakBurning -> FlameMode.REST
+                                        state.dynamicFlameEnabled -> FlameMode.BURNING
+                                        else -> FlameMode.BURNING_STATIC
                                     }
                                     StreakIndicator(
                                         days = streakDays,
                                         mode = mode,
                                         animateStateChanges = state.animateFlameChanges,
                                         ignite = streakIgnited,
+                                        onClick = if (controlsEnabled && canCelebrateStreak && !celebrating &&
+                                            !state.accountMenu.isOpen && !state.isActivityOpen
+                                        ) { { event(HomeViewEvent.OpenActivity) } } else null,
                                         modifier = reveal.padding(start = 12.dp)
                                             .onGloballyPositioned { streakOrigin = it.localToScreen(Offset.Zero) }
                                             .drawWithContent {
@@ -357,6 +363,7 @@ private fun HomeScreen(
                         search = state.search,
                         onQueryChange = { event(HomeViewEvent.QueryChanged(it)) },
                         onSearchSubmit = { event(HomeViewEvent.SearchSubmitted(it)) },
+                        onModeSelected = { event(HomeViewEvent.SearchModeSelected(it)) },
                         onResultSelected = { event(HomeViewEvent.SearchResultSelected(it)) },
                         onLoadMore = { event(HomeViewEvent.LoadMoreSearchResults) },
                         onAdd = onAddWord,
@@ -547,10 +554,15 @@ fun HomeScreenRoot(
     LaunchedEffect(practiceViewModel, decksState.decks, decksState.nextOffset) {
         practiceViewModel.onEvent(PracticeViewEvent.DecksChanged(decksState.decks, decksState.nextOffset != null))
     }
-    LaunchedEffect(practiceViewModel, decksViewModel) {
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.loadStreak()
+    }
+    LaunchedEffect(practiceViewModel, decksViewModel, viewModel) {
         practiceViewModel.effects.collect { effect ->
             when (effect) {
-                PracticeViewEffect.REFRESH_DECK_COUNTS -> decksViewModel.onEvent(DecksViewEvent.RefreshCardCounts)
+                PracticeViewEffect.RefreshDeckCounts -> decksViewModel.onEvent(DecksViewEvent.RefreshCardCounts)
+                PracticeViewEffect.Started -> viewModel.loadStreak()
+                is PracticeViewEffect.ReviewConfirmed -> viewModel.onReviewConfirmed(effect.acceptedAt)
             }
         }
     }
@@ -664,7 +676,8 @@ fun HomeScreenRoot(
         isOpeningDeck = deckOpening != null && returningDeck == null,
         isReturningDeck = returningDeck != null,
         isReturningPage = returningTo != null,
-        canCelebrateStreak = !hasPageModal && !searchVisible && cardEditorState == null && deckOpening == null && arrivingDeckId == null,
+        canCelebrateStreak = !hasPageModal && !searchVisible && cardEditorState == null && deckOpening == null &&
+            arrivingDeckId == null && !state.isActivityOpen,
         pageTransition = pageTransition,
         onPageBack = { goBackFromPage() },
         searchEditorOpen = pageEnabled && cardEditorState?.source == WordCardEditorSource.SEARCH,
@@ -826,13 +839,16 @@ fun HomeScreenRoot(
         )
     }
     practiceState.run?.takeIf { homeEnabled }?.let { PracticeDialog(it, practiceAnchor, practiceViewModel::onEvent) }
+    if (pageEnabled && state.isActivityOpen) {
+        ActivityDialog(onDismiss = { viewModel.onEvent(HomeViewEvent.DismissActivity) })
+    }
 }
 
 @Preview(name = "Home tab", showBackground = true)
 @Composable
 private fun HomeScreenPreview() {
     SloukaTheme {
-        HomeScreen(state = HomeViewState(streak = StreakViewState(days = 7)), event = {})
+        HomeScreen(state = HomeViewState(streak = StreakViewState(days = 7, activeToday = true)), event = {})
     }
 }
 
@@ -840,7 +856,7 @@ private fun HomeScreenPreview() {
 @Composable
 private fun HomeStreakPreview() {
     SloukaTheme {
-        var streak by remember { mutableStateOf(StreakViewState(days = 7, previousDays = 6)) }
+        var streak by remember { mutableStateOf(StreakViewState(days = 7, activeToday = true, previousDays = 6)) }
         HomeScreen(
             state = HomeViewState(streak = streak),
             event = { if (it is HomeViewEvent.StreakCelebrationFinished) streak = streak.copy(previousDays = null) }

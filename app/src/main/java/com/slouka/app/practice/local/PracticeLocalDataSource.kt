@@ -50,6 +50,9 @@ internal class PracticeLocalDataSource @Inject constructor(private val database:
             )
         })
         val currentCards = session.cards.associateBy(PracticeSessionCard::id)
+        if (answers.values.any { !it.isConfirmed && currentCards[it.sessionCardId]?.grade != null }) {
+            database.statsDao().invalidateAfterReview(accountId)
+        }
         for (answer in answers.values.filterNot(PracticeAnswerEntity::isConfirmed)) {
             val card = currentCards[answer.sessionCardId]
             val grade = card?.grade?.value
@@ -70,6 +73,7 @@ internal class PracticeLocalDataSource @Inject constructor(private val database:
         schedule: ReviewSchedule
     ) = this.database.withTransaction {
         dao.upsertAnswer(answer.copy(isConfirmed = true, acceptedAt = acceptedAt))
+        database.statsDao().invalidateAfterReview(answer.accountId)
         dao.updateGrade(answer.accountId, answer.sessionId, answer.sessionCardId, answer.grade)
         dao.completeIfAnswered(answer.accountId, answer.sessionId, acceptedAt, PracticeFinishReason.COMPLETED)
         if (deckId != null) updateSchedule(answer.accountId, deckId, cardId, schedule)

@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.onGloballyPositioned
 import com.slouka.app.ui.screens.account.AccountScreenRoot
+import com.slouka.app.ui.screens.account.timezone.TimezoneScreenRoot
 import com.slouka.app.ui.screens.account.password.PasswordChangeScreenRoot
 import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewEvent
 import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewModel
@@ -299,7 +300,8 @@ fun SloukaNavigation(
                     AccountScreenRoot(
                         onBack = { controller.popBackStack() },
                         onSessionsClick = { controller.navigate(SessionsRoute) },
-                        onPasswordChangeClick = { controller.navigate(PasswordChangeRoute) }
+                        onPasswordChangeClick = { controller.navigate(PasswordChangeRoute) },
+                        onTimezoneClick = { controller.navigate(TimezoneRoute) }
                     )
                 }
             }
@@ -307,6 +309,12 @@ fun SloukaNavigation(
             composable<PasswordChangeRoute> {
                 HomeDestination(homeAllowed.value, returnToLogin) {
                     PasswordChangeScreenRoot(onBack = { controller.popBackStack() })
+                }
+            }
+
+            composable<TimezoneRoute> {
+                HomeDestination(homeAllowed.value, returnToLogin) {
+                    TimezoneScreenRoot(onBack = { controller.popBackStack() })
                 }
             }
 

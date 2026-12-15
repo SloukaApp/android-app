@@ -6,6 +6,7 @@ import com.slouka.app.network.api.AccountApi
 import com.slouka.app.network.api.AuthenticationApi
 import com.slouka.app.network.api.DecksApi
 import com.slouka.app.network.api.PracticeApi
+import com.slouka.app.network.api.StatsApi
 import com.slouka.app.network.api.WordSearchApi
 import dagger.Module
 import dagger.Provides
@@ -77,6 +78,12 @@ class NetworkModule {
     @Singleton
     internal fun providePracticeApi(retrofit: Retrofit): PracticeApi {
         return retrofit.create(PracticeApi::class.java)
+    }
+
+    @Provides
+    @Singleton
+    internal fun provideStatsApi(retrofit: Retrofit): StatsApi {
+        return retrofit.create(StatsApi::class.java)
     }
 
     @Provides

@@ -82,6 +82,32 @@
         <item quantity="other">%d day streak</item>
     </plurals>
 
+    <!-- Activity dialog -->
+    <string name="activity_title">Activity</string>
+    <string name="activity_close">Close activity</string>
+    <string name="activity_current_streak">Current streak (days)</string>
+    <string name="activity_best_streak">Best streak (days)</string>
+    <string name="activity_reviews_week">Reviews this week</string>
+    <string name="activity_reviews_month">Reviews this month</string>
+    <string name="activity_month_days">Days with reviews</string>
+    <string name="activity_previous_month">Previous month</string>
+    <string name="activity_next_month">Next month</string>
+    <string name="activity_active_date">%1$s, practice day</string>
+    <string name="activity_timezone">Time zone · %1$s</string>
+    <string name="activity_summary_error">Could not load activity.</string>
+    <string name="activity_calendar_error">Could not load the calendar.</string>
+
+    <!-- Account time zone -->
+    <string name="account_profile">Profile</string>
+    <string name="timezone_title">Time zone</string>
+    <string name="timezone_search">Search time zones</string>
+    <string name="timezone_selected">Selected time zone · %1$s</string>
+    <string name="timezone_use_device">Use device time zone (%1$s)</string>
+    <string name="timezone_no_results">No time zones found</string>
+    <string name="timezone_load_error">Could not load your time zone.</string>
+    <string name="timezone_save_error">Could not save your time zone.</string>
+    <string name="timezone_saving">Saving…</string>
+
     <!-- Practice on Home and the full-screen practice session -->
     <string name="practice_title">Practice</string>
     <string name="practice_start">Start practice</string>
@@ -250,17 +276,14 @@
     <string name="sign_out_all_title">Sign out on all devices?</string>
     <string name="sign_out_all_message">You’ll need to sign in again on your devices, including this one.</string>
 
-    <!-- AppSettingsScreen and FlameSettings -->
+    <!-- AppSettingsScreen -->
     <string name="app_settings_title">App settings</string>
     <string name="app_settings_language">App language</string>
     <string name="app_settings_language_system">System default</string>
     <string name="app_settings_language_belarusian" translatable="false">Беларуская</string>
     <string name="app_settings_language_english" translatable="false">English</string>
     <string name="app_settings_flame">Streak flame</string>
-    <string name="app_settings_flame_mode">Flame mode</string>
-    <string name="app_settings_flame_off">Off</string>
-    <string name="app_settings_flame_static">Static</string>
-    <string name="app_settings_flame_dynamic">Dynamic</string>
+    <string name="app_settings_flame_dynamic">Dynamic animations</string>
     <string name="app_settings_flame_transitions">One-shot transitions</string>
 
     <!-- SessionsScreen, SessionCard and SignOutAllDevicesCard -->

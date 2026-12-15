@@ -41,7 +41,7 @@ internal class AccountDataRequests @Inject constructor(
         return try {
             this.mutex.withLock {
                 val session = withContext(Dispatchers.IO) { checkNotNull(sessionManager.getTokens()) }
-                val id = this.accountId.value ?: this.accountApi.accountIdentity(session).id.also { id ->
+                val id = this.accountId.value ?: this.accountApi.getProfile(session).id.also { id ->
                     check(id.isNotBlank())
                     withContext(Dispatchers.IO) { check(sessionManager.rememberAccountId(session, id)) }
                 }

@@ -2,11 +2,13 @@ package com.slouka.app.network.api
 
 import com.slouka.app.account.session.SessionTokens
 import com.slouka.app.network.api.requests.PasswordChangeRequest
-import com.slouka.app.network.api.responses.AccountIdentityResponse
+import com.slouka.app.network.api.requests.UpdateTimezoneRequest
+import com.slouka.app.network.api.responses.AccountProfileResponse
 import com.slouka.app.network.api.responses.DevicesResponse
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -14,7 +16,13 @@ import retrofit2.http.Tag
 
 internal interface AccountApi {
     @GET("users/me")
-    suspend fun accountIdentity(@Tag session: SessionTokens): AccountIdentityResponse
+    suspend fun getProfile(@Tag session: SessionTokens): AccountProfileResponse
+
+    @PATCH("users/me")
+    suspend fun updateTimezone(
+        @Body request: UpdateTimezoneRequest,
+        @Tag session: SessionTokens
+    ): AccountProfileResponse
 
     @GET("auth/devices")
     suspend fun devices(

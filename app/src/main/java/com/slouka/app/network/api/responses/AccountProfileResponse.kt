@@ -3,4 +3,4 @@ package com.slouka.app.network.api.responses
 import kotlinx.serialization.Serializable
 
 @Serializable
-internal data class AccountIdentityResponse(val id: String)
+internal data class AccountProfileResponse(val id: String, val timezone: String? = null)
