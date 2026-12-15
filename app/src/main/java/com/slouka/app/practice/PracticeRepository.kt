@@ -15,6 +15,7 @@ import java.net.HttpURLConnection.HTTP_NO_CONTENT
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import retrofit2.HttpException
 
@@ -53,15 +54,15 @@ internal class PracticeRepository @Inject constructor(
         this.requests.save(session) { this.local.saveSession(accountId, finished) }
     }
 
-    suspend fun submitAnswer(sessionId: String, sessionCardId: String, grade: ReviewGrade): Result<ReviewGrade> =
+    suspend fun submitAnswer(sessionId: String, sessionCardId: String, grade: ReviewGrade): Result<PracticeAnswerResult> =
         this.requests.request { session, accountId ->
             val stored = this.local.getSession(accountId, sessionId) ?: this.refreshSession(session, accountId, sessionId)
-            stored.card(sessionCardId).grade?.let { return@request it }
+            stored.card(sessionCardId).grade?.let { return@request PracticeAnswerResult(it) }
             val existing = this.local.getAnswer(accountId, sessionId, sessionCardId)
             // An earlier POST may have succeeded even if its response never arrived.
             val current = if (existing == null) stored else this.refreshSession(session, accountId, sessionId)
             val card = current.card(sessionCardId)
-            card.grade?.let { return@request it }
+            card.grade?.let { return@request PracticeAnswerResult(it) }
             check(!current.isFinished || (existing != null && current.finishReason == PracticeFinishReason.INTERRUPTED))
             val cardId = checkNotNull(card.cardId)
             val answer = existing ?: PracticeAnswerEntity(accountId, sessionId, sessionCardId, UUID.randomUUID().toString(), grade.value)
@@ -74,14 +75,15 @@ internal class PracticeRepository @Inject constructor(
             } catch (failure: HttpException) {
                 if (failure.code() != HTTP_CONFLICT) throw failure
                 val reconciled = this.refreshSession(session, accountId, sessionId)
-                return@request reconciled.cards.firstOrNull { it.id == sessionCardId }?.grade ?: throw failure
+                val accepted = reconciled.cards.firstOrNull { it.id == sessionCardId }?.grade ?: throw failure
+                return@request PracticeAnswerResult(accepted)
             }
             check(review.eventId == answer.eventId && review.sessionCardId == sessionCardId && review.grade == answer.grade)
             val schedule = ReviewSchedule(
                 review.easeFactor, review.interval, review.repetitions, review.isNew, review.nextReviewAt, review.learnedAt
             )
             this.requests.save(session) { this.local.confirmAnswer(answer, review.acceptedAt, current.deckId, cardId, schedule) }
-            grade
+            PracticeAnswerResult(grade, runCatching { Instant.parse(review.acceptedAt) }.getOrNull())
         }
 
     private suspend fun refreshSession(session: SessionTokens, accountId: String, sessionId: String): PracticeSession {

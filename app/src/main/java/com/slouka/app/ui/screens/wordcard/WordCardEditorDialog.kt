@@ -74,6 +74,7 @@ import com.slouka.app.ui.screens.wordcard.model.WordCardDeck
 import com.slouka.app.ui.screens.wordcard.model.WordCardEditorViewEvent
 import com.slouka.app.ui.screens.wordcard.model.WordCardEditorViewState
 import com.slouka.app.ui.theme.SloukaTheme
+import com.slouka.app.ui.views.buttons.PrimaryButtonLabel
 import com.slouka.app.ui.views.cards.WordCardAnchor
 import com.slouka.app.words.WordMeaning
 import kotlin.math.roundToInt
@@ -298,7 +299,7 @@ private fun WordCardEditorActions(state: WordCardEditorViewState, onEvent: (Word
                 if (state.isSaving) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 } else {
-                    Text(stringResource(if (state.isEditing) R.string.decks_save else R.string.word_card_editor_save))
+                    PrimaryButtonLabel(stringResource(if (state.isEditing) R.string.decks_save else R.string.word_card_editor_save))
                 }
             }
         }

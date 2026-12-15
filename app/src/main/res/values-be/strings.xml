@@ -83,6 +83,32 @@
         <item quantity="other">%d дня запар</item>
     </plurals>
 
+    <!-- Activity dialog -->
+    <string name="activity_title">Актыўнасць</string>
+    <string name="activity_close">Закрыць актыўнасць</string>
+    <string name="activity_current_streak">Бягучая серыя (дні)</string>
+    <string name="activity_best_streak">Найлепшая серыя (дні)</string>
+    <string name="activity_reviews_week">Паўторы за тыдзень</string>
+    <string name="activity_reviews_month">Паўторы за месяц</string>
+    <string name="activity_month_days">Дні з паўторамі</string>
+    <string name="activity_previous_month">Папярэдні месяц</string>
+    <string name="activity_next_month">Наступны месяц</string>
+    <string name="activity_active_date">%1$s, дзень практыкі</string>
+    <string name="activity_timezone">Часавы пояс · %1$s</string>
+    <string name="activity_summary_error">Не ўдалося загрузіць актыўнасць.</string>
+    <string name="activity_calendar_error">Не ўдалося загрузіць каляндар.</string>
+
+    <!-- Account time zone -->
+    <string name="account_profile">Профіль</string>
+    <string name="timezone_title">Часавы пояс</string>
+    <string name="timezone_search">Пошук часавых паясоў</string>
+    <string name="timezone_selected">Абраны часавы пояс · %1$s</string>
+    <string name="timezone_use_device">Часавы пояс прылады (%1$s)</string>
+    <string name="timezone_no_results">Часавыя паясы не знойдзеныя</string>
+    <string name="timezone_load_error">Не ўдалося загрузіць ваш часавы пояс.</string>
+    <string name="timezone_save_error">Не ўдалося захаваць ваш часавы пояс.</string>
+    <string name="timezone_saving">Захоўваем…</string>
+
     <!-- Practice on Home and the full-screen practice session -->
     <string name="practice_title">Практыка</string>
     <string name="practice_start">Пачаць практыку</string>
@@ -105,6 +131,8 @@
     <string name="practice_empty">Няма картак для практыкі. Дадайце новыя карткі або абярыце іншую калоду.</string>
     <string name="practice_missing_cards">Карткі для гэтай практыкі больш недаступныя.</string>
     <string name="practice_finished">Практыка скончана</string>
+    <string name="practice_perfect">Бездакорны вынік!</string>
+    <string name="practice_success_rate">%1$s паспяховых адказаў</string>
     <string name="practice_summary">Паспяховых адказаў: %1$d з %2$d.</string>
     <string name="practice_back_home">На галоўную</string>
     <string name="practice_load_error">Не атрымалася загрузіць карткі для практыкі. Паспрабуйце яшчэ раз.</string>
@@ -206,6 +234,11 @@
 
     <!-- HomeWordSearch -->
     <string name="home_search_hint">Пошук слоў</string>
+    <string name="home_search_dictionary">Слоўнік</string>
+    <string name="home_search_translation">Пераклад</string>
+    <string name="home_search_synonyms">Сінонімы</string>
+    <string name="home_search_translate_hint">З рускай на беларускую</string>
+    <string name="home_search_synonyms_hint">Пошук беларускіх сінонімаў</string>
     <string name="home_search_clear">Ачысціць пошук</string>
     <string name="home_search_results_title">Вынікі пошуку</string>
     <string name="home_search_no_results">Па запыце «%1$s» нічога не знойдзена. Праверце напісанне або ўвядзіце іншае слова.</string>
@@ -251,15 +284,12 @@
     <string name="sign_out_all_title">Выйсці на ўсіх прыладах, у тым ліку на гэтай?</string>
     <string name="sign_out_all_message">Каб зноў карыстацца Sloŭka, увайдзіце ва ўліковы запіс.</string>
 
-    <!-- AppSettingsScreen and FlameSettings -->
+    <!-- AppSettingsScreen -->
     <string name="app_settings_title">Налады</string>
     <string name="app_settings_language">Мова праграмы</string>
     <string name="app_settings_language_system">Сістэмная мова</string>
     <string name="app_settings_flame">Агеньчык серыі</string>
-    <string name="app_settings_flame_mode">Рэжым агеньчыка</string>
-    <string name="app_settings_flame_off">Выключаны</string>
-    <string name="app_settings_flame_static">Статычны</string>
-    <string name="app_settings_flame_dynamic">Дынамічны</string>
+    <string name="app_settings_flame_dynamic">Дынамічныя анімацыі</string>
     <string name="app_settings_flame_transitions">Анімацыя запальвання і згасання</string>
 
     <!-- SessionsScreen, SessionCard and SignOutAllDevicesCard -->

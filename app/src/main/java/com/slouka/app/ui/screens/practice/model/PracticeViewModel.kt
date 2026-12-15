@@ -52,7 +52,10 @@ internal class PracticeViewModel @Inject constructor(
             is PracticeViewEvent.DeckSelected -> this.select(event.deck, current.mode, saveDeck = true)
             is PracticeViewEvent.ModeSelected -> this.select(current.deck, event.mode)
             PracticeViewEvent.Start -> if (run == null && !this.hasPendingRequest()) {
-                current.deck?.let { this.load(PracticeRunViewState(it, current.mode)) }
+                current.deck?.let {
+                    this.mEffects.trySend(PracticeViewEffect.Started)
+                    this.load(PracticeRunViewState(it, current.mode))
+                }
             }
             PracticeViewEvent.Retry -> if (run != null && !run.isClosing) {
                 val grade = run.grade
@@ -113,6 +116,9 @@ internal class PracticeViewModel @Inject constructor(
             else repository.resumeSession(cached.id)
             ensureActive()
             val session = result.getOrNull() ?: cached
+            if (cached != null && session != null && session.answered > cached.answered) {
+                mEffects.trySend(PracticeViewEffect.ReviewConfirmed(acceptedAt = null))
+            }
             val card = session?.nextCard()
             updateRun { current ->
                 current.copy(
@@ -157,7 +163,8 @@ internal class PracticeViewModel @Inject constructor(
                 if (it.session?.id != session.id || it.cardId != card.id) it
                 else it.copy(isSubmitting = false, error = if (result.isFailure) UiText.Resource(R.string.practice_rate_error) else null)
             }
-            if (result.isSuccess) {
+            result.onSuccess { answer ->
+                mEffects.trySend(PracticeViewEffect.ReviewConfirmed(answer.acceptedAt))
                 needsCountRefresh = true
                 refreshCountsIfClosed()
             }
@@ -167,7 +174,7 @@ internal class PracticeViewModel @Inject constructor(
     private fun refreshCountsIfClosed() {
         if (this.needsCountRefresh && this.state.value.run == null) {
             this.needsCountRefresh = false
-            this.mEffects.trySend(PracticeViewEffect.REFRESH_DECK_COUNTS)
+            this.mEffects.trySend(PracticeViewEffect.RefreshDeckCounts)
         }
     }
 

@@ -3,13 +3,8 @@ package com.slouka.app.ui.screens.home
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.SeekableTransitionState
@@ -73,14 +68,16 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.slouka.app.R
 import com.slouka.app.decks.Deck
 import com.slouka.app.ui.animations.PredictiveBackAnimation
 import com.slouka.app.ui.animations.rememberListItemDeparture
+import com.slouka.app.ui.screens.activity.ActivityDialog
 import com.slouka.app.ui.screens.deckcards.CreateCardAction
 import com.slouka.app.ui.screens.deckcards.DeckCardsPlaceholder
 import com.slouka.app.ui.screens.deckcards.DeckCardsScreen
@@ -108,6 +105,7 @@ import com.slouka.app.ui.screens.home.parts.DeckCardAnchor
 import com.slouka.app.ui.screens.home.parts.DecksPageView
 import com.slouka.app.ui.screens.home.parts.HomePageView
 import com.slouka.app.ui.screens.home.parts.HomeWordSearch
+import com.slouka.app.ui.screens.home.parts.homeTabTransition
 import com.slouka.app.ui.screens.home.parts.StreakCelebration
 import com.slouka.app.ui.screens.home.parts.StreakCelebrationMotion
 import com.slouka.app.ui.screens.home.parts.StreakIndicator
@@ -124,6 +122,7 @@ import com.slouka.app.ui.screens.wordcard.model.WordCardEditorSource
 import com.slouka.app.ui.screens.wordcard.model.WordCardEditorViewEvent
 import com.slouka.app.ui.screens.wordcard.model.WordCardEditorViewModel
 import com.slouka.app.ui.theme.SloukaTheme
+import com.slouka.app.ui.theme.selectionLabel
 import com.slouka.app.ui.views.bars.AnimatedNavigationIcon
 import com.slouka.app.ui.views.cards.DeckPickerSheet
 import com.slouka.app.ui.views.cards.WordCardAnchor
@@ -133,42 +132,20 @@ import com.slouka.app.words.WordSearchResult
 import kotlin.math.roundToInt
 
 private val HomeNavigationPages = listOf(HomePage.HOME, HomePage.DECKS, HomePage.CARDS)
-private val HomeTabMotion = tween<IntOffset>(HomeTabMotionMillis, easing = FastOutSlowInEasing)
-private val HomeTabBackMotion = tween<IntOffset>(HomeTabMotionMillis, easing = LinearEasing)
-private val DeckReturnTabMotion = tween<IntOffset>(DeckReturnMotionMillis, easing = Easing { fraction ->
-    FastOutSlowInEasing.transform((fraction * DeckReturnMotionMillis / HomeTabMotionMillis).coerceIn(0f, 1f))
-})
 
-private fun AnimatedContentTransitionScope<HomePage>.homeTabTransition(
+private fun AnimatedContentTransitionScope<HomePage>.homePageTransition(
     isOpeningDeck: Boolean,
     isReturningDeck: Boolean,
     isReturningPage: Boolean,
     titleTravel: Int? = null
-): ContentTransform {
-    val from = HomeNavigationPages.indexOf(initialState).coerceAtLeast(0)
-    val to = HomeNavigationPages.indexOf(targetState).coerceAtLeast(0)
-    if (from == to) return EnterTransition.None togetherWith ExitTransition.None
-
-    val direction = if (to > from) SlideDirection.Start else SlideDirection.End
-    val openingDeck = isOpeningDeck && initialState == HomePage.DECKS && targetState == HomePage.CARDS
-    val returningDeck = isReturningDeck && initialState == HomePage.CARDS && targetState == HomePage.DECKS
-    val motion = when {
-        returningDeck -> DeckReturnTabMotion
-        isReturningPage -> HomeTabBackMotion
-        else -> HomeTabMotion
-    }
-    val slideOffset: (Int) -> Int = { offset ->
-        if (titleTravel == null || titleTravel == 0) offset else if (offset < 0) -titleTravel else titleTravel
-    }
-
-    val enter = if (openingDeck && titleTravel == null) EnterTransition.None
-    else slideIntoContainer(direction, motion, slideOffset)
-    val exit = if (returningDeck && titleTravel == null) ExitTransition.KeepUntilTransitionsFinished
-    else slideOutOfContainer(direction, motion, slideOffset)
-    return (enter togetherWith exit).apply {
-        if (returningDeck && titleTravel == null) targetContentZIndex = -1f
-    }
-}
+): ContentTransform = homeTabTransition(
+    from = HomeNavigationPages.indexOf(initialState).coerceAtLeast(0),
+    to = HomeNavigationPages.indexOf(targetState).coerceAtLeast(0),
+    openingDeck = isOpeningDeck && initialState == HomePage.DECKS && targetState == HomePage.CARDS,
+    returningDeck = isReturningDeck && initialState == HomePage.CARDS && targetState == HomePage.DECKS,
+    isReturningPage = isReturningPage,
+    titleTravel = titleTravel
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -225,7 +202,7 @@ private fun HomeScreen(
     val streakMotion = if (celebrating) remember(state.streak.days) { StreakCelebrationMotion() } else null
     val streakLayer = rememberGraphicsLayer()
     val streakIgnited = streakMotion?.ignited == true
-    val streakHighlighted = streakIgnited && streakMotion?.reopening == false
+    val streakBurning = streakIgnited || (previousStreak == null && state.streak.activeToday)
     val streakDays = if (streakIgnited) state.streak.days else previousStreak ?: state.streak.days
     val focusManager = LocalFocusManager.current
     val controlsEnabled = ready && isInteractive && !isReturningPage
@@ -261,7 +238,7 @@ private fun HomeScreen(
                                 ),
                                 contentAlignment = Alignment.Center,
                                 transitionSpec = {
-                                    homeTabTransition(isOpeningDeck, isReturningDeck, isReturningPage, titleTravel = pageWidth)
+                                    homePageTransition(isOpeningDeck, isReturningDeck, isReturningPage, titleTravel = pageWidth)
                                 }
                             ) { page ->
                                 val title = when (page) {
@@ -291,15 +268,18 @@ private fun HomeScreen(
                                     }
                                 } else {
                                     val mode = when {
-                                        streakHighlighted && state.flameMode == FlameMode.REST -> FlameMode.BURNING_STATIC
-                                        streakDays > 0 -> state.flameMode
-                                        else -> FlameMode.REST
+                                        !streakBurning -> FlameMode.REST
+                                        state.dynamicFlameEnabled -> FlameMode.BURNING
+                                        else -> FlameMode.BURNING_STATIC
                                     }
                                     StreakIndicator(
                                         days = streakDays,
                                         mode = mode,
                                         animateStateChanges = state.animateFlameChanges,
                                         ignite = streakIgnited,
+                                        onClick = if (controlsEnabled && canCelebrateStreak && !celebrating &&
+                                            !state.accountMenu.isOpen && !state.isActivityOpen
+                                        ) { { event(HomeViewEvent.OpenActivity) } } else null,
                                         modifier = reveal.padding(start = 12.dp)
                                             .onGloballyPositioned { streakOrigin = it.localToScreen(Offset.Zero) }
                                             .drawWithContent {
@@ -357,6 +337,7 @@ private fun HomeScreen(
                         search = state.search,
                         onQueryChange = { event(HomeViewEvent.QueryChanged(it)) },
                         onSearchSubmit = { event(HomeViewEvent.SearchSubmitted(it)) },
+                        onModeSelected = { event(HomeViewEvent.SearchModeSelected(it)) },
                         onResultSelected = { event(HomeViewEvent.SearchResultSelected(it)) },
                         onLoadMore = { event(HomeViewEvent.LoadMoreSearchResults) },
                         onAdd = onAddWord,
@@ -391,7 +372,9 @@ private fun HomeScreen(
                                 onClick = { event(HomeViewEvent.PageSelected(page)) },
                                 enabled = contentVisible && !isReturningPage,
                                 icon = { AnimatedNavigationIcon(outlined, filled, selected) },
-                                label = { Text(stringResource(label)) }
+                                label = {
+                                    Text(stringResource(label), style = MaterialTheme.typography.labelMedium.selectionLabel(selected))
+                                }
                             )
                         }
                     }
@@ -404,7 +387,7 @@ private fun HomeScreen(
             Box(pageModifier.fillMaxSize().clipToBounds().onSizeChanged { pageWidth = it.width }) {
                 pageTransition.AnimatedContent(
                     modifier = Modifier.fillMaxSize().onGloballyPositioned { pageOrigin = it.localToScreen(Offset.Zero) },
-                    transitionSpec = { homeTabTransition(isOpeningDeck, isReturningDeck, isReturningPage) }
+                    transitionSpec = { homePageTransition(isOpeningDeck, isReturningDeck, isReturningPage) }
                 ) { page ->
                     when (page) {
                         HomePage.HOME, HomePage.DICTIONARY, HomePage.ACCOUNT -> HomePageView(
@@ -547,10 +530,15 @@ fun HomeScreenRoot(
     LaunchedEffect(practiceViewModel, decksState.decks, decksState.nextOffset) {
         practiceViewModel.onEvent(PracticeViewEvent.DecksChanged(decksState.decks, decksState.nextOffset != null))
     }
-    LaunchedEffect(practiceViewModel, decksViewModel) {
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.loadStreak()
+    }
+    LaunchedEffect(practiceViewModel, decksViewModel, viewModel) {
         practiceViewModel.effects.collect { effect ->
             when (effect) {
-                PracticeViewEffect.REFRESH_DECK_COUNTS -> decksViewModel.onEvent(DecksViewEvent.RefreshCardCounts)
+                PracticeViewEffect.RefreshDeckCounts -> decksViewModel.onEvent(DecksViewEvent.RefreshCardCounts)
+                PracticeViewEffect.Started -> viewModel.loadStreak()
+                is PracticeViewEffect.ReviewConfirmed -> viewModel.onReviewConfirmed(effect.acceptedAt)
             }
         }
     }
@@ -664,7 +652,8 @@ fun HomeScreenRoot(
         isOpeningDeck = deckOpening != null && returningDeck == null,
         isReturningDeck = returningDeck != null,
         isReturningPage = returningTo != null,
-        canCelebrateStreak = !hasPageModal && !searchVisible && cardEditorState == null && deckOpening == null && arrivingDeckId == null,
+        canCelebrateStreak = !hasPageModal && !searchVisible && cardEditorState == null && deckOpening == null &&
+            arrivingDeckId == null && !state.isActivityOpen,
         pageTransition = pageTransition,
         onPageBack = { goBackFromPage() },
         searchEditorOpen = pageEnabled && cardEditorState?.source == WordCardEditorSource.SEARCH,
@@ -826,13 +815,16 @@ fun HomeScreenRoot(
         )
     }
     practiceState.run?.takeIf { homeEnabled }?.let { PracticeDialog(it, practiceAnchor, practiceViewModel::onEvent) }
+    if (pageEnabled && state.isActivityOpen) {
+        ActivityDialog(onDismiss = { viewModel.onEvent(HomeViewEvent.DismissActivity) })
+    }
 }
 
 @Preview(name = "Home tab", showBackground = true)
 @Composable
 private fun HomeScreenPreview() {
     SloukaTheme {
-        HomeScreen(state = HomeViewState(streak = StreakViewState(days = 7)), event = {})
+        HomeScreen(state = HomeViewState(streak = StreakViewState(days = 7, activeToday = true)), event = {})
     }
 }
 
@@ -840,7 +832,7 @@ private fun HomeScreenPreview() {
 @Composable
 private fun HomeStreakPreview() {
     SloukaTheme {
-        var streak by remember { mutableStateOf(StreakViewState(days = 7, previousDays = 6)) }
+        var streak by remember { mutableStateOf(StreakViewState(days = 7, activeToday = true, previousDays = 6)) }
         HomeScreen(
             state = HomeViewState(streak = streak),
             event = { if (it is HomeViewEvent.StreakCelebrationFinished) streak = streak.copy(previousDays = null) }

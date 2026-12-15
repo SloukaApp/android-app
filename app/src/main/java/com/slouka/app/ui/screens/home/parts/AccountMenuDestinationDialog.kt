@@ -49,7 +49,9 @@ import com.slouka.app.ui.navigation.AccountRoute
 import com.slouka.app.ui.navigation.AppSettingsRoute
 import com.slouka.app.ui.navigation.PasswordChangeRoute
 import com.slouka.app.ui.navigation.SessionsRoute
+import com.slouka.app.ui.navigation.TimezoneRoute
 import com.slouka.app.ui.screens.account.AccountScreenRoot
+import com.slouka.app.ui.screens.account.timezone.TimezoneScreenRoot
 import com.slouka.app.ui.screens.account.password.PasswordChangeScreenRoot
 import com.slouka.app.ui.screens.home.model.AccountMenuDestination
 import com.slouka.app.ui.screens.sessions.SessionsScreenRoot
@@ -169,6 +171,7 @@ internal fun AccountMenuDestinationDialog(
                             onBack = goBack,
                             onSessionsClick = { openSetting(SessionsRoute) },
                             onPasswordChangeClick = { openSetting(PasswordChangeRoute) },
+                            onTimezoneClick = { openSetting(TimezoneRoute) },
                             settingModifier = { route, shape ->
                                 Modifier.onGloballyPositioned { coordinates ->
                                     val bounds = coordinates.boundsInRoot()
@@ -198,6 +201,11 @@ internal fun AccountMenuDestinationDialog(
                     composable<PasswordChangeRoute> {
                         AccountSettingDestination(settingAnchors[PasswordChangeRoute], this) {
                             PasswordChangeScreenRoot(onBack = goBack)
+                        }
+                    }
+                    composable<TimezoneRoute> {
+                        AccountSettingDestination(settingAnchors[TimezoneRoute], this) {
+                            TimezoneScreenRoot(onBack = goBack)
                         }
                     }
                     composable<AppSettingsRoute> {

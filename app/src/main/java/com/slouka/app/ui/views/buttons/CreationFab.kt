@@ -9,7 +9,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -43,7 +42,7 @@ internal fun CreationFab(
     val colors = MaterialTheme.colorScheme
 
     ExtendedFloatingActionButton(
-        text = { Text(text, modifier = Modifier.clearAndSetSemantics {}) },
+        text = { PrimaryButtonLabel(text, modifier = Modifier.clearAndSetSemantics {}) },
         icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
         onClick = { if (enabled) onClick() },
         expanded = expanded,

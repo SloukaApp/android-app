@@ -14,7 +14,6 @@ import com.slouka.app.ui.animations.PredictiveBackPreviewFraction
 import kotlin.math.roundToInt
 
 private const val DeckCoverFadeMillis = 150
-internal const val HomeTabMotionMillis = 320
 private const val DeckCardFlightMillis = 390
 private const val DeckCardStaggerMillis = 26
 private const val DeckCardMaxDelayMillis = 180

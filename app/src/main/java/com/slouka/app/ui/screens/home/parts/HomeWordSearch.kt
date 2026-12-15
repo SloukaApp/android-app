@@ -1,5 +1,6 @@
 package com.slouka.app.ui.screens.home.parts
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
@@ -10,19 +11,24 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.CompareArrows
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExpandedFullScreenSearchBar
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,7 +37,9 @@ import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarState
 import androidx.compose.material3.SearchBarValue
+import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSearchBarState
@@ -47,6 +55,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -55,14 +65,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.slouka.app.R
 import com.slouka.app.ui.screens.home.model.WordSearchViewState
 import com.slouka.app.ui.theme.SloukaTheme
+import com.slouka.app.ui.theme.selectionLabel
 import com.slouka.app.ui.views.cards.WordCardAnchor
 import com.slouka.app.words.WordMeaning
+import com.slouka.app.words.WordSearchMode
 import com.slouka.app.words.WordSearchResult
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
@@ -77,6 +90,7 @@ internal fun HomeWordSearch(
     search: WordSearchViewState,
     onQueryChange: (String) -> Unit,
     onSearchSubmit: (String) -> Unit,
+    onModeSelected: (WordSearchMode) -> Unit,
     onResultSelected: (Int) -> Unit,
     onLoadMore: () -> Unit,
     onAdd: (WordSearchResult, WordCardAnchor?) -> Unit,
@@ -96,7 +110,13 @@ internal fun HomeWordSearch(
     val dispatchQuery by rememberUpdatedState(onQueryChange)
     val visibilityChanged by rememberUpdatedState(onVisibilityChanged)
     val scope = rememberCoroutineScope()
-    val searchLabel = stringResource(R.string.home_search_hint)
+    val searchLabel = stringResource(
+        when (search.mode) {
+            WordSearchMode.DICTIONARY -> R.string.home_search_hint
+            WordSearchMode.TRANSLATION -> R.string.home_search_translate_hint
+            WordSearchMode.SYNONYMS -> R.string.home_search_synonyms_hint
+        }
+    )
 
     LaunchedEffect(textFieldState) {
         snapshotFlow { textFieldState.text.toString() }.collect { dispatchQuery(it) }
@@ -111,7 +131,7 @@ internal fun HomeWordSearch(
     SearchBar(
         state = searchBarState,
         inputField = {
-            WordSearchInput(searchBarState, textFieldState, enabled)
+            WordSearchInput(searchBarState, textFieldState, enabled, searchLabel)
         },
         modifier = modifier
             .fillMaxWidth()
@@ -125,6 +145,7 @@ internal fun HomeWordSearch(
                 searchBarState,
                 textFieldState,
                 enabled && !editorOpen,
+                searchLabel,
                 onSearchSubmit = onSearchSubmit,
                 onBack = { scope.launch { searchBarState.animateToCollapsed() } }
             )
@@ -143,6 +164,7 @@ internal fun HomeWordSearch(
         Box(Modifier.fillMaxSize().onGloballyPositioned { positioned = true }) {
             WordSearchResults(
                 search = search,
+                onModeSelected = onModeSelected,
                 onResultSelected = { index ->
                     keyboard?.hide()
                     onResultSelected(index)
@@ -180,6 +202,7 @@ private fun WordSearchInput(
     searchBarState: SearchBarState,
     textFieldState: TextFieldState,
     enabled: Boolean,
+    placeholder: String,
     onSearchSubmit: ((String) -> Unit)? = null,
     onBack: (() -> Unit)? = null
 ) {
@@ -194,7 +217,7 @@ private fun WordSearchInput(
         modifier = Modifier.fillMaxWidth(),
         enabled = enabled,
         readOnly = onBack == null,
-        placeholder = { Text(stringResource(R.string.home_search_hint)) },
+        placeholder = { Text(placeholder) },
         leadingIcon = {
             if (onBack == null) {
                 Icon(Icons.Rounded.Search, contentDescription = null)
@@ -214,8 +237,58 @@ private fun WordSearchInput(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun WordSearchResults(
+    search: WordSearchViewState,
+    onModeSelected: (WordSearchMode) -> Unit,
+    onResultSelected: (Int) -> Unit,
+    onLoadMore: () -> Unit,
+    onAdd: (WordSearchResult, WordCardAnchor?) -> Unit
+) {
+    Column(Modifier.fillMaxSize()) {
+        SecondaryTabRow(selectedTabIndex = search.mode.ordinal, containerColor = Color.Transparent) {
+            WordSearchMode.entries.forEach { mode ->
+                val (icon, label) = when (mode) {
+                    WordSearchMode.DICTIONARY -> Icons.AutoMirrored.Rounded.MenuBook to R.string.home_search_dictionary
+                    WordSearchMode.TRANSLATION -> Icons.Rounded.Translate to R.string.home_search_translation
+                    WordSearchMode.SYNONYMS -> Icons.AutoMirrored.Rounded.CompareArrows to R.string.home_search_synonyms
+                }
+                Tab(selected = mode == search.mode, onClick = { onModeSelected(mode) }) {
+                    Row(
+                        modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Text(
+                            stringResource(label),
+                            style = MaterialTheme.typography.labelLarge.selectionLabel(mode == search.mode),
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+        }
+        AnimatedContent(
+            targetState = search,
+            contentKey = { it.mode },
+            modifier = Modifier.fillMaxSize().clipToBounds(),
+            transitionSpec = { homeTabTransition(initialState.mode.ordinal, targetState.mode.ordinal).using(null) },
+            label = "word_search_tab"
+        ) { page ->
+            WordSearchContent(
+                search = page,
+                onResultSelected = { if (page.mode == search.mode) onResultSelected(it) },
+                onLoadMore = { if (page.mode == search.mode) onLoadMore() },
+                onAdd = { result, anchor -> if (page.mode == search.mode) onAdd(result, anchor) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun WordSearchContent(
     search: WordSearchViewState,
     onResultSelected: (Int) -> Unit,
     onLoadMore: () -> Unit,
@@ -309,6 +382,7 @@ private fun WordSearchResultsPreview() {
         Surface {
             WordSearchResults(
                 search = WordSearchViewState(query = apple.articleId, results = results),
+                onModeSelected = {},
                 onResultSelected = {},
                 onLoadMore = {},
                 onAdd = { _, _ -> }

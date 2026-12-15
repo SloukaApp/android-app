@@ -33,7 +33,6 @@ import com.slouka.app.ui.screens.settings.model.AppSettingsViewModel
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.views.decos.AnimatedFlame
 import com.slouka.app.ui.views.decos.FlameMode
-import com.slouka.app.ui.views.settings.FlameModeSelector
 import com.slouka.app.ui.views.settings.GroupedList
 import com.slouka.app.ui.views.settings.GroupedListDefaults
 import com.slouka.app.ui.views.settings.LanguageSettings
@@ -48,7 +47,7 @@ fun AppSettingsScreenRoot(
         settings = settings,
         onBack = onBack,
         onLanguageChange = viewModel::setLanguage,
-        onFlameModeChange = viewModel::setFlameMode,
+        onDynamicFlameChange = viewModel::setDynamicFlameEnabled,
         onFlameTransitionsChange = viewModel::setAnimateFlameChanges
     )
 }
@@ -59,7 +58,7 @@ private fun AppSettingsScreen(
     settings: AppSettings,
     onBack: () -> Unit,
     onLanguageChange: (AppLanguage) -> Unit,
-    onFlameModeChange: (FlameMode) -> Unit,
+    onDynamicFlameChange: (Boolean) -> Unit,
     onFlameTransitionsChange: (Boolean) -> Unit
 ) {
     Scaffold(topBar = {
@@ -80,7 +79,7 @@ private fun AppSettingsScreen(
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             LanguageSettings(settings.language, onLanguageChange)
-            FlameSettingsGroup(settings, onFlameModeChange, onFlameTransitionsChange)
+            FlameSettingsGroup(settings, onDynamicFlameChange, onFlameTransitionsChange)
         }
     }
 }
@@ -88,28 +87,27 @@ private fun AppSettingsScreen(
 @Composable
 private fun FlameSettingsGroup(
     settings: AppSettings,
-    onFlameModeChange: (FlameMode) -> Unit,
+    onDynamicFlameChange: (Boolean) -> Unit,
     onFlameTransitionsChange: (Boolean) -> Unit
 ) {
     GroupedList(count = 2, title = stringResource(R.string.app_settings_flame)) { index ->
         when (index) {
             0 -> ListItem(
-                headlineContent = { Text(stringResource(R.string.app_settings_flame_mode)) },
+                headlineContent = { Text(stringResource(R.string.app_settings_flame_dynamic)) },
                 leadingContent = {
                     AnimatedFlame(
-                        mode = settings.flameMode,
+                        mode = if (settings.dynamicFlameEnabled) FlameMode.BURNING else FlameMode.BURNING_STATIC,
                         modifier = Modifier.size(28.dp),
                         animateStateChanges = settings.animateFlameChanges
                     )
                 },
-                supportingContent = {
-                    FlameModeSelector(
-                        flameMode = settings.flameMode,
-                        onFlameModeChange = onFlameModeChange,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                },
-                colors = GroupedListDefaults.itemColors()
+                trailingContent = { Switch(checked = settings.dynamicFlameEnabled, onCheckedChange = null) },
+                colors = GroupedListDefaults.itemColors(),
+                modifier = Modifier.toggleable(
+                    value = settings.dynamicFlameEnabled,
+                    role = Role.Switch,
+                    onValueChange = onDynamicFlameChange
+                )
             )
             else -> ListItem(
                 headlineContent = { Text(stringResource(R.string.app_settings_flame_transitions)) },
@@ -133,7 +131,7 @@ private fun AppSettingsScreenPreview() {
             settings = AppSettings(),
             onBack = {},
             onLanguageChange = {},
-            onFlameModeChange = {},
+            onDynamicFlameChange = {},
             onFlameTransitionsChange = {}
         )
     }

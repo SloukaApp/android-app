@@ -2,7 +2,7 @@ package com.slouka.app.practice
 
 import com.slouka.app.network.api.requests.PracticeAnswerRequest
 import com.slouka.app.network.api.requests.StartPracticeSessionRequest
-import com.slouka.app.network.api.responses.AccountIdentityResponse
+import com.slouka.app.network.api.responses.AccountProfileResponse
 import com.slouka.app.network.api.responses.DeckCardDetailsResponse
 import com.slouka.app.network.api.responses.PracticeCardContentResponse
 import com.slouka.app.network.api.responses.PracticeReviewResponse
@@ -33,7 +33,7 @@ internal class PracticeMockInterceptor : Interceptor {
         val request = chain.request()
         val route = request.url.encodedPath.removePrefix("/api/v1/")
         return when {
-            route == "users/me" -> this.json(request, 200, AccountIdentityResponse(this.accountId))
+            route == "users/me" -> this.json(request, 200, AccountProfileResponse(this.accountId))
             route == "practice/sessions/" -> this.start(request)
             route.endsWith("/answers/") -> this.answer(request)
             route.endsWith("/finish") -> {

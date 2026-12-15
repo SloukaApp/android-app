@@ -40,6 +40,8 @@ import com.slouka.app.ui.UiText
 import com.slouka.app.ui.screens.practice.model.PracticeViewEvent
 import com.slouka.app.ui.screens.practice.model.PracticeViewState
 import com.slouka.app.ui.theme.SloukaTheme
+import com.slouka.app.ui.theme.selectionLabel
+import com.slouka.app.ui.views.buttons.PrimaryButtonLabel
 import com.slouka.app.ui.views.cards.WordCardAnchor
 import com.slouka.app.ui.views.cards.wordCardAnchor
 
@@ -108,7 +110,11 @@ internal fun PracticeHomeCard(
                                 PracticeMode.FORWARD -> R.string.practice_forward
                                 PracticeMode.REVERSE -> R.string.practice_reverse
                             }
-                            Text(stringResource(modeLabel), textAlign = TextAlign.Center)
+                            Text(
+                                stringResource(modeLabel),
+                                style = MaterialTheme.typography.labelLarge.selectionLabel(state.mode == mode),
+                                textAlign = TextAlign.Center
+                            )
                         }
                     }
                 }
@@ -118,7 +124,7 @@ internal fun PracticeHomeCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     val label = if (state.hasActiveSession) R.string.practice_resume else R.string.practice_start
-                    Text(stringResource(label))
+                    PrimaryButtonLabel(stringResource(label))
                 }
             }
         }

@@ -8,6 +8,7 @@ import com.slouka.app.ui.UiText
 internal data class SharedDeckViewState(
     val deck: SharedDeck? = null,
     val cards: List<SharedDeckCard> = emptyList(),
+    val openedCard: SharedDeckCardDetailsViewState? = null,
     val nextOffset: Long? = 0L,
     val isLoading: Boolean = false,
     val loadError: UiText? = null,
@@ -17,5 +18,6 @@ internal data class SharedDeckViewState(
     val isCopying: Boolean = false,
     val clonedDeck: DeckCloneResult? = null
 ) {
-    val canLoadMore: Boolean get() = nextOffset != null && !isLoading && loadError == null && copyName == null && clonedDeck == null
+    val listEnabled: Boolean get() = openedCard == null && copyName == null && clonedDeck == null
+    val canLoadMore: Boolean get() = listEnabled && nextOffset != null && !isLoading && loadError == null
 }

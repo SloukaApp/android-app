@@ -9,28 +9,15 @@ class WordSearchRepository @Inject internal constructor(
     private val api: WordSearchApi,
     private val sessionManager: SessionManager
 ) {
-    suspend fun search(query: String, page: Int): Result<WordSearchPage> {
+    suspend fun search(mode: WordSearchMode, query: String, page: Int): Result<WordSearchPage> {
         return try {
             val session = checkNotNull(this.sessionManager.getTokens())
-            val response = this.api.search(query, page, session)
-            val results = response.items.map { entry ->
-                WordSearchResult(
-                    word = entry.word,
-                    homonym = entry.homonym?.takeIf { it.isNotBlank() },
-                    forms = entry.grammar?.trim()?.trimStart(',')?.trimStart()?.takeIf { it.isNotBlank() },
-                    meanings = entry.definitions.filter { it.text.isNotBlank() }.map { definition ->
-                        WordMeaning(
-                            definition = definition.text,
-                            examples = definition.examples.filter { it.text.isNotBlank() }.map { WordExample(it.text) }
-                        )
-                    },
-                    dictionaryId = entry.source.dictionaryId,
-                    dictionaryName = entry.source.dictionaryName,
-                    articleId = entry.source.articleId
-                )
+            val results = when (mode) {
+                WordSearchMode.DICTIONARY -> this.api.search(query, page, session).toPage { it.toResult() }
+                WordSearchMode.TRANSLATION -> this.api.translate(query, page, session).toPage { it.toResult() }
+                WordSearchMode.SYNONYMS -> this.api.synonyms(query, page, session).toPage { it.toResult() }
             }
-            val totalArticles = response.pagination.total.takeIf { response.pagination.relation == "eq" }
-            Result.success(WordSearchPage(results, totalArticles))
+            Result.success(results)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {

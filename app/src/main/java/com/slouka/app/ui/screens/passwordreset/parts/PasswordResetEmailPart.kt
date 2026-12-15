@@ -41,6 +41,7 @@ import com.slouka.app.ui.screens.passwordreset.model.PasswordResetPhase
 import com.slouka.app.ui.screens.passwordreset.model.PasswordResetViewEvent
 import com.slouka.app.ui.screens.passwordreset.model.PasswordResetViewState
 import com.slouka.app.ui.screens.passwordreset.model.PasswordResetViewStep
+import com.slouka.app.ui.views.buttons.PrimaryButtonLabel
 
 @Composable
 internal fun PasswordResetEmailPart(
@@ -120,6 +121,6 @@ internal fun PasswordResetEmailPart(
             onEvent(PasswordResetViewEvent.RequestCode)
         }
     ) {
-        Text(stringResource(R.string.password_reset_send_code))
+        PrimaryButtonLabel(stringResource(R.string.password_reset_send_code))
     }
 }

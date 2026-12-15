@@ -30,4 +30,7 @@ data object SessionsRoute
 data object PasswordChangeRoute
 
 @Serializable
+data object TimezoneRoute
+
+@Serializable
 data object AppSettingsRoute

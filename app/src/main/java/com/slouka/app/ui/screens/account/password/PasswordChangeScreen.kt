@@ -70,6 +70,7 @@ import com.slouka.app.ui.screens.account.password.model.PasswordChangeViewState
 import com.slouka.app.ui.screens.account.password.parts.PasswordChangeTicket
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.views.bars.AdvancedLinearProgressBar
+import com.slouka.app.ui.views.buttons.PrimaryButtonLabel
 import com.slouka.app.ui.views.fields.PasswordField
 import com.slouka.app.ui.views.fields.newPasswordAutofill
 import com.slouka.app.ui.views.snackbars.SlidingSnackbarHost
@@ -217,7 +218,7 @@ private fun PasswordChangeScreen(
                         onEvent(PasswordChangeViewEvent.SubmitClicked)
                     }
                 ) {
-                    Text(stringResource(R.string.password_change_title))
+                    PrimaryButtonLabel(stringResource(R.string.password_change_title))
                 }
             }
         }

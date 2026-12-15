@@ -6,20 +6,29 @@ import androidx.lifecycle.viewModelScope
 import com.slouka.app.R
 import com.slouka.app.account.AccountRepository
 import com.slouka.app.settings.AppSettingsRepository
+import com.slouka.app.stats.StatsRepository
+import com.slouka.app.stats.StreakSnapshot
 import com.slouka.app.ui.UiText
 import com.slouka.app.ui.accountErrorMessage
+import com.slouka.app.words.WordSearchMode
 import com.slouka.app.words.WordSearchRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.text.Normalizer
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 
 @HiltViewModel
@@ -27,19 +36,25 @@ class HomeViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val accountRepository: AccountRepository,
     private val appSettingsRepository: AppSettingsRepository,
-    private val wordSearchRepository: WordSearchRepository
+    private val wordSearchRepository: WordSearchRepository,
+    private val statsRepository: StatsRepository
 ) : ViewModel() {
     private val page = savedStateHandle.getMutableStateFlow("home_page", HomePage.HOME).apply {
         if (value == HomePage.ACCOUNT || value == HomePage.DICTIONARY) value = HomePage.HOME
     }
     private val cardsReturnDeckId = savedStateHandle.getMutableStateFlow<String?>("home_cards_return_deck_id", null)
     private val query = savedStateHandle.getMutableStateFlow("home_query", "")
-    private val mSearch = MutableStateFlow(WordSearchViewState(query = query.value))
+    private val searchMode = savedStateHandle.getMutableStateFlow("home_search_mode", WordSearchMode.DICTIONARY)
+    private val activityOpen = savedStateHandle.getMutableStateFlow("home_activity_open", false)
+    private val mSearch = MutableStateFlow(WordSearchViewState(query = query.value, mode = searchMode.value))
+    private val searchTabs = mutableMapOf<WordSearchMode, WordSearchViewState>()
     private var searchTerm: String? = null
     private var searchJob: Job? = null
     private var isSearchDebounced = false
     private val mAccountMenu = MutableStateFlow(HomeAccountMenuState())
     private val mStreak = MutableStateFlow(StreakViewState())
+    private val streakMutex = Mutex()
+    private var streakSnapshot: StreakSnapshot? = null
     val accountMenu = this.mAccountMenu.asStateFlow()
 
     private val pageState = combine(page, cardsReturnDeckId, mSearch, appSettingsRepository.settings) { page, deckId, search, settings ->
@@ -47,13 +62,13 @@ class HomeViewModel @Inject constructor(
             page = page,
             cardsReturnDeckId = deckId.takeIf { page == HomePage.CARDS },
             search = search,
-            flameMode = settings.flameMode,
+            dynamicFlameEnabled = settings.dynamicFlameEnabled,
             animateFlameChanges = settings.animateFlameChanges
         )
     }
 
-    val state = combine(pageState, mAccountMenu, accountRepository.accountEmail, mStreak) { pageState, menu, email, streak ->
-        pageState.copy(accountMenu = menu, accountEmail = email, streak = streak)
+    val state = combine(pageState, mAccountMenu, accountRepository.accountEmail, mStreak, activityOpen) { pageState, menu, email, streak, activityOpen ->
+        pageState.copy(accountMenu = menu, accountEmail = email, streak = streak, isActivityOpen = activityOpen)
     }.stateIn(
         viewModelScope,
         SharingStarted.Eagerly,
@@ -61,20 +76,47 @@ class HomeViewModel @Inject constructor(
             page = page.value,
             cardsReturnDeckId = cardsReturnDeckId.value.takeIf { page.value == HomePage.CARDS },
             search = mSearch.value,
-            flameMode = appSettingsRepository.settings.value.flameMode,
+            dynamicFlameEnabled = appSettingsRepository.settings.value.dynamicFlameEnabled,
             animateFlameChanges = appSettingsRepository.settings.value.animateFlameChanges,
+            isActivityOpen = activityOpen.value,
             accountEmail = accountRepository.accountEmail.value
         )
     )
 
     init {
         this.startSearch(query.value)
+        this.viewModelScope.launch {
+            accountRepository.timezoneRevision.drop(1).collect { loadStreak() }
+        }
     }
 
-    /** Updates the counter after a confirmed streak extension and requests its celebration. */
-    fun extendStreak(days: Int) {
-        this.mStreak.update { streak ->
-            if (days > streak.days) StreakViewState(days, previousDays = streak.previousDays ?: streak.days) else streak
+    internal fun loadStreak() {
+        this.syncStreak(afterReview = false)
+    }
+
+    internal fun onReviewConfirmed(acceptedAt: Instant?) {
+        this.syncStreak(afterReview = true, acceptedAt = acceptedAt)
+    }
+
+    private fun syncStreak(afterReview: Boolean, acceptedAt: Instant? = null) {
+        this.viewModelScope.launch {
+            streakMutex.withLock {
+                val previous = streakSnapshot
+                if (afterReview && previous?.activeToday == true && previous.isCurrentDay(acceptedAt ?: Clock.System.now())) {
+                    return@withLock
+                }
+                val updated = statsRepository.getStreak().getOrNull() ?: return@withLock
+                if (updated == previous) return@withLock
+                val extended = previous != null && acceptedAt != null && updated.isExtensionOf(previous, acceptedAt)
+                streakSnapshot = updated
+                mStreak.update { current ->
+                    StreakViewState(
+                        days = updated.days,
+                        activeToday = updated.activeToday,
+                        previousDays = if (extended) current.previousDays ?: current.days else null
+                    )
+                }
+            }
         }
     }
 
@@ -90,10 +132,16 @@ class HomeViewModel @Inject constructor(
             }
             is HomeViewEvent.QueryChanged -> if (this.query.value != event.query) this.startSearch(event.query)
             is HomeViewEvent.SearchSubmitted -> this.startSearch(event.query, submitted = true)
+            is HomeViewEvent.SearchModeSelected -> this.selectSearchMode(event.mode)
             is HomeViewEvent.SearchResultSelected -> this.mSearch.update { search ->
                 if (event.index in search.results.indices) search.copy(selectedIndex = event.index) else search
             }
             HomeViewEvent.LoadMoreSearchResults -> if (!this.mSearch.value.isLoading) this.loadSearchPage()
+            HomeViewEvent.OpenActivity -> this.activityOpen.value = true
+            HomeViewEvent.DismissActivity -> {
+                this.activityOpen.value = false
+                this.loadStreak()
+            }
             is HomeViewEvent.StreakCelebrationFinished -> this.mStreak.update { streak ->
                 if (streak.days == event.days) streak.copy(previousDays = null) else streak
             }
@@ -132,6 +180,24 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    private fun selectSearchMode(mode: WordSearchMode) {
+        val current = this.mSearch.value
+        if (mode == current.mode) return
+
+        this.searchJob?.cancel()
+        this.isSearchDebounced = false
+        if (current.results.isNotEmpty() || (!current.isLoading && current.error == null && current.hint == null)) {
+            this.searchTabs[current.mode] = current.copy(isLoading = false, error = null)
+        }
+        this.searchMode.value = mode
+        val cached = this.searchTabs.remove(mode)
+        if (cached != null) {
+            this.mSearch.value = cached.copy(query = this.query.value)
+        } else {
+            this.startSearch(this.query.value, submitted = true)
+        }
+    }
+
     private fun startSearch(value: String, submitted: Boolean = false) {
         this.query.value = value
         val term = value.trim().lowercase()
@@ -139,17 +205,19 @@ class HomeViewModel @Inject constructor(
         val valid = length <= MaxSearchLength && value.none { it.code < 32 || it.code == 127 }
         val current = this.mSearch.value
         val needsSubmit = this.isSearchDebounced || current.hint != null || current.error != null
-        if (valid && term == this.searchTerm && (!submitted || !needsSubmit)) {
+        if (current.mode == this.searchMode.value && valid && term == this.searchTerm && (!submitted || !needsSubmit)) {
             this.mSearch.value = current.copy(query = value)
             return
         }
 
         this.searchJob?.cancel()
         this.isSearchDebounced = false
+        if (!valid || term != this.searchTerm) this.searchTabs.clear()
         this.searchTerm = term.takeIf { valid && term.isNotEmpty() }
         val needsMoreInput = valid && !submitted && length in 1 until MinSearchLength
         val search = WordSearchViewState(
             query = value,
+            mode = this.searchMode.value,
             nextPage = 1.takeIf { this.searchTerm != null && !needsMoreInput },
             hint = UiText.Resource(R.string.home_search_more_characters).takeIf { needsMoreInput },
             error = UiText.Resource(R.string.home_search_invalid_query).takeUnless { valid }
@@ -169,7 +237,9 @@ class HomeViewModel @Inject constructor(
         this.searchJob = this.viewModelScope.launch {
             if (debounce) delay(SearchDebounceMillis)
             isSearchDebounced = false
-            wordSearchRepository.search(term, page).fold(
+            val responsePage = wordSearchRepository.search(search.mode, term, page)
+            ensureActive()
+            responsePage.fold(
                 onSuccess = { response ->
                     mSearch.update { current ->
                         val results = (current.results + response.results).distinct()
