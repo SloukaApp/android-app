@@ -19,6 +19,7 @@ internal sealed interface DeckCardsViewEvent {
     data class CardSaved(val deckId: String, val details: DeckCardDetails, val isNewCard: Boolean) : DeckCardsViewEvent
     data class InsertionFinished(val id: String) : DeckCardsViewEvent
     data object RetryCardDetails : DeckCardsViewEvent
+    data object ToggleLearningProgress : DeckCardsViewEvent
     data object DismissCardDetails : DeckCardsViewEvent
     data object CardDetailsClosed : DeckCardsViewEvent
 }

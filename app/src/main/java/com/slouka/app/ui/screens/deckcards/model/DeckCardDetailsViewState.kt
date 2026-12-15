@@ -9,5 +9,8 @@ internal data class DeckCardDetailsViewState(
     val details: DeckCardDetails? = null,
     val loadError: UiText? = null,
     val isClosing: Boolean = false,
-    val opensEditor: Boolean = false
-)
+    val opensEditor: Boolean = false,
+    val isProgressExpanded: Boolean = false
+) {
+    val progress = this.details?.let { CardLearningProgress.from(it.card) }
+}

@@ -72,6 +72,7 @@ import com.slouka.app.ui.views.dialogs.DialogHorizontalMargin
 import com.slouka.app.words.WordMeaning
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val DeckCardDetailsOpenMillis = 390
 private const val DeckCardDetailsCloseMillis = 290
@@ -92,6 +93,7 @@ internal fun DeckCardDetailsDialog(
     onClosed: () -> Unit,
     isNew: Boolean = false,
     note: String? = null,
+    footer: (@Composable () -> Unit)? = null,
     onEdit: ((WordCardAnchor?) -> Unit)? = null,
     editor: @Composable () -> Unit = {}
 ) {
@@ -127,7 +129,7 @@ internal fun DeckCardDetailsDialog(
         val waiting = meanings == null && loadError == null
         val bodyOpacity = remember(waiting) { Animatable(0f) }
         LaunchedEffect(bodyOpacity) {
-            if (waiting) delay(DeckCardDetailsLoadingDelayMillis)
+            if (waiting) delay(DeckCardDetailsLoadingDelayMillis.milliseconds)
             bodyOpacity.animateTo(1f, tween(180))
         }
         PredictiveBackAnimation(positioned && !isClosing, motion, dismiss)
@@ -194,6 +196,7 @@ internal fun DeckCardDetailsDialog(
                                 title = word,
                                 meanings = meanings.orEmpty(),
                                 note = note,
+                                footer = footer,
                                 modifier = Modifier.fillMaxWidth()
                                     .animateContentSize(tween(260, easing = FastOutSlowInEasing), Alignment.TopCenter)
                                     .graphicsLayer {

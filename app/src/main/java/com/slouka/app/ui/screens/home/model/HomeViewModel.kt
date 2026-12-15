@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -113,6 +114,7 @@ class HomeViewModel @Inject constructor(
                     StreakViewState(
                         days = updated.days,
                         activeToday = updated.activeToday,
+                        timezone = updated.timezone,
                         previousDays = if (extended) current.previousDays ?: current.days else null
                     )
                 }
@@ -235,7 +237,7 @@ class HomeViewModel @Inject constructor(
         this.isSearchDebounced = debounce
         this.mSearch.value = search.copy(isLoading = true, hint = null, error = null)
         this.searchJob = this.viewModelScope.launch {
-            if (debounce) delay(SearchDebounceMillis)
+            if (debounce) delay(SearchDebounceMillis.milliseconds)
             isSearchDebounced = false
             val responsePage = wordSearchRepository.search(search.mode, term, page)
             ensureActive()

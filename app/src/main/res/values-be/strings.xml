@@ -186,6 +186,23 @@
     <string name="deck_card_delete_message">Картка «%1$s» будзе выдалена з гэтай калоды.</string>
     <string name="deck_card_delete_error">Не атрымалася выдаліць картку. Паспрабуйце яшчэ раз.</string>
 
+    <!-- CardLearningProgressSection -->
+    <string name="deck_progress_title">Прагрэс вывучэння</string>
+    <string name="deck_progress_show">Паказаць прагрэс вывучэння</string>
+    <string name="deck_progress_hide">Схаваць прагрэс вывучэння</string>
+    <string name="deck_progress_new">Вы яшчэ не вывучалі гэтую картку.</string>
+    <string name="deck_progress_successes">Правільных адказаў запар</string>
+    <string name="deck_progress_next">Наступны паўтор</string>
+    <string name="deck_progress_interval">Інтэрвал паўтораў</string>
+    <string name="deck_progress_first">Першы правільны адказ</string>
+    <string name="deck_progress_not_yet">Яшчэ не было</string>
+    <plurals name="deck_progress_days">
+        <item quantity="one">%d дзень</item>
+        <item quantity="few">%d дні</item>
+        <item quantity="many">%d дзён</item>
+        <item quantity="other">%d дня</item>
+    </plurals>
+
     <!-- WordCardEditorDialog and deck picker -->
     <string name="word_card_editor_add">Дадаць картку</string>
     <string name="word_card_editor_edit">Змяніць картку</string>

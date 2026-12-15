@@ -739,6 +739,7 @@ fun HomeScreenRoot(
                 DeckCardsScreen(
                     state = deckCardsState,
                     event = deckCardsViewModel::onEvent,
+                    timezone = state.streak.timezone,
                     modifier = modifier,
                     enabled = cardsEnabled && returningTo == null,
                     insertionReady = cardEditorState == null && !searchVisible && !state.accountMenu.isOpen &&

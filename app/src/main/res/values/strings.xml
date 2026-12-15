@@ -186,6 +186,21 @@
     <string name="deck_card_delete_message">“%1$s” will be removed from this deck.</string>
     <string name="deck_card_delete_error">Could not delete the card. Please try again.</string>
 
+    <!-- CardLearningProgressSection -->
+    <string name="deck_progress_title">Learning progress</string>
+    <string name="deck_progress_show">Show learning progress</string>
+    <string name="deck_progress_hide">Hide learning progress</string>
+    <string name="deck_progress_new">You haven’t studied this card yet.</string>
+    <string name="deck_progress_successes">Correct in a row</string>
+    <string name="deck_progress_next">Next review</string>
+    <string name="deck_progress_interval">Review interval</string>
+    <string name="deck_progress_first">First correct answer</string>
+    <string name="deck_progress_not_yet">Not yet</string>
+    <plurals name="deck_progress_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+
     <!-- WordCardEditorDialog and deck picker -->
     <string name="word_card_editor_add">Add card</string>
     <string name="word_card_editor_edit">Edit card</string>

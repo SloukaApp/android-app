@@ -98,6 +98,11 @@ internal class DeckCardsViewModel @Inject constructor(
                 this.mViewState.update { it.copy(insertedCardId = null) }
             }
             DeckCardsViewEvent.RetryCardDetails -> if (current.openedCard?.loadError != null) this.loadCardDetails()
+            DeckCardsViewEvent.ToggleLearningProgress -> this.mViewState.update { state ->
+                val opened = state.openedCard ?: return@update state
+                if (opened.isClosing || opened.opensEditor || opened.progress == null) return@update state
+                state.copy(openedCard = opened.copy(isProgressExpanded = !opened.isProgressExpanded))
+            }
             DeckCardsViewEvent.DismissCardDetails -> {
                 this.cardDetailsJob?.cancel()
                 this.cardDetailsObservation?.cancel()

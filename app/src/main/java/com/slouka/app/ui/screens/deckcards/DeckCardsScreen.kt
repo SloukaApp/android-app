@@ -65,6 +65,7 @@ internal fun DeckCardsScreen(
     state: DeckCardsViewState,
     event: (DeckCardsViewEvent) -> Unit,
     modifier: Modifier = Modifier,
+    timezone: String? = null,
     enabled: Boolean = true,
     insertionReady: Boolean = true,
     listState: LazyListState = rememberLazyListState(),
@@ -219,6 +220,13 @@ internal fun DeckCardsScreen(
             onClosed = { dispatch(DeckCardsViewEvent.CardDetailsClosed) },
             isNew = selected.card.isNew,
             note = selected.details?.note,
+            footer = selected.progress?.let { progress ->
+                {
+                    CardLearningProgressSection(progress, selected.isProgressExpanded, timezone) {
+                        dispatch(DeckCardsViewEvent.ToggleLearningProgress)
+                    }
+                }
+            },
             onEdit = selected.details?.let { details ->
                 { anchor -> openEditor(details, anchor, WordCardEditorSource.CARD_DETAILS) }
             },
