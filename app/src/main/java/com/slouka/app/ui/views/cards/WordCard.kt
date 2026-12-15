@@ -38,11 +38,15 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slouka.app.R
+import com.slouka.app.ui.theme.dictionaryCaption
+import com.slouka.app.ui.theme.emphasized
+import com.slouka.app.ui.theme.headword
 import com.slouka.app.ui.views.fadeScrollEdges
 import com.slouka.app.words.WordMeaning
 
@@ -97,12 +101,12 @@ internal fun WordCardContent(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     title,
-                    style = typography.headlineSmall,
+                    style = typography.headlineSmall.headword,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 forms?.let {
-                    Text(it, style = typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(it, style = typography.bodySmall.dictionaryCaption, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
             action()
@@ -136,7 +140,7 @@ internal fun WordCardContent(
             }
         }
         if (source != null) {
-            Text(source, style = typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(source, style = typography.labelSmall.dictionaryCaption, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -181,7 +185,7 @@ private fun NumberedMeaning(number: Int, meaning: WordMeaning, numberColor: Colo
         Surface(shape = CircleShape, color = numberColor, contentColor = MaterialTheme.colorScheme.onSurface) {
             Text(
                 stringResource(R.string.home_search_meaning_number, number),
-                style = typography.labelMedium,
+                style = typography.labelMedium.emphasized,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.widthIn(min = 26.dp).padding(horizontal = 5.dp, vertical = 3.dp)
             )
@@ -195,8 +199,15 @@ private fun MeaningContent(meaning: WordMeaning, modifier: Modifier = Modifier) 
     val typography = MaterialTheme.typography
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(meaning.definition, style = typography.bodyLarge)
-        meaning.examples.forEach { Text(it.text, style = typography.bodyMedium) }
-        meaning.dictionaryName?.let { Text(it, style = typography.labelSmall) }
+        meaning.examples.forEach { example ->
+            Text(
+                example.text,
+                style = typography.bodyMedium,
+                fontStyle = FontStyle.Italic,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        meaning.dictionaryName?.let { Text(it, style = typography.labelSmall.dictionaryCaption) }
     }
 }
 

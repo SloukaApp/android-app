@@ -31,7 +31,6 @@ internal fun WordSearchCard(
     onAdd: ((WordCardAnchor?) -> Unit)?,
     modifier: Modifier = Modifier
 ) {
-    val meanings = remember(result.meanings) { result.meanings.map { it.copy(examples = emptyList()) } }
     val colors = MaterialTheme.colorScheme
     val container = lerp(colors.surfaceContainerHigh, colors.onSurface, 0.16f)
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -39,7 +38,7 @@ internal fun WordSearchCard(
     Box(modifier) {
         WordCard(
             title = result.title,
-            meanings = meanings,
+            meanings = result.meanings,
             maxHeight = maxHeight,
             modifier = Modifier.onGloballyPositioned { coordinates = it },
             forms = result.forms,

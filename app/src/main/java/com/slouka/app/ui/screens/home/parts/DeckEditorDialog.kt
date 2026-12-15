@@ -87,6 +87,8 @@ import com.slouka.app.ui.animations.revealContainer
 import com.slouka.app.ui.screens.home.model.DeckEditorViewState
 import com.slouka.app.ui.screens.home.model.DecksViewEvent
 import com.slouka.app.ui.theme.SloukaTheme
+import com.slouka.app.ui.theme.selectionLabel
+import com.slouka.app.ui.views.buttons.PrimaryButtonLabel
 
 private val DeckEditorMotion = tween<Float>(420, easing = FastOutSlowInEasing)
 private val DeckCoverLiftMotion = tween<Float>(220, easing = FastOutSlowInEasing)
@@ -222,7 +224,7 @@ internal fun DeckEditorForm(
                         CircularProgressIndicator(Modifier.size(ButtonDefaults.IconSize), strokeWidth = 2.dp)
                         Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                     }
-                    Text(stringResource(if (draft.isEditing) R.string.decks_save else R.string.decks_create))
+                    PrimaryButtonLabel(stringResource(if (draft.isEditing) R.string.decks_save else R.string.decks_create))
                 }
             }
         }
@@ -337,7 +339,10 @@ private fun DeckVisibilitySelector(
                             DeckLinkVisibility.PRIVATE -> R.string.decks_visibility_private
                             DeckLinkVisibility.BY_LINK -> R.string.decks_visibility_by_link
                         }
-                        Text(stringResource(label))
+                        Text(
+                            stringResource(label),
+                            style = MaterialTheme.typography.labelLarge.selectionLabel(option.deckVisibility == visibility)
+                        )
                     }
                 )
             }

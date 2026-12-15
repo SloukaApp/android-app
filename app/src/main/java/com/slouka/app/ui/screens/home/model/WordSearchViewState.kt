@@ -1,10 +1,12 @@
 package com.slouka.app.ui.screens.home.model
 
 import com.slouka.app.ui.UiText
+import com.slouka.app.words.WordSearchMode
 import com.slouka.app.words.WordSearchResult
 
 data class WordSearchViewState(
     val query: String = "",
+    val mode: WordSearchMode = WordSearchMode.DICTIONARY,
     val results: List<WordSearchResult> = emptyList(),
     val selectedIndex: Int = 0,
     val nextPage: Int? = null,

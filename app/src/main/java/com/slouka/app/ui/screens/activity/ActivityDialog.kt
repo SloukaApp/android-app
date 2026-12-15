@@ -45,6 +45,8 @@ import com.slouka.app.ui.screens.activity.model.ActivityViewEvent
 import com.slouka.app.ui.screens.activity.model.ActivityViewModel
 import com.slouka.app.ui.screens.activity.model.ActivityViewState
 import com.slouka.app.ui.theme.SloukaTheme
+import com.slouka.app.ui.theme.emphasized
+import com.slouka.app.ui.theme.tabular
 import java.util.Locale
 
 @Composable
@@ -128,7 +130,11 @@ private fun ActivitySummary(summary: StatsSummary) {
 private fun ActivityMetric(label: String, value: Int, modifier: Modifier) {
     Surface(modifier, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(value.toString(), style = MaterialTheme.typography.titleLarge)
+            Text(
+                value.toString(),
+                style = MaterialTheme.typography.headlineMedium.tabular.emphasized,
+                color = MaterialTheme.colorScheme.primary
+            )
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

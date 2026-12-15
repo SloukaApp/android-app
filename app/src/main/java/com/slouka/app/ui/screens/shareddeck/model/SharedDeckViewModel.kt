@@ -15,6 +15,7 @@ import java.net.HttpURLConnection.HTTP_CONFLICT
 import java.net.HttpURLConnection.HTTP_FORBIDDEN
 import java.net.HttpURLConnection.HTTP_NOT_FOUND
 import javax.inject.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,6 +32,7 @@ internal class SharedDeckViewModel @Inject constructor(
 ) : ViewModel() {
     private val deckId = savedStateHandle.toRoute<SharedDeckRoute>().deckId
     private val mState = MutableStateFlow(SharedDeckViewState())
+    private var cardDetailsJob: Job? = null
     val state = this.mState.asStateFlow()
 
     init {
@@ -42,7 +44,21 @@ internal class SharedDeckViewModel @Inject constructor(
         when (event) {
             SharedDeckViewEvent.LoadMore -> if (current.canLoadMore) this.loadPage()
             SharedDeckViewEvent.Retry -> if (current.loadError != null) this.loadPage()
-            SharedDeckViewEvent.OpenCopy -> if (current.clonedDeck == null && current.deck != null) {
+            is SharedDeckViewEvent.CardOpened -> if (current.listEnabled) {
+                current.cards.firstOrNull { it.id == event.id }?.let { this.loadCardDetails(it) }
+            }
+            SharedDeckViewEvent.RetryCardDetails -> {
+                val opened = current.openedCard ?: return
+                if (opened.loadError != null && !opened.isClosing) this.loadCardDetails(opened.card)
+            }
+            SharedDeckViewEvent.DismissCardDetails -> {
+                this.cardDetailsJob?.cancel()
+                this.mState.update { it.copy(openedCard = it.openedCard?.copy(isClosing = true)) }
+            }
+            SharedDeckViewEvent.CardDetailsClosed -> if (current.openedCard?.isClosing == true) {
+                this.mState.update { it.copy(openedCard = null) }
+            }
+            SharedDeckViewEvent.OpenCopy -> if (current.listEnabled && current.deck != null) {
                 this.mState.update { it.copy(copyName = current.deck.name, nameError = null, copyError = null) }
             }
             SharedDeckViewEvent.DismissCopy -> if (!current.isCopying) {
@@ -52,6 +68,22 @@ internal class SharedDeckViewModel @Inject constructor(
                 this.mState.update { it.copy(copyName = event.name, nameError = null, copyError = null) }
             }
             SharedDeckViewEvent.ConfirmCopy -> this.copyDeck()
+        }
+    }
+
+    private fun loadCardDetails(card: SharedDeckCard) {
+        this.mState.update { it.copy(openedCard = SharedDeckCardDetailsViewState(card)) }
+        this.cardDetailsJob = this.viewModelScope.launch {
+            val result = repository.getSharedCard(deckId, card.id)
+            ensureActive()
+            mState.update { state ->
+                val opened = state.openedCard?.takeIf { it.card.id == card.id && !it.isClosing } ?: return@update state
+                val updated = result.fold(
+                    onSuccess = { opened.copy(card = it.card, meanings = it.meanings) },
+                    onFailure = { opened.copy(loadError = UiText.Resource(R.string.deck_card_details_error)) }
+                )
+                state.copy(openedCard = updated)
+            }
         }
     }
 
@@ -89,9 +121,10 @@ internal class SharedDeckViewModel @Inject constructor(
     private fun showLoadError(error: Throwable) {
         val unavailable = (error as? HttpException)?.code() in listOf(HTTP_NOT_FOUND, HTTP_FORBIDDEN)
         val message = this.readError(error)
+        if (unavailable) this.cardDetailsJob?.cancel()
         this.mState.update {
             if (unavailable) {
-                it.copy(deck = null, cards = emptyList(), nextOffset = 0L, isLoading = false, loadError = message,
+                it.copy(deck = null, cards = emptyList(), openedCard = null, nextOffset = 0L, isLoading = false, loadError = message,
                     copyName = null, nameError = null, copyError = null)
             } else it.copy(isLoading = false, loadError = message)
         }

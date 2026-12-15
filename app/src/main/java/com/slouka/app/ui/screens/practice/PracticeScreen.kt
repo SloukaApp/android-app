@@ -10,13 +10,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -51,6 +49,7 @@ import com.slouka.app.practice.ReviewGrade
 import com.slouka.app.ui.screens.practice.model.PracticeRunViewState
 import com.slouka.app.ui.screens.practice.model.PracticeViewEvent
 import com.slouka.app.ui.theme.SloukaTheme
+import com.slouka.app.ui.views.buttons.PrimaryButtonLabel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -177,7 +176,7 @@ private fun PracticeControls(
                     enabled = enabled && state.canAdvance,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text(stringResource(R.string.practice_next))
+                    PrimaryButtonLabel(stringResource(R.string.practice_next))
                 }
             }
 
@@ -217,14 +216,7 @@ private fun PracticeStatus(state: PracticeRunViewState, onEvent: (PracticeViewEv
                 }
             }
             session?.finishReason == PracticeFinishReason.COMPLETED -> {
-                Icon(
-                    Icons.Rounded.CheckCircle,
-                    contentDescription = null,
-                    modifier = Modifier.size(48.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Text(stringResource(R.string.practice_finished), style = MaterialTheme.typography.headlineSmall)
-                Text(stringResource(R.string.practice_summary, session.successful, session.answered), textAlign = TextAlign.Center)
+                PracticeResult(session)
             }
             session != null -> Text(stringResource(R.string.practice_missing_cards), textAlign = TextAlign.Center)
             else -> Text(stringResource(R.string.practice_empty), textAlign = TextAlign.Center)

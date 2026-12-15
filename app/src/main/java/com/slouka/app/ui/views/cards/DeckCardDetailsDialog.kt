@@ -1,4 +1,4 @@
-package com.slouka.app.ui.screens.deckcards
+package com.slouka.app.ui.views.cards
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
@@ -65,17 +65,11 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.slouka.app.R
-import com.slouka.app.decks.DeckCardDetails
 import com.slouka.app.ui.UiText
 import com.slouka.app.ui.animations.PredictiveBackAnimation
-import com.slouka.app.ui.screens.deckcards.model.DeckCardDetailsViewState
-import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewEvent
 import com.slouka.app.ui.screens.home.parts.centerOnScreen
-import com.slouka.app.ui.views.cards.WordCardAnchor
-import com.slouka.app.ui.views.cards.WordCardContent
-import com.slouka.app.ui.views.cards.WordCardShape
-import com.slouka.app.ui.views.cards.wordCardAnchor
 import com.slouka.app.ui.views.dialogs.DialogHorizontalMargin
+import com.slouka.app.words.WordMeaning
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -87,22 +81,29 @@ private val DeckCardDetailsEasing = CubicBezierEasing(0.35f, 0.08f, 0.24f, 1f)
 
 @Composable
 internal fun DeckCardDetailsDialog(
-    state: DeckCardDetailsViewState,
+    word: String,
+    meanings: List<WordMeaning>?,
+    loadError: UiText?,
+    isClosing: Boolean,
     source: DeckWordAnchor?,
     onReady: () -> Unit,
-    onEvent: (DeckCardsViewEvent) -> Unit,
-    onEdit: (DeckCardDetails, WordCardAnchor?) -> Unit,
-    editor: @Composable () -> Unit
+    onRetry: () -> Unit,
+    onDismiss: () -> Unit,
+    onClosed: () -> Unit,
+    isNew: Boolean = false,
+    note: String? = null,
+    onEdit: ((WordCardAnchor?) -> Unit)? = null,
+    editor: @Composable () -> Unit = {}
 ) {
-    val motion = remember { Animatable(if (source == null && !state.isClosing) 1f else 0f) }
-    val dispatch by rememberUpdatedState(onEvent)
+    val motion = remember { Animatable(if (source == null && !isClosing) 1f else 0f) }
+    val dismiss by rememberUpdatedState(onDismiss)
+    val closed by rememberUpdatedState(onClosed)
     val readyToCover by rememberUpdatedState(onReady)
-    val dismiss = { dispatch(DeckCardsViewEvent.DismissCardDetails) }
 
     Dialog(
         onDismissRequest = dismiss,
         properties = DialogProperties(
-            dismissOnBackPress = !state.isClosing,
+            dismissOnBackPress = !isClosing,
             dismissOnClickOutside = false,
             usePlatformDefaultWidth = false,
             decorFitsSystemWindows = false
@@ -123,21 +124,20 @@ internal fun DeckCardDetailsDialog(
         val positioned = targetCenter.isSpecified
         val showSource by remember { derivedStateOf { motion.value < DeckCardDetailsTitleFadeEnd } }
         val fullyOpen by remember { derivedStateOf { motion.value == 1f } }
-        val details = state.details
-        val waiting = details == null && state.loadError == null
+        val waiting = meanings == null && loadError == null
         val bodyOpacity = remember(waiting) { Animatable(0f) }
         LaunchedEffect(bodyOpacity) {
             if (waiting) delay(DeckCardDetailsLoadingDelayMillis)
             bodyOpacity.animateTo(1f, tween(180))
         }
-        PredictiveBackAnimation(positioned && !state.isClosing, motion, dismiss)
-        LaunchedEffect(positioned, state.isClosing) {
+        PredictiveBackAnimation(positioned && !isClosing, motion, dismiss)
+        LaunchedEffect(positioned, isClosing) {
             if (positioned) {
                 readyToCover()
-                val duration = if (state.isClosing) (DeckCardDetailsCloseMillis * motion.value).roundToInt()
+                val duration = if (isClosing) (DeckCardDetailsCloseMillis * motion.value).roundToInt()
                 else DeckCardDetailsOpenMillis
-                motion.animateTo(if (state.isClosing) 0f else 1f, tween(duration, easing = DeckCardDetailsEasing))
-                if (state.isClosing) dispatch(DeckCardsViewEvent.CardDetailsClosed)
+                motion.animateTo(if (isClosing) 0f else 1f, tween(duration, easing = DeckCardDetailsEasing))
+                if (isClosing) closed()
             }
         }
 
@@ -191,9 +191,9 @@ internal fun DeckCardDetailsDialog(
                     ) {
                         CompositionLocalProvider(LocalContentColor provides colors.onSurface) {
                             WordCardContent(
-                                title = details?.card?.word ?: state.card.word,
-                                meanings = details?.meanings.orEmpty(),
-                                note = details?.note,
+                                title = word,
+                                meanings = meanings.orEmpty(),
+                                note = note,
                                 modifier = Modifier.fillMaxWidth()
                                     .animateContentSize(tween(260, easing = FastOutSlowInEasing), Alignment.TopCenter)
                                     .graphicsLayer {
@@ -204,20 +204,20 @@ internal fun DeckCardDetailsDialog(
                                     alpha = reveal
                                     translationY = 5.dp.toPx() * (1f - reveal)
                                 },
-                                status = if (details == null) {
-                                    { CardDetailsStatus(state.loadError) { dispatch(DeckCardsViewEvent.RetryCardDetails) } }
+                                status = if (meanings == null) {
+                                    { CardDetailsStatus(loadError, onRetry) }
                                 } else null
                             ) {
                                 Row {
-                                    if (details != null) {
+                                    if (onEdit != null) {
                                         IconButton(
-                                            onClick = { onEdit(details, cardCoordinates?.wordCardAnchor(colors.surfaceContainerHigh)) },
-                                            enabled = fullyOpen && !state.isClosing
+                                            onClick = { onEdit(cardCoordinates?.wordCardAnchor(colors.surfaceContainerHigh)) },
+                                            enabled = fullyOpen && !isClosing
                                         ) {
                                             Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.word_card_editor_edit))
                                         }
                                     }
-                                    IconButton(onClick = dismiss, enabled = !state.isClosing) {
+                                    IconButton(onClick = dismiss, enabled = !isClosing) {
                                         Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.deck_card_details_close))
                                     }
                                 }
@@ -226,7 +226,8 @@ internal fun DeckCardDetailsDialog(
                         if (source != null && showSource) {
                             Box(Modifier.matchParentSize(), contentAlignment = Alignment.TopCenter) {
                                 DeckWordRowContent(
-                                    card = state.card,
+                                    word = word,
+                                    isNew = isNew,
                                     modifier = Modifier.wrapContentWidth(unbounded = true)
                                         .width(with(density) { source.bounds.width.toDp() })
                                         .graphicsLayer {

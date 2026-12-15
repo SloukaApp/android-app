@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.slouka.app.ui.screens.home.model.WordSearchViewState
+import com.slouka.app.ui.theme.headword
 import com.slouka.app.ui.views.settings.GroupedListDefaults
 
 @Composable
@@ -83,7 +84,14 @@ internal fun WordSearchResultsList(
                             selected = selected,
                             onClick = { onResultSelected(index) }
                         ),
-                        headlineContent = { Text(result.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        headlineContent = {
+                            Text(
+                                result.title,
+                                style = MaterialTheme.typography.bodyLarge.headword,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
                         supportingContent = result.meanings.firstOrNull()?.definition?.let { meaning ->
                             { Text(meaning, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         },

@@ -26,6 +26,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import com.slouka.app.R
+import com.slouka.app.ui.theme.emphasized
+import com.slouka.app.ui.theme.tabular
 import com.slouka.app.ui.views.decos.AnimatedFlame
 import com.slouka.app.ui.views.decos.FlameMode
 import com.slouka.app.ui.views.decos.FlameWarmTipColor
@@ -73,7 +75,7 @@ internal fun StreakIndicator(
                 scaleX = labelScale.value
                 scaleY = labelScale.value
             },
-            style = MaterialTheme.typography.labelLarge
+            style = MaterialTheme.typography.labelLarge.tabular.emphasized
         )
     }
 }

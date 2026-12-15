@@ -131,6 +131,8 @@
     <string name="practice_empty">Няма картак для практыкі. Дадайце новыя карткі або абярыце іншую калоду.</string>
     <string name="practice_missing_cards">Карткі для гэтай практыкі больш недаступныя.</string>
     <string name="practice_finished">Практыка скончана</string>
+    <string name="practice_perfect">Бездакорны вынік!</string>
+    <string name="practice_success_rate">%1$s паспяховых адказаў</string>
     <string name="practice_summary">Паспяховых адказаў: %1$d з %2$d.</string>
     <string name="practice_back_home">На галоўную</string>
     <string name="practice_load_error">Не атрымалася загрузіць карткі для практыкі. Паспрабуйце яшчэ раз.</string>
@@ -232,6 +234,11 @@
 
     <!-- HomeWordSearch -->
     <string name="home_search_hint">Пошук слоў</string>
+    <string name="home_search_dictionary">Слоўнік</string>
+    <string name="home_search_translation">Пераклад</string>
+    <string name="home_search_synonyms">Сінонімы</string>
+    <string name="home_search_translate_hint">З рускай на беларускую</string>
+    <string name="home_search_synonyms_hint">Пошук беларускіх сінонімаў</string>
     <string name="home_search_clear">Ачысціць пошук</string>
     <string name="home_search_results_title">Вынікі пошуку</string>
     <string name="home_search_no_results">Па запыце «%1$s» нічога не знойдзена. Праверце напісанне або ўвядзіце іншае слова.</string>

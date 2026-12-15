@@ -48,6 +48,9 @@ import com.slouka.app.ui.screens.home.parts.DeckStackMotion
 import com.slouka.app.ui.screens.wordcard.model.WordCardEditorSource
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.views.buttons.CreationFabListBottomPadding
+import com.slouka.app.ui.views.cards.DeckCardDetailsDialog
+import com.slouka.app.ui.views.cards.DeckWordAnchor
+import com.slouka.app.ui.views.cards.DeckWordRow
 import com.slouka.app.ui.views.cards.WordCardAnchor
 import com.slouka.app.ui.views.dialogs.DeleteConfirmationDialog
 import com.slouka.app.ui.views.fadeScrollEdges
@@ -170,20 +173,25 @@ internal fun DeckCardsScreen(
                     Modifier.animateItem(fadeInSpec = null).then(if (card.id == insertedId) insertion else Modifier)
                 }
                 DeckWordRow(
-                    card = card,
+                    cardId = card.id,
+                    word = card.word,
+                    isNew = card.isNew,
                     shape = GroupedListDefaults.animatedItemShape(index, state.cards.size),
                     index = index,
                     opening = opening,
                     covered = dialogReady && selectedSource?.cardId == card.id,
                     loadingEditor = editRequest?.let { it.card.id == card.id && it.loadError == null } == true,
-                    menuOpen = enabled && state.menuCardId == card.id,
                     onOpen = showDetails.takeIf { listInteractive },
                     onMenuOpen = openMenu,
-                    onDismissMenu = dismissMenu,
-                    onEdit = { id -> dispatch(DeckCardsViewEvent.CardOpened(id, opensEditor = true)) },
-                    onDelete = { id -> dispatch(DeckCardsViewEvent.RequestCardDeletion(id)) },
                     modifier = itemMotion
-                )
+                ) {
+                    DeckWordMenu(
+                        expanded = enabled && state.menuCardId == card.id,
+                        onDismiss = dismissMenu,
+                        onEdit = { dispatch(DeckCardsViewEvent.CardOpened(card.id, opensEditor = true)) },
+                        onDelete = { dispatch(DeckCardsViewEvent.RequestCardDeletion(card.id)) }
+                    )
+                }
             }
             if (state.isLoading || loadError != null) {
                 item {
@@ -200,11 +208,20 @@ internal fun DeckCardsScreen(
     }
     if (enabled && selected != null && editRequest == null) {
         DeckCardDetailsDialog(
-            selected,
-            selectedSource,
+            word = selected.card.word,
+            meanings = selected.details?.meanings,
+            loadError = selected.loadError,
+            isClosing = selected.isClosing,
+            source = selectedSource,
             onReady = { dialogReady = true },
-            onEvent = dispatch,
-            onEdit = { details, anchor -> openEditor(details, anchor, WordCardEditorSource.CARD_DETAILS) },
+            onRetry = { dispatch(DeckCardsViewEvent.RetryCardDetails) },
+            onDismiss = { dispatch(DeckCardsViewEvent.DismissCardDetails) },
+            onClosed = { dispatch(DeckCardsViewEvent.CardDetailsClosed) },
+            isNew = selected.card.isNew,
+            note = selected.details?.note,
+            onEdit = selected.details?.let { details ->
+                { anchor -> openEditor(details, anchor, WordCardEditorSource.CARD_DETAILS) }
+            },
             editor = cardDetailsEditor
         )
     }

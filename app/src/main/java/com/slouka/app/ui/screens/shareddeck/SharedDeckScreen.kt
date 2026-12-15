@@ -26,11 +26,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -44,11 +42,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -65,12 +60,14 @@ import com.slouka.app.decks.SharedDeckCard
 import com.slouka.app.ui.screens.home.parts.DeckCardAnchor
 import com.slouka.app.ui.screens.home.parts.DeckStackArtwork
 import com.slouka.app.ui.screens.home.parts.DeckStackMotion
-import com.slouka.app.ui.screens.home.parts.deckRowFlight
-import com.slouka.app.ui.screens.home.parts.deckRowTextMotion
 import com.slouka.app.ui.screens.shareddeck.model.SharedDeckViewEvent
 import com.slouka.app.ui.screens.shareddeck.model.SharedDeckViewModel
 import com.slouka.app.ui.screens.shareddeck.model.SharedDeckViewState
 import com.slouka.app.ui.theme.SloukaTheme
+import com.slouka.app.ui.views.buttons.PrimaryButtonLabel
+import com.slouka.app.ui.views.cards.DeckCardDetailsDialog
+import com.slouka.app.ui.views.cards.DeckWordAnchor
+import com.slouka.app.ui.views.cards.DeckWordRow
 import com.slouka.app.ui.views.fadeScrollEdges
 import com.slouka.app.ui.views.settings.GroupedListDefaults
 import kotlinx.coroutines.flow.first
@@ -149,7 +146,7 @@ internal fun SharedDeckScreen(
                                 enabled = copy == null,
                                 modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = if (copy == null) 1f else 0f }
                             ) {
-                                Text(stringResource(R.string.shared_deck_copy))
+                                PrimaryButtonLabel(stringResource(R.string.shared_deck_copy))
                             }
                         } else {
                             Text(
@@ -158,7 +155,7 @@ internal fun SharedDeckScreen(
                                 textAlign = TextAlign.Center
                             )
                             Button(onClick = onMyDecks, modifier = Modifier.fillMaxWidth()) {
-                                Text(stringResource(R.string.shared_deck_my_decks))
+                                PrimaryButtonLabel(stringResource(R.string.shared_deck_my_decks))
                             }
                         }
                     }
@@ -214,29 +211,31 @@ private fun SharedDeckCards(
         }
     }
 
-    val direction = LocalLayoutDirection.current
+    val selected = state.openedCard
+    var detailSource by remember(state.deck?.id) { mutableStateOf<DeckWordAnchor?>(null) }
+    var dialogReady by remember(selected?.card?.id) { mutableStateOf(false) }
+    val selectedSource = detailSource?.takeIf { it.cardId == selected?.card?.id }
+    val showDetails: (DeckWordAnchor) -> Unit = { source ->
+        detailSource = source
+        onEvent(SharedDeckViewEvent.CardOpened(source.cardId))
+    }
     LazyColumn(
         modifier = modifier.fadeScrollEdges(list, MaterialTheme.colorScheme.background),
         state = list,
-        userScrollEnabled = state.clonedDeck == null,
+        userScrollEnabled = state.listEnabled,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(GroupedListDefaults.itemGap)
     ) {
         itemsIndexed(state.cards, key = { _, card -> card.id }) { index, card ->
-            var center by remember { mutableStateOf(Offset.Unspecified) }
-            Surface(
-                modifier = Modifier.onGloballyPositioned {
-                    center = it.localToScreen(Offset(it.size.width / 2f, it.size.height / 2f))
-                }.deckRowFlight(gathering, index, direction) { center },
-                color = GroupedListDefaults.containerColor(),
-                shape = GroupedListDefaults.animatedItemShape(index, state.cards.size)
-            ) {
-                ListItem(
-                    modifier = Modifier.deckRowTextMotion(gathering, index),
-                    headlineContent = { Text(card.word) },
-                    colors = GroupedListDefaults.itemColors()
-                )
-            }
+            DeckWordRow(
+                cardId = card.id,
+                word = card.word,
+                shape = GroupedListDefaults.animatedItemShape(index, state.cards.size),
+                index = index,
+                opening = gathering,
+                covered = dialogReady && selectedSource?.cardId == card.id,
+                onOpen = showDetails.takeIf { state.listEnabled }
+            )
         }
         if (state.isLoading || state.loadError != null) {
             item {
@@ -249,6 +248,19 @@ private fun SharedDeckCards(
                 }
             }
         }
+    }
+    if (selected != null) {
+        DeckCardDetailsDialog(
+            word = selected.card.word,
+            meanings = selected.meanings,
+            loadError = selected.loadError,
+            isClosing = selected.isClosing,
+            source = selectedSource,
+            onReady = { dialogReady = true },
+            onRetry = { onEvent(SharedDeckViewEvent.RetryCardDetails) },
+            onDismiss = { onEvent(SharedDeckViewEvent.DismissCardDetails) },
+            onClosed = { onEvent(SharedDeckViewEvent.CardDetailsClosed) }
+        )
     }
 }
 

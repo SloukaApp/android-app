@@ -132,6 +132,8 @@
     <string name="practice_empty">No cards are due for practice.</string>
     <string name="practice_missing_cards">The cards in this session are unavailable.</string>
     <string name="practice_finished">Practice complete</string>
+    <string name="practice_perfect">Perfect score!</string>
+    <string name="practice_success_rate">%1$s remembered</string>
     <string name="practice_summary">You remembered %1$d of %2$d cards.</string>
     <string name="practice_back_home">Back to Home</string>
     <string name="practice_load_error">Could not load practice. Please try again.</string>
@@ -232,6 +234,11 @@
 
     <!-- HomeWordSearch -->
     <string name="home_search_hint">Search words</string>
+    <string name="home_search_dictionary">Dictionary</string>
+    <string name="home_search_translation">Translate</string>
+    <string name="home_search_synonyms">Synonyms</string>
+    <string name="home_search_translate_hint">Russian to Belarusian</string>
+    <string name="home_search_synonyms_hint">Find Belarusian synonyms</string>
     <string name="home_search_clear">Clear search</string>
     <string name="home_search_results_title">Search results</string>
     <string name="home_search_no_results">No results for “%1$s”. Check the spelling or try another word.</string>

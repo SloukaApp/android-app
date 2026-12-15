@@ -46,6 +46,7 @@ import com.slouka.app.ui.screens.account.timezone.model.TimezoneViewEvent
 import com.slouka.app.ui.screens.account.timezone.model.TimezoneViewModel
 import com.slouka.app.ui.screens.account.timezone.model.TimezoneViewState
 import com.slouka.app.ui.theme.SloukaTheme
+import com.slouka.app.ui.views.buttons.PrimaryButtonLabel
 import com.slouka.app.ui.views.fadeScrollEdges
 import com.slouka.app.ui.views.settings.GroupedListDefaults
 
@@ -80,7 +81,7 @@ private fun TimezoneScreen(state: TimezoneViewState, onBack: () -> Unit, onEvent
                         modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding()
                             .padding(horizontal = 16.dp, vertical = 8.dp)
                     ) {
-                        Text(stringResource(if (state.isSaving) R.string.timezone_saving else R.string.decks_save))
+                        PrimaryButtonLabel(stringResource(if (state.isSaving) R.string.timezone_saving else R.string.decks_save))
                     }
                 }
             }

@@ -37,6 +37,7 @@ import com.slouka.app.R
 import com.slouka.app.practice.PracticeCardContent
 import com.slouka.app.practice.PracticeMode
 import com.slouka.app.ui.screens.practice.model.PracticeRunViewState
+import com.slouka.app.ui.theme.headword
 import com.slouka.app.ui.views.cards.WordCardShape
 import kotlin.math.PI
 import kotlin.math.sin
@@ -121,7 +122,11 @@ private fun TurningPracticeCard(content: PracticeCardContent, mode: PracticeMode
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         if (showWord) {
-                            Text(content.word, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+                            Text(
+                                content.word,
+                                style = MaterialTheme.typography.headlineMedium.headword,
+                                textAlign = TextAlign.Center
+                            )
                         } else {
                             val definitions = content.definitions.filter { it.isNotBlank() }
                             if (definitions.isEmpty()) {

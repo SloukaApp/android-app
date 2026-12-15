@@ -1,4 +1,4 @@
-package com.slouka.app.ui.screens.deckcards
+package com.slouka.app.ui.views.cards
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.geometry.Rect

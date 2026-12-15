@@ -58,6 +58,7 @@ import com.slouka.app.ui.animations.rememberInvalidInputFeedback
 import com.slouka.app.ui.screens.passwordreset.model.PasswordResetPhase
 import com.slouka.app.ui.screens.passwordreset.model.PasswordResetViewEvent
 import com.slouka.app.ui.screens.passwordreset.model.PasswordResetViewState
+import com.slouka.app.ui.views.buttons.PrimaryButtonLabel
 import com.slouka.app.ui.views.decos.VerificationStamp
 import com.slouka.app.ui.views.fields.OtpCodeField
 import com.slouka.app.ui.views.fields.PasswordField
@@ -163,7 +164,7 @@ internal fun PasswordResetCodePart(
             onEvent(PasswordResetViewEvent.ConfirmReset)
         }
     ) {
-        Text(stringResource(R.string.password_reset_confirm))
+        PrimaryButtonLabel(stringResource(R.string.password_reset_confirm))
     }
     TextButton(
         enabled = canEdit,

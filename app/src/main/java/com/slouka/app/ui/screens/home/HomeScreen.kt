@@ -3,13 +3,8 @@ package com.slouka.app.ui.screens.home
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.SeekableTransitionState
@@ -73,7 +68,6 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -111,6 +105,7 @@ import com.slouka.app.ui.screens.home.parts.DeckCardAnchor
 import com.slouka.app.ui.screens.home.parts.DecksPageView
 import com.slouka.app.ui.screens.home.parts.HomePageView
 import com.slouka.app.ui.screens.home.parts.HomeWordSearch
+import com.slouka.app.ui.screens.home.parts.homeTabTransition
 import com.slouka.app.ui.screens.home.parts.StreakCelebration
 import com.slouka.app.ui.screens.home.parts.StreakCelebrationMotion
 import com.slouka.app.ui.screens.home.parts.StreakIndicator
@@ -127,6 +122,7 @@ import com.slouka.app.ui.screens.wordcard.model.WordCardEditorSource
 import com.slouka.app.ui.screens.wordcard.model.WordCardEditorViewEvent
 import com.slouka.app.ui.screens.wordcard.model.WordCardEditorViewModel
 import com.slouka.app.ui.theme.SloukaTheme
+import com.slouka.app.ui.theme.selectionLabel
 import com.slouka.app.ui.views.bars.AnimatedNavigationIcon
 import com.slouka.app.ui.views.cards.DeckPickerSheet
 import com.slouka.app.ui.views.cards.WordCardAnchor
@@ -136,42 +132,20 @@ import com.slouka.app.words.WordSearchResult
 import kotlin.math.roundToInt
 
 private val HomeNavigationPages = listOf(HomePage.HOME, HomePage.DECKS, HomePage.CARDS)
-private val HomeTabMotion = tween<IntOffset>(HomeTabMotionMillis, easing = FastOutSlowInEasing)
-private val HomeTabBackMotion = tween<IntOffset>(HomeTabMotionMillis, easing = LinearEasing)
-private val DeckReturnTabMotion = tween<IntOffset>(DeckReturnMotionMillis, easing = Easing { fraction ->
-    FastOutSlowInEasing.transform((fraction * DeckReturnMotionMillis / HomeTabMotionMillis).coerceIn(0f, 1f))
-})
 
-private fun AnimatedContentTransitionScope<HomePage>.homeTabTransition(
+private fun AnimatedContentTransitionScope<HomePage>.homePageTransition(
     isOpeningDeck: Boolean,
     isReturningDeck: Boolean,
     isReturningPage: Boolean,
     titleTravel: Int? = null
-): ContentTransform {
-    val from = HomeNavigationPages.indexOf(initialState).coerceAtLeast(0)
-    val to = HomeNavigationPages.indexOf(targetState).coerceAtLeast(0)
-    if (from == to) return EnterTransition.None togetherWith ExitTransition.None
-
-    val direction = if (to > from) SlideDirection.Start else SlideDirection.End
-    val openingDeck = isOpeningDeck && initialState == HomePage.DECKS && targetState == HomePage.CARDS
-    val returningDeck = isReturningDeck && initialState == HomePage.CARDS && targetState == HomePage.DECKS
-    val motion = when {
-        returningDeck -> DeckReturnTabMotion
-        isReturningPage -> HomeTabBackMotion
-        else -> HomeTabMotion
-    }
-    val slideOffset: (Int) -> Int = { offset ->
-        if (titleTravel == null || titleTravel == 0) offset else if (offset < 0) -titleTravel else titleTravel
-    }
-
-    val enter = if (openingDeck && titleTravel == null) EnterTransition.None
-    else slideIntoContainer(direction, motion, slideOffset)
-    val exit = if (returningDeck && titleTravel == null) ExitTransition.KeepUntilTransitionsFinished
-    else slideOutOfContainer(direction, motion, slideOffset)
-    return (enter togetherWith exit).apply {
-        if (returningDeck && titleTravel == null) targetContentZIndex = -1f
-    }
-}
+): ContentTransform = homeTabTransition(
+    from = HomeNavigationPages.indexOf(initialState).coerceAtLeast(0),
+    to = HomeNavigationPages.indexOf(targetState).coerceAtLeast(0),
+    openingDeck = isOpeningDeck && initialState == HomePage.DECKS && targetState == HomePage.CARDS,
+    returningDeck = isReturningDeck && initialState == HomePage.CARDS && targetState == HomePage.DECKS,
+    isReturningPage = isReturningPage,
+    titleTravel = titleTravel
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -264,7 +238,7 @@ private fun HomeScreen(
                                 ),
                                 contentAlignment = Alignment.Center,
                                 transitionSpec = {
-                                    homeTabTransition(isOpeningDeck, isReturningDeck, isReturningPage, titleTravel = pageWidth)
+                                    homePageTransition(isOpeningDeck, isReturningDeck, isReturningPage, titleTravel = pageWidth)
                                 }
                             ) { page ->
                                 val title = when (page) {
@@ -398,7 +372,9 @@ private fun HomeScreen(
                                 onClick = { event(HomeViewEvent.PageSelected(page)) },
                                 enabled = contentVisible && !isReturningPage,
                                 icon = { AnimatedNavigationIcon(outlined, filled, selected) },
-                                label = { Text(stringResource(label)) }
+                                label = {
+                                    Text(stringResource(label), style = MaterialTheme.typography.labelMedium.selectionLabel(selected))
+                                }
                             )
                         }
                     }
@@ -411,7 +387,7 @@ private fun HomeScreen(
             Box(pageModifier.fillMaxSize().clipToBounds().onSizeChanged { pageWidth = it.width }) {
                 pageTransition.AnimatedContent(
                     modifier = Modifier.fillMaxSize().onGloballyPositioned { pageOrigin = it.localToScreen(Offset.Zero) },
-                    transitionSpec = { homeTabTransition(isOpeningDeck, isReturningDeck, isReturningPage) }
+                    transitionSpec = { homePageTransition(isOpeningDeck, isReturningDeck, isReturningPage) }
                 ) { page ->
                     when (page) {
                         HomePage.HOME, HomePage.DICTIONARY, HomePage.ACCOUNT -> HomePageView(
