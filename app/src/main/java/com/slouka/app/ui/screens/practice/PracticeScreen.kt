@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -51,6 +52,10 @@ import com.slouka.app.ui.screens.practice.model.PracticeRunViewState
 import com.slouka.app.ui.screens.practice.model.PracticeViewEvent
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.views.buttons.PrimaryButtonLabel
+import com.slouka.app.ui.views.errors.ErrorPlaceholder
+import com.slouka.app.ui.views.errors.RetryButton
+import com.slouka.app.ui.views.errors.RetryErrorBanner
+import com.slouka.app.ui.views.errors.rememberRetrySeconds
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -190,15 +195,25 @@ private fun PracticeControls(
                 state.isSubmitting -> {
                     LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 4.dp))
                 }
-                !state.canAdvance -> {
-                    Text(
-                        state.error?.resolve() ?: stringResource(R.string.practice_rate_pending),
-                        color = MaterialTheme.colorScheme.error,
-                        textAlign = TextAlign.Center
-                    )
-                    TextButton(onClick = { onEvent(PracticeViewEvent.Retry) }, enabled = enabled) {
-                        Text(stringResource(R.string.decks_retry))
+                state.card?.pendingGrade != null -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Rounded.CloudUpload, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Text(
+                            stringResource(R.string.practice_rate_pending),
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        RetryButton(rememberRetrySeconds(state.error), enabled, loading = false) {
+                            onEvent(PracticeViewEvent.Retry)
+                        }
                     }
+                }
+                !state.canAdvance && state.error != null -> {
+                    RetryErrorBanner(state.error, { onEvent(PracticeViewEvent.Retry) }, enabled = enabled)
                 }
             }
         }
@@ -215,12 +230,7 @@ private fun PracticeStatus(state: PracticeRunViewState, onEvent: (PracticeViewEv
         val error = state.error
         val session = state.session
         when {
-            error != null -> {
-                Text(error.resolve(), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.error)
-                Button(onClick = { onEvent(PracticeViewEvent.Retry) }, enabled = enabled) {
-                    Text(stringResource(R.string.decks_retry))
-                }
-            }
+            error != null -> ErrorPlaceholder(error, enabled, onRetry = { onEvent(PracticeViewEvent.Retry) })
             session?.finishReason == PracticeFinishReason.COMPLETED || session?.finishReason == PracticeFinishReason.INTERRUPTED -> {
                 PracticeResult(session)
             }

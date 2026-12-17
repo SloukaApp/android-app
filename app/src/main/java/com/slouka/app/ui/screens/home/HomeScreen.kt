@@ -48,17 +48,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -67,6 +66,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -82,11 +82,11 @@ import com.slouka.app.ui.screens.deckcards.CreateCardAction
 import com.slouka.app.ui.screens.deckcards.DeckCardsPlaceholder
 import com.slouka.app.ui.screens.deckcards.DeckCardsScreen
 import com.slouka.app.ui.screens.deckcards.DeckWordMenuOverlay
-import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewEvent
 import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewEffect
+import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewEvent
 import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewModel
-import com.slouka.app.ui.screens.home.model.DecksViewEvent
 import com.slouka.app.ui.screens.home.model.DecksViewEffect
+import com.slouka.app.ui.screens.home.model.DecksViewEvent
 import com.slouka.app.ui.screens.home.model.DecksViewModel
 import com.slouka.app.ui.screens.home.model.DecksViewState
 import com.slouka.app.ui.screens.home.model.HomePage
@@ -96,21 +96,21 @@ import com.slouka.app.ui.screens.home.model.HomeViewState
 import com.slouka.app.ui.screens.home.model.StreakViewState
 import com.slouka.app.ui.screens.home.parts.AccountQuickMenu
 import com.slouka.app.ui.screens.home.parts.CreateDeckAction
+import com.slouka.app.ui.screens.home.parts.DeckCardAnchor
 import com.slouka.app.ui.screens.home.parts.DeckManagementOverlay
-import com.slouka.app.ui.screens.home.parts.DeckStackMotion
 import com.slouka.app.ui.screens.home.parts.DeckMotionCover
 import com.slouka.app.ui.screens.home.parts.DeckReturnMotionMillis
-import com.slouka.app.ui.screens.home.parts.HomeTabMotionMillis
-import com.slouka.app.ui.screens.home.parts.DeckCardAnchor
+import com.slouka.app.ui.screens.home.parts.DeckStackMotion
 import com.slouka.app.ui.screens.home.parts.DecksPageView
 import com.slouka.app.ui.screens.home.parts.HomePageView
+import com.slouka.app.ui.screens.home.parts.HomeTabMotionMillis
 import com.slouka.app.ui.screens.home.parts.HomeWordSearch
-import com.slouka.app.ui.screens.home.parts.homeTabTransition
 import com.slouka.app.ui.screens.home.parts.StreakCelebration
 import com.slouka.app.ui.screens.home.parts.StreakCelebrationMotion
 import com.slouka.app.ui.screens.home.parts.StreakIndicator
 import com.slouka.app.ui.screens.home.parts.centerOnScreen
 import com.slouka.app.ui.screens.home.parts.deckShareIntent
+import com.slouka.app.ui.screens.home.parts.homeTabTransition
 import com.slouka.app.ui.screens.practice.PracticeDialog
 import com.slouka.app.ui.screens.practice.PracticeHomeCard
 import com.slouka.app.ui.screens.practice.model.PracticeViewEffect
@@ -538,12 +538,12 @@ fun HomeScreenRoot(
     LaunchedEffect(pendingPractice, pageEnabled) {
         if (pendingPractice && pageEnabled) viewModel.openPractice()
     }
-    LaunchedEffect(pendingPractice, homeEnabled, practiceState.deck, decksState.loadError, decksState.nextOffset) {
+    LaunchedEffect(pendingPractice, homeEnabled, practiceState.deck, decksState.failure, decksState.nextOffset) {
         if (pendingPractice && homeEnabled) {
             if (practiceState.deck != null) {
                 practiceViewModel.onEvent(PracticeViewEvent.Start)
                 onPracticeOpened()
-            } else if (decksState.loadError != null || decksState.nextOffset == null) {
+            } else if (decksState.failure != null || decksState.nextOffset == null) {
                 onPracticeOpened()
             }
         }
@@ -701,7 +701,7 @@ fun HomeScreenRoot(
             PracticeHomeCard(
                 state = practiceState,
                 isLoadingDecks = decksState.isLoading,
-                deckLoadError = decksState.loadError,
+                deckLoadError = decksState.failure,
                 onEvent = practiceViewModel::onEvent,
                 onChooseDeck = { practicePickerOpen = true },
                 onRetryDecks = { decksViewModel.onEvent(DecksViewEvent.RetryLoading) },
@@ -743,9 +743,9 @@ fun HomeScreenRoot(
         cardsContent = { modifier ->
             if (deckCardsState.deckId == null) {
                 DeckCardsPlaceholder(
-                    isLoading = decksState.loadError == null && (decksState.isLoading || decksState.nextOffset != null ||
+                    isLoading = decksState.failure == null && (decksState.isLoading || decksState.nextOffset != null ||
                         decksState.decks.isNotEmpty()),
-                    loadError = decksState.loadError,
+                    loadError = decksState.failure,
                     emptyMessage = R.string.home_page_no_decks,
                     onRetry = { if (cardsEnabled && returningTo == null) decksViewModel.onEvent(DecksViewEvent.RetryLoading) },
                     modifier = modifier
@@ -819,7 +819,7 @@ fun HomeScreenRoot(
             selectedId = practiceState.deck?.id,
             nextOffset = decksState.nextOffset,
             isLoading = decksState.isLoading || decksState.isRefreshing,
-            loadError = decksState.loadError,
+            loadError = decksState.failure,
             emptyMessage = stringResource(R.string.practice_no_decks),
             onSelect = {
                 practiceViewModel.onEvent(PracticeViewEvent.DeckSelected(it))

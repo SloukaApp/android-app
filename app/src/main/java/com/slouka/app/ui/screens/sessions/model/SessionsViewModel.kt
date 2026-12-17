@@ -5,14 +5,15 @@ import androidx.lifecycle.viewModelScope
 import com.slouka.app.R
 import com.slouka.app.account.AccountRepository
 import com.slouka.app.ui.accountErrorMessage
+import com.slouka.app.ui.accountErrorState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
 class SessionsViewModel @Inject constructor(
@@ -30,7 +31,7 @@ class SessionsViewModel @Inject constructor(
 
     fun onEvent(event: SessionsViewEvent) {
         when (event) {
-            SessionsViewEvent.RetryLoading -> if (this.state.value.loadError != null) this.loadSessions()
+            SessionsViewEvent.RetryLoading -> if (this.state.value.loadError?.isWaiting == false) this.loadSessions()
             is SessionsViewEvent.TerminateSession -> this.terminateSession(event.id)
             SessionsViewEvent.SignOutAllClicked -> this.mViewState.update {
                 if (it.canSignOutAll) it.copy(isSignOutAllConfirmationOpen = true) else it
@@ -50,7 +51,7 @@ class SessionsViewModel @Inject constructor(
                     mViewState.update { it.copy(sessions = sessions, isLoading = false) }
                 },
                 onFailure = { failure ->
-                    val message = failure.accountErrorMessage(R.string.sessions_error_load)
+                    val message = failure.accountErrorState(R.string.sessions_error_load)
                     mViewState.update { it.copy(isLoading = false, loadError = message) }
                 }
             )

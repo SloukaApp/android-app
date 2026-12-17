@@ -1,11 +1,11 @@
 package com.slouka.app.ui.screens.settings.model
 
-import androidx.annotation.StringRes
 import com.slouka.app.notifications.ReminderSettings
+import com.slouka.app.ui.errors.ErrorViewState
 
 internal data class ReminderViewState(
     val settings: ReminderSettings? = null,
     val allowed: Boolean = false,
     val saving: Boolean = false,
-    @StringRes val error: Int? = null
+    val error: ErrorViewState? = null
 )

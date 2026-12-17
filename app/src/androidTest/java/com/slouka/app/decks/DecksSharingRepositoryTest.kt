@@ -8,7 +8,7 @@ import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFact
 import com.slouka.app.account.crypto.SecureAccountStorage
 import com.slouka.app.account.crypto.StorageCryptoEngine
 import com.slouka.app.account.session.AccountDataRequests
-import com.slouka.app.account.session.SessionManager
+import com.slouka.app.account.session.testSessionManager
 import com.slouka.app.decks.local.DecksDatabase
 import com.slouka.app.decks.local.DecksLocalDataSource
 import com.slouka.app.network.AuthenticationInterceptor
@@ -160,7 +160,7 @@ class DecksSharingRepositoryTest {
     ) {
         val prefs = this.context.getSharedPreferences("deck-sharing-test-${UUID.randomUUID()}", Context.MODE_PRIVATE)
         val storage = SecureAccountStorage(StorageCryptoEngine(), prefs)
-        val sessions = SessionManager { storage }.apply { saveTokens("test-access", "test-refresh") }
+        val sessions = testSessionManager(storage)
         val client = OkHttpClient.Builder()
             .addInterceptor(AuthenticationInterceptor(sessions))
             .addInterceptor { chain ->

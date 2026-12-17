@@ -4,6 +4,7 @@ import com.slouka.app.decks.Deck
 import com.slouka.app.decks.DeckLinkVisibility
 import com.slouka.app.decks.DeckVisibility
 import com.slouka.app.ui.UiText
+import com.slouka.app.ui.errors.ErrorViewState
 
 internal data class DeckEditorViewState(
     val original: Deck? = null,
@@ -11,7 +12,7 @@ internal data class DeckEditorViewState(
     val visibility: DeckVisibility = original?.visibility ?: DeckVisibility.PRIVATE,
     val nameError: UiText? = null,
     val invalidAttempt: Int = 0,
-    val requestError: UiText? = null,
+    val requestError: ErrorViewState? = null,
     val isSubmitting: Boolean = false,
     val isClosing: Boolean = false,
     val isSaved: Boolean = false
@@ -29,6 +30,9 @@ internal data class DeckEditorViewState(
         get() = this.original?.let { deck ->
             DeckLinkVisibility.entries.firstOrNull { it.deckVisibility == this.visibility && deck.visibility != this.visibility }
         }
+
+    val cooldown: ErrorViewState?
+        get() = requestError?.takeIf(ErrorViewState::isWaiting)
 
     val canEdit: Boolean
         get() = !isSubmitting && !isClosing

@@ -1,6 +1,7 @@
 package com.slouka.app.ui.screens.practice
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,7 +21,6 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,7 +36,7 @@ import com.slouka.app.decks.Deck
 import com.slouka.app.decks.DeckCardCounts
 import com.slouka.app.decks.DeckVisibility
 import com.slouka.app.practice.PracticeMode
-import com.slouka.app.ui.UiText
+import com.slouka.app.ui.errors.ErrorViewState
 import com.slouka.app.ui.screens.practice.model.PracticeViewEvent
 import com.slouka.app.ui.screens.practice.model.PracticeViewState
 import com.slouka.app.ui.theme.SloukaTheme
@@ -44,6 +44,7 @@ import com.slouka.app.ui.theme.selectionLabel
 import com.slouka.app.ui.views.buttons.PrimaryButtonLabel
 import com.slouka.app.ui.views.cards.WordCardAnchor
 import com.slouka.app.ui.views.cards.wordCardAnchor
+import com.slouka.app.ui.views.errors.ErrorPlaceholder
 
 private val PracticeHomeShape = RoundedCornerShape(24.dp)
 
@@ -52,7 +53,7 @@ private val PracticeHomeShape = RoundedCornerShape(24.dp)
 internal fun PracticeHomeCard(
     state: PracticeViewState,
     isLoadingDecks: Boolean,
-    deckLoadError: UiText?,
+    deckLoadError: ErrorViewState?,
     onEvent: (PracticeViewEvent) -> Unit,
     onChooseDeck: () -> Unit,
     onRetryDecks: () -> Unit,
@@ -81,8 +82,9 @@ internal fun PracticeHomeCard(
                 when {
                     isLoadingDecks -> CircularProgressIndicator(Modifier.size(24.dp))
                     deckLoadError != null -> {
-                        Text(deckLoadError.resolve(), color = colors.error)
-                        TextButton(onClick = onRetryDecks, enabled = enabled) { Text(stringResource(R.string.decks_retry)) }
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            ErrorPlaceholder(deckLoadError, enabled, onRetry = onRetryDecks, compact = true)
+                        }
                     }
                     else -> Text(stringResource(R.string.practice_no_decks), color = colors.onSurfaceVariant)
                 }

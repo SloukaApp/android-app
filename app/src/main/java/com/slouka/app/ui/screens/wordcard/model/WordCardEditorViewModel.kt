@@ -6,10 +6,12 @@ import com.slouka.app.R
 import com.slouka.app.decks.DeckCardDetails
 import com.slouka.app.decks.DecksRepository
 import com.slouka.app.settings.AppSettingsRepository
-import com.slouka.app.ui.UiText
+import com.slouka.app.ui.errors.errorState
+import com.slouka.app.ui.validation.wordCardErrors
 import com.slouka.app.words.WordExample
 import com.slouka.app.words.WordMeaning
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -19,7 +21,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
 internal class WordCardEditorViewModel @Inject constructor(
@@ -130,13 +131,17 @@ internal class WordCardEditorViewModel @Inject constructor(
     }
 
     private fun editDraft(edit: (WordCardEditorViewState) -> WordCardEditorViewState) {
-        this.mViewState.update { it?.let(edit)?.copy(error = null) }
+        this.mViewState.update { current ->
+            val draft = current?.let(edit) ?: return@update null
+            val errors = if (draft.fieldErrors.isEmpty()) emptyMap() else wordCardErrors(draft)
+            draft.copy(error = draft.error?.takeIf { it.isWaiting }, fieldErrors = errors)
+        }
     }
 
     private fun loadDecks() {
         val draft = this.state.value ?: return
         var offset = draft.nextDeckOffset ?: return
-        if (draft.isLoadingDecks || draft.isEditing) return
+        if (draft.isLoadingDecks || draft.isEditing || draft.deckLoadError?.isWaiting == true) return
 
         this.mViewState.update { it?.copy(isLoadingDecks = true, deckLoadError = null) }
         this.decksJob = this.viewModelScope.launch {
@@ -144,12 +149,13 @@ internal class WordCardEditorViewModel @Inject constructor(
             val cached = decksRepository.observeDecks().first().map { WordCardDeck(it.id, it.name) }
             mViewState.update { it?.copy(decks = cached, deck = it.deck ?: cached.firstOrNull { deck -> deck.id == lastDeckId }) }
             while (true) {
-                val page = decksRepository.listDecks(limit = 50, offset = offset).getOrElse {
+                val page = decksRepository.listDecks(limit = 50, offset = offset).getOrElse { failure ->
+                    val error = failure.errorState(R.string.decks_error_load)
                     mViewState.update {
                         it?.copy(
                             deck = it.deck ?: it.decks.singleOrNull(),
                             isLoadingDecks = false,
-                            deckLoadError = UiText.Resource(R.string.decks_error_load)
+                            deckLoadError = error
                         )
                     }
                     return@launch
@@ -170,9 +176,10 @@ internal class WordCardEditorViewModel @Inject constructor(
     private fun save(draft: WordCardEditorViewState) {
         val deck = draft.deck ?: return
         val word = draft.word.trim()
-        val error = this.validate(draft, word)
-        if (error != null) {
-            this.mViewState.value = draft.copy(error = error)
+        if (draft.error?.isWaiting == true) return
+        val errors = wordCardErrors(draft)
+        if (errors.isNotEmpty()) {
+            this.mViewState.value = draft.copy(fieldErrors = errors, invalidAttempt = draft.invalidAttempt + 1, error = null)
             return
         }
         this.decksJob?.cancel()
@@ -209,11 +216,12 @@ internal class WordCardEditorViewModel @Inject constructor(
                     committed != before -> R.string.word_card_editor_partial_save
                     else -> R.string.word_card_editor_save_error
                 }
+                val error = failure.errorState(message)
                 mViewState.update {
                     val active = if (before == null && committed != null) {
                         it?.copy(word = committed.card.word, meanings = committed.meanings, cardId = committed.card.id)
                     } else it
-                    active?.copy(isSaving = false, error = UiText.Resource(message))
+                    active?.copy(isSaving = false, error = if (committed != before) error.copy(description = null) else error)
                 }
             }
         }
@@ -255,22 +263,6 @@ internal class WordCardEditorViewModel @Inject constructor(
     private fun recordMeaning(meaning: WordMeaning) {
         val card = checkNotNull(this.original)
         this.original = card.copy(meanings = card.meanings.map { if (it.id == meaning.id) meaning else it })
-    }
-
-    private fun validate(draft: WordCardEditorViewState, word: String): UiText? {
-        val message = when {
-            !draft.isEditing && (word.isEmpty() || '\u0000' in word || Character.codePointCount(word, 0, word.length) > 512) ->
-                R.string.word_card_editor_word_error
-            (!draft.isEditing && draft.meanings.isEmpty()) ||
-                draft.meanings.any { it.definition.isBlank() || '\u0000' in it.definition } ->
-                R.string.word_card_editor_meaning_error
-            draft.meanings.any { meaning -> meaning.examples.any { it.text.isBlank() || '\u0000' in it.text } } ->
-                R.string.word_card_editor_example_error
-            '\u0000' in draft.note || draft.meanings.any { '\u0000' in it.dictionaryName.orEmpty() } ->
-                R.string.word_card_editor_text_error
-            else -> return null
-        }
-        return UiText.Resource(message)
     }
 
     private fun dismiss() {

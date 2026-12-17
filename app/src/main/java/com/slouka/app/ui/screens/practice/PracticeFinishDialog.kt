@@ -24,9 +24,13 @@ import com.slouka.app.R
 import com.slouka.app.ui.screens.practice.model.PracticeFinishViewState
 import com.slouka.app.ui.screens.practice.model.PracticeViewEvent
 import com.slouka.app.ui.theme.SloukaTheme
+import com.slouka.app.ui.views.errors.ErrorNotice
+import com.slouka.app.ui.views.errors.rememberRetrySeconds
+import com.slouka.app.ui.views.errors.retryLabel
 
 @Composable
 internal fun PracticeFinishDialog(state: PracticeFinishViewState, onEvent: (PracticeViewEvent) -> Unit) {
+    val seconds = rememberRetrySeconds(state.error)
     val dismiss = { onEvent(PracticeViewEvent.DismissFinish) }
     val colors = MaterialTheme.colorScheme
     AlertDialog(
@@ -42,18 +46,19 @@ internal fun PracticeFinishDialog(state: PracticeFinishViewState, onEvent: (Prac
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.practice_finish_message))
-                state.error?.let { Text(it.resolve(), color = colors.error) }
+                state.error?.let { ErrorNotice(it) }
             }
         },
         dismissButton = {
             TextButton(onClick = dismiss, enabled = !state.isFinishing) { Text(stringResource(R.string.common_cancel)) }
         },
         confirmButton = {
-            Button(onClick = { onEvent(PracticeViewEvent.ConfirmFinish) }, enabled = !state.isFinishing) {
+            Button(onClick = { onEvent(PracticeViewEvent.ConfirmFinish) }, enabled = !state.isFinishing && seconds == 0) {
                 if (state.isFinishing) {
                     CircularProgressIndicator(Modifier.size(ButtonDefaults.IconSize), strokeWidth = 2.dp)
                 } else {
-                    Text(stringResource(if (state.error == null) R.string.practice_finish else R.string.decks_retry))
+                    val action = if (state.error == null) R.string.practice_finish else R.string.network_retry
+                    Text(retryLabel(action, seconds))
                 }
             }
         }

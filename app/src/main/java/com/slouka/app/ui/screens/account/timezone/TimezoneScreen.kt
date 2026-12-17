@@ -2,6 +2,7 @@ package com.slouka.app.ui.screens.account.timezone
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,8 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Search
@@ -34,6 +37,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -47,6 +51,10 @@ import com.slouka.app.ui.screens.account.timezone.model.TimezoneViewModel
 import com.slouka.app.ui.screens.account.timezone.model.TimezoneViewState
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.views.buttons.PrimaryButtonLabel
+import com.slouka.app.ui.views.errors.ErrorNotice
+import com.slouka.app.ui.views.errors.ErrorPlaceholder
+import com.slouka.app.ui.views.errors.rememberRetrySeconds
+import com.slouka.app.ui.views.errors.retryLabel
 import com.slouka.app.ui.views.fadeScrollEdges
 import com.slouka.app.ui.views.settings.GroupedListDefaults
 
@@ -61,6 +69,7 @@ internal fun TimezoneScreenRoot(onBack: () -> Unit, viewModel: TimezoneViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TimezoneScreen(state: TimezoneViewState, onBack: () -> Unit, onEvent: (TimezoneViewEvent) -> Unit) {
+    val seconds = rememberRetrySeconds(state.error)
     Scaffold(
         topBar = {
             TopAppBar(
@@ -77,11 +86,12 @@ private fun TimezoneScreen(state: TimezoneViewState, onBack: () -> Unit, onEvent
                 Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
                     Button(
                         onClick = { onEvent(TimezoneViewEvent.Save) },
-                        enabled = state.canSave,
+                        enabled = state.canSave && seconds == 0,
                         modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding()
                             .padding(horizontal = 16.dp, vertical = 8.dp)
                     ) {
-                        PrimaryButtonLabel(stringResource(if (state.isSaving) R.string.timezone_saving else R.string.decks_save))
+                        val action = if (state.isSaving) R.string.timezone_saving else R.string.decks_save
+                        PrimaryButtonLabel(retryLabel(action, seconds))
                     }
                 }
             }
@@ -91,13 +101,13 @@ private fun TimezoneScreen(state: TimezoneViewState, onBack: () -> Unit, onEvent
             Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            state.error?.let { error ->
-                Text(error.resolve(), color = MaterialTheme.colorScheme.error)
-            }
             if (state.savedTimezone == null) {
-                if (state.isLoading) CircularProgressIndicator()
-                else TextButton(onClick = { onEvent(TimezoneViewEvent.Retry) }) { Text(stringResource(R.string.decks_retry)) }
+                Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.Center) {
+                    if (state.isLoading) CircularProgressIndicator()
+                    state.error?.let { ErrorPlaceholder(it, onRetry = { onEvent(TimezoneViewEvent.Retry) }) }
+                }
             } else {
+                state.error?.let { ErrorNotice(it) }
                 state.selection?.let { selection ->
                     Text(
                         stringResource(R.string.timezone_selected, selection.replace('_', ' ')),

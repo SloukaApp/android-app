@@ -7,7 +7,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.slouka.app.account.crypto.SecureAccountStorage
 import com.slouka.app.account.crypto.StorageCryptoEngine
 import com.slouka.app.account.session.AccountDataRequests
-import com.slouka.app.account.session.SessionManager
+import com.slouka.app.account.session.testSessionManager
 import com.slouka.app.account.session.SessionTokens
 import com.slouka.app.decks.local.DecksDatabase
 import com.slouka.app.network.api.AccountApi
@@ -82,8 +82,7 @@ internal class StatsRepositoryTest : StatsApi {
     }
 
     private fun repository(database: DecksDatabase, accountId: String): StatsRepository {
-        val session = SessionManager { storage }.apply {
-            saveTokens("test-access", "test-refresh")
+        val session = testSessionManager(storage).apply {
             rememberAccountId(checkNotNull(getTokens()), accountId)
         }
         val api = Retrofit.Builder().baseUrl("https://stats.test/").build().create(AccountApi::class.java)

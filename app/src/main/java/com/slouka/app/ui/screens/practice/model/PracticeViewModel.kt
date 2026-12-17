@@ -10,7 +10,7 @@ import com.slouka.app.practice.PracticeRepository
 import com.slouka.app.practice.PracticeSession
 import com.slouka.app.practice.PracticeSessionCard
 import com.slouka.app.practice.ReviewGrade
-import com.slouka.app.ui.UiText
+import com.slouka.app.ui.errors.errorState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -60,7 +60,7 @@ internal class PracticeViewModel @Inject constructor(
                     this.load(PracticeRunViewState(it, current.mode))
                 }
             }
-            PracticeViewEvent.Retry -> if (run != null && !run.isClosing) {
+            PracticeViewEvent.Retry -> if (run != null && !run.isClosing && run.error?.isWaiting != true) {
                 val grade = run.grade
                 if (run.card == null && !run.isLoading && run.error != null) this.load(run)
                 else if (grade != null) this.rate(run, grade)
@@ -76,7 +76,7 @@ internal class PracticeViewModel @Inject constructor(
             PracticeViewEvent.DismissFinish -> if (run?.finishConfirmation?.isFinishing == false) {
                 this.updateRun { it.copy(finishConfirmation = null) }
             }
-            PracticeViewEvent.ConfirmFinish -> if (run?.finishConfirmation != null && run.canFinish) {
+            PracticeViewEvent.ConfirmFinish -> if (run?.finishConfirmation != null && run.canFinish && run.finishConfirmation.error?.isWaiting != true) {
                 this.finish(run)
             }
             PracticeViewEvent.Dismiss -> if (run != null) this.updateRun { it.copy(isClosing = true) }
@@ -137,7 +137,7 @@ internal class PracticeViewModel @Inject constructor(
                     session = session,
                     cardId = card?.id,
                     isLoading = false,
-                    error = if (session == null && result.isFailure) UiText.Resource(R.string.practice_load_error) else null
+                    error = if (session == null) result.exceptionOrNull()?.errorState(R.string.practice_load_error) else null
                 )
             }
             if (session != null && state.value.run?.isClosing == false) observeSession(session.id)
@@ -173,7 +173,7 @@ internal class PracticeViewModel @Inject constructor(
             ensureActive()
             updateRun {
                 if (it.session?.id != session.id || it.cardId != card.id) it
-                else it.copy(isSubmitting = false, error = if (result.isFailure) UiText.Resource(R.string.practice_rate_error) else null)
+                else it.copy(isSubmitting = false, error = result.exceptionOrNull()?.errorState(R.string.practice_rate_error))
             }
             result.onSuccess { answer ->
                 mEffects.trySend(PracticeViewEffect.ReviewConfirmed(answer.acceptedAt))
@@ -196,7 +196,7 @@ internal class PracticeViewModel @Inject constructor(
                     updateRun { it.copy(session = finished, finishConfirmation = null).display(null) }
                 },
                 onFailure = {
-                    val error = UiText.Resource(R.string.practice_finish_error)
+                    val error = it.errorState(R.string.practice_finish_error)
                     updateRun { it.copy(finishConfirmation = PracticeFinishViewState(error = error)) }
                 }
             )

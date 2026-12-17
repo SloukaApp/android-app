@@ -1,13 +1,13 @@
 package com.slouka.app.ui.screens.home.parts
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +23,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.pullToRefresh
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -46,7 +45,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -54,12 +52,16 @@ import com.slouka.app.R
 import com.slouka.app.decks.Deck
 import com.slouka.app.decks.DeckCardCounts
 import com.slouka.app.decks.DeckVisibility
-import com.slouka.app.ui.UiText
 import com.slouka.app.ui.animations.rememberListItemInsertion
+import com.slouka.app.ui.screens.home.model.DeckRefreshErrorDurationMillis
 import com.slouka.app.ui.screens.home.model.DecksViewEvent
 import com.slouka.app.ui.screens.home.model.DecksViewState
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.views.buttons.CreationFabListBottomPadding
+import com.slouka.app.ui.views.errors.ErrorBanner
+import com.slouka.app.ui.views.errors.ErrorPlaceholder
+import com.slouka.app.ui.views.errors.ErrorRetryAction
+import com.slouka.app.ui.views.errors.rememberRetrySeconds
 import com.slouka.app.ui.views.fadeScrollEdges
 import kotlinx.coroutines.flow.first
 
@@ -89,9 +91,9 @@ internal fun DecksPageView(
     val retry = { onEvent(DecksViewEvent.RetryLoading) }
     val refresh = { onEvent(DecksViewEvent.Refresh) }
     val refreshGesture = rememberPullToRefreshState()
-    val canRefresh = enabled && state.canRefresh
+    val seconds = rememberRetrySeconds(state.failure)
+    val canRefresh = enabled && state.canRefresh && seconds == 0
     val empty = state.decks.isEmpty()
-    val refreshError = UiText.Resource(R.string.decks_error_refresh)
     var pageCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
     val dispatch by rememberUpdatedState(onEvent)
@@ -143,18 +145,25 @@ internal fun DecksPageView(
     ) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             if (!empty) {
-                AnimatedVisibility(
-                    visible = state.showsRefreshError,
-                    enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
-                    exit = shrinkVertically(shrinkTowards = Alignment.Top) +
-                        slideOutVertically(tween(240)) { it / 2 } + fadeOut(tween(220))
-                ) {
-                    DecksLoadError(
-                        message = refreshError,
-                        enabled = canRefresh && state.showsRefreshError,
-                        onRetry = refresh,
-                        retryDeadlineMillis = state.refreshErrorDeadlineMillis
-                    )
+                AnimatedContent(
+                    targetState = state.bannerError?.let { it to state.refreshErrorDeadlineMillis },
+                    transitionSpec = {
+                        val enter = slideInVertically(tween(260)) { -it / 2 } + fadeIn()
+                        val exit = slideOutVertically(tween(240)) { it / 2 } + fadeOut(tween(220))
+                        enter togetherWith exit
+                    },
+                    label = "deckRefreshError"
+                ) { notice ->
+                    if (notice != null) {
+                        val (error, deadline) = notice
+                        ErrorBanner(
+                            error = error,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                            supportingText = if (error.retryAtMillis == null) stringResource(R.string.decks_cached) else null
+                        ) {
+                            ErrorRetryAction(seconds, canRefresh, retry, deadline, DeckRefreshErrorDurationMillis)
+                        }
+                    }
                 }
             }
             LazyColumn(
@@ -164,15 +173,19 @@ internal fun DecksPageView(
                 userScrollEnabled = enabled && insertedId == null && arrivingDeckId == null && !state.hasDeletion,
                 contentPadding = if (empty) PaddingValues(0.dp) else
                     PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = CreationFabListBottomPadding),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = if (empty) Arrangement.Center else Arrangement.spacedBy(10.dp)
             ) {
                 if (empty) {
                     item {
-                        Box(Modifier.fillParentMaxSize().padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-                            val error = state.loadError
+                        Box(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            val error = state.failure
                             when {
-                                state.showsRefreshError -> DecksLoadError(refreshError, canRefresh, refresh)
-                                error != null -> DecksLoadError(error, enabled && !state.isRefreshing, retry)
+                                error != null -> ErrorPlaceholder(
+                                    error, enabled, state.isLoading || state.isRefreshing, retry, seconds
+                                )
                                 state.nextOffset == null -> Text(
                                     text = stringResource(R.string.home_page_no_decks),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -223,15 +236,16 @@ internal fun DecksPageView(
                         anchorSpace = returnSpace
                     )
                 }
-                val paginationError = state.loadError.takeUnless { state.showsRefreshError }
-                if (!empty && !state.isRefreshing && (state.isLoading || paginationError != null)) {
+                val paginationError = state.pageError
+                if (!empty && state.bannerError == null && !state.isRefreshing && (state.isLoading || paginationError != null)) {
                     item {
                         Box(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            if (paginationError != null) DecksLoadError(paginationError, enabled, retry)
-                            else CircularProgressIndicator(Modifier.size(24.dp))
+                            if (paginationError != null) {
+                                ErrorPlaceholder(paginationError, enabled, state.isLoading, retry, seconds, compact = true)
+                            } else CircularProgressIndicator(Modifier.size(24.dp))
                         }
                     }
                 }
@@ -242,25 +256,6 @@ internal fun DecksPageView(
             isRefreshing = state.isRefreshing,
             state = refreshGesture
         )
-    }
-}
-
-@Composable
-private fun DecksLoadError(
-    message: UiText,
-    enabled: Boolean,
-    onRetry: () -> Unit,
-    retryDeadlineMillis: Long? = null
-) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(message.resolve(), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (retryDeadlineMillis != null) {
-            DeckRefreshRetryButton(retryDeadlineMillis, enabled, onRetry)
-        } else {
-            TextButton(onClick = onRetry, enabled = enabled) {
-                Text(stringResource(R.string.decks_retry))
-            }
-        }
     }
 }
 

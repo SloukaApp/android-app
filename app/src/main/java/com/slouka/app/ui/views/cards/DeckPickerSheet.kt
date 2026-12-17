@@ -2,7 +2,6 @@ package com.slouka.app.ui.views.cards
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -23,7 +22,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,7 +33,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.slouka.app.R
-import com.slouka.app.ui.UiText
+import com.slouka.app.ui.errors.ErrorViewState
+import com.slouka.app.ui.views.errors.ErrorPlaceholder
 import com.slouka.app.ui.views.settings.GroupedListDefaults
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -49,7 +48,7 @@ internal fun <T> DeckPickerSheet(
     selectedId: String?,
     nextOffset: Long?,
     isLoading: Boolean,
-    loadError: UiText?,
+    loadError: ErrorViewState?,
     emptyMessage: String,
     onSelect: (T) -> Unit,
     onDismiss: () -> Unit,
@@ -113,11 +112,8 @@ internal fun <T> DeckPickerSheet(
                     }
                 }
                 loadError != null -> item {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(loadError.resolve())
-                        TextButton(onClick = onRetry) {
-                            Text(stringResource(R.string.decks_retry))
-                        }
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        ErrorPlaceholder(loadError, onRetry = onRetry, compact = true)
                     }
                 }
                 decks.isEmpty() -> item {

@@ -89,6 +89,10 @@ import com.slouka.app.ui.screens.home.model.DecksViewEvent
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.theme.selectionLabel
 import com.slouka.app.ui.views.buttons.PrimaryButtonLabel
+import com.slouka.app.ui.views.errors.rememberRetrySeconds
+import com.slouka.app.ui.views.errors.retryLabel
+import com.slouka.app.ui.views.snackbars.SlidingSnackbarHost
+import com.slouka.app.ui.views.snackbars.rememberErrorSnackbar
 
 private val DeckEditorMotion = tween<Float>(420, easing = FastOutSlowInEasing)
 private val DeckCoverLiftMotion = tween<Float>(220, easing = FastOutSlowInEasing)
@@ -188,8 +192,10 @@ internal fun DeckEditorForm(
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val title = stringResource(if (draft.isEditing) R.string.decks_edit else R.string.decks_add)
+    val seconds = rememberRetrySeconds(draft.requestError)
+    val snackbar = rememberErrorSnackbar(draft.requestError)
     val submit = {
-        if (enabled) {
+        if (enabled && seconds == 0) {
             focus.clearFocus()
             keyboard?.hide()
             onEvent(DecksViewEvent.Save)
@@ -214,17 +220,19 @@ internal fun DeckEditorForm(
                 }
             )
         },
+        snackbarHost = { SlidingSnackbarHost(snackbar) },
         bottomBar = {
             Box(
                 modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(16.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Button(onClick = submit, enabled = enabled, modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth()) {
+                Button(onClick = submit, enabled = enabled && seconds == 0, modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth()) {
                     if (draft.isSubmitting) {
                         CircularProgressIndicator(Modifier.size(ButtonDefaults.IconSize), strokeWidth = 2.dp)
                         Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                     }
-                    PrimaryButtonLabel(stringResource(if (draft.isEditing) R.string.decks_save else R.string.decks_create))
+                    val action = if (draft.isEditing) R.string.decks_save else R.string.decks_create
+                    PrimaryButtonLabel(retryLabel(action, seconds))
                 }
             }
         }
@@ -250,9 +258,6 @@ internal fun DeckEditorForm(
                     onDone = submit,
                     modifier = coverModifier
                 )
-                draft.requestError?.let { error ->
-                    Text(error.resolve(), color = MaterialTheme.colorScheme.error)
-                }
             }
         }
     }

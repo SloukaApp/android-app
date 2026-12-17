@@ -14,6 +14,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -40,8 +42,8 @@ import androidx.compose.ui.unit.dp
 import com.slouka.app.R
 import com.slouka.app.decks.DeckCard
 import com.slouka.app.decks.DeckCardDetails
-import com.slouka.app.ui.UiText
 import com.slouka.app.ui.animations.rememberListItemInsertion
+import com.slouka.app.ui.errors.ErrorViewState
 import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewEvent
 import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewState
 import com.slouka.app.ui.screens.home.parts.DeckStackMotion
@@ -53,6 +55,11 @@ import com.slouka.app.ui.views.cards.DeckWordAnchor
 import com.slouka.app.ui.views.cards.DeckWordRow
 import com.slouka.app.ui.views.cards.WordCardAnchor
 import com.slouka.app.ui.views.dialogs.DeleteConfirmationDialog
+import com.slouka.app.ui.views.errors.ErrorNotice
+import com.slouka.app.ui.views.errors.ErrorPlaceholder
+import com.slouka.app.ui.views.errors.RetryButton
+import com.slouka.app.ui.views.errors.RetryErrorBanner
+import com.slouka.app.ui.views.errors.rememberRetrySeconds
 import com.slouka.app.ui.views.fadeScrollEdges
 import com.slouka.app.ui.views.settings.GroupedListDefaults
 import kotlinx.coroutines.flow.filterNotNull
@@ -158,50 +165,58 @@ internal fun DeckCardsScreen(
             modifier = modifier.graphicsLayer { alpha = opening?.cardsVisibility ?: 1f }
         )
     } else {
-        LazyColumn(
-            modifier = modifier.fillMaxSize().clipToBounds()
-                .fadeScrollEdges(listState, MaterialTheme.colorScheme.background)
-                .then(if (opening == null) Modifier else Modifier.clearAndSetSemantics { hideFromAccessibility() }),
-            state = listState,
-            userScrollEnabled = listInteractive,
-            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = CreationFabListBottomPadding),
-            verticalArrangement = Arrangement.spacedBy(GroupedListDefaults.itemGap)
-        ) {
-            itemsIndexed(state.cards, key = { _, card -> card.id }) { index, card ->
-                val itemMotion = if (card.id == departingId) {
-                    Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).then(departure)
-                } else {
-                    Modifier.animateItem(fadeInSpec = null).then(if (card.id == insertedId) insertion else Modifier)
-                }
-                DeckWordRow(
-                    cardId = card.id,
-                    word = card.word,
-                    isNew = card.isNew,
-                    shape = GroupedListDefaults.animatedItemShape(index, state.cards.size),
-                    index = index,
-                    opening = opening,
-                    covered = dialogReady && selectedSource?.cardId == card.id,
-                    loadingEditor = editRequest?.let { it.card.id == card.id && it.loadError == null } == true,
-                    onOpen = showDetails.takeIf { listInteractive },
-                    onMenuOpen = openMenu,
-                    modifier = itemMotion
-                ) {
-                    DeckWordMenu(
-                        expanded = enabled && state.menuCardId == card.id,
-                        onDismiss = dismissMenu,
-                        onEdit = { dispatch(DeckCardsViewEvent.CardOpened(card.id, opensEditor = true)) },
-                        onDelete = { dispatch(DeckCardsViewEvent.RequestCardDeletion(card.id)) }
-                    )
-                }
+        Column(modifier.fillMaxSize()) {
+            if (loadError != null && state.nextOffset == 0L) {
+                RetryErrorBanner(
+                    loadError, retry, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                    enabled = listInteractive, supportingText = stringResource(R.string.deck_cards_cached)
+                )
             }
-            if (state.isLoading || loadError != null) {
-                item {
-                    Box(
-                        Modifier.fillMaxWidth().padding(12.dp).graphicsLayer { alpha = opening?.cardsVisibility ?: 1f },
-                        contentAlignment = Alignment.Center
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().clipToBounds()
+                    .fadeScrollEdges(listState, MaterialTheme.colorScheme.background)
+                    .then(if (opening == null) Modifier else Modifier.clearAndSetSemantics { hideFromAccessibility() }),
+                state = listState,
+                userScrollEnabled = listInteractive,
+                contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = CreationFabListBottomPadding),
+                verticalArrangement = Arrangement.spacedBy(GroupedListDefaults.itemGap)
+            ) {
+                itemsIndexed(state.cards, key = { _, card -> card.id }) { index, card ->
+                    val itemMotion = if (card.id == departingId) {
+                        Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).then(departure)
+                    } else {
+                        Modifier.animateItem(fadeInSpec = null).then(if (card.id == insertedId) insertion else Modifier)
+                    }
+                    DeckWordRow(
+                        cardId = card.id,
+                        word = card.word,
+                        isNew = card.isNew,
+                        shape = GroupedListDefaults.animatedItemShape(index, state.cards.size),
+                        index = index,
+                        opening = opening,
+                        covered = dialogReady && selectedSource?.cardId == card.id,
+                        loadingEditor = editRequest?.let { it.card.id == card.id && it.loadError == null } == true,
+                        onOpen = showDetails.takeIf { listInteractive },
+                        onMenuOpen = openMenu,
+                        modifier = itemMotion
                     ) {
-                        if (loadError != null) DeckCardsLoadError(loadError, retry)
-                        else CircularProgressIndicator(Modifier.size(24.dp))
+                        DeckWordMenu(
+                            expanded = enabled && state.menuCardId == card.id,
+                            onDismiss = dismissMenu,
+                            onEdit = { dispatch(DeckCardsViewEvent.CardOpened(card.id, opensEditor = true)) },
+                            onDelete = { dispatch(DeckCardsViewEvent.RequestCardDeletion(card.id)) }
+                        )
+                    }
+                }
+                if (state.isLoading || (loadError != null && state.nextOffset != 0L)) {
+                    item {
+                        Box(
+                            Modifier.fillMaxWidth().padding(12.dp).graphicsLayer { alpha = opening?.cardsVisibility ?: 1f },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (loadError != null) ErrorPlaceholder(loadError, listInteractive, onRetry = retry, compact = true)
+                            else CircularProgressIndicator(Modifier.size(24.dp))
+                        }
                     }
                 }
             }
@@ -238,10 +253,10 @@ internal fun DeckCardsScreen(
         AlertDialog(
             onDismissRequest = cancelEdit,
             title = { Text(stringResource(R.string.word_card_editor_edit)) },
-            text = { Text(editError.resolve()) },
+            text = { ErrorNotice(editError) },
             confirmButton = {
-                TextButton(onClick = { dispatch(DeckCardsViewEvent.RetryCardDetails) }) {
-                    Text(stringResource(R.string.decks_retry))
+                RetryButton(rememberRetrySeconds(editError), enabled, loading = false) {
+                    dispatch(DeckCardsViewEvent.RetryCardDetails)
                 }
             },
             dismissButton = {
@@ -264,29 +279,21 @@ internal fun DeckCardsScreen(
 @Composable
 internal fun DeckCardsPlaceholder(
     isLoading: Boolean,
-    loadError: UiText?,
+    loadError: ErrorViewState?,
     @StringRes emptyMessage: Int,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(modifier.fillMaxSize().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
         when {
             isLoading -> CircularProgressIndicator()
-            loadError != null -> DeckCardsLoadError(loadError, onRetry)
+            loadError != null -> ErrorPlaceholder(loadError, onRetry = onRetry)
             else -> Text(
                 text = stringResource(emptyMessage),
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-    }
-}
-
-@Composable
-private fun DeckCardsLoadError(message: UiText, onRetry: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(message.resolve(), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        TextButton(onClick = onRetry) { Text(stringResource(R.string.decks_retry)) }
     }
 }
 

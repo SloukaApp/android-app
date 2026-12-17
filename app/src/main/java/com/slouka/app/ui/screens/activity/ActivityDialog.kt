@@ -20,7 +20,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,6 +46,7 @@ import com.slouka.app.ui.screens.activity.model.ActivityViewState
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.theme.emphasized
 import com.slouka.app.ui.theme.tabular
+import com.slouka.app.ui.views.errors.ErrorPlaceholder
 import java.util.Locale
 
 @Composable
@@ -106,8 +106,7 @@ internal fun ActivityStatus(state: ActivityViewState, modifier: Modifier = Modif
         if (state.isLoading) {
             CircularProgressIndicator()
         } else if (state.error != null) {
-            Text(state.error.resolve(), color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = onRetry) { Text(stringResource(R.string.decks_retry)) }
+            ErrorPlaceholder(state.error, onRetry = onRetry, compact = state.month != null)
         }
     }
 }

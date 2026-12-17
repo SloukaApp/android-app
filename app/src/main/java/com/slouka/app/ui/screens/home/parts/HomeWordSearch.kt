@@ -20,11 +20,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.CallMade
@@ -59,8 +61,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -83,13 +85,15 @@ import com.slouka.app.ui.screens.home.model.WordSearchViewState
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.theme.selectionLabel
 import com.slouka.app.ui.views.cards.WordCardAnchor
+import com.slouka.app.ui.views.errors.ErrorNotice
+import com.slouka.app.ui.views.errors.ErrorPlaceholder
 import com.slouka.app.words.WordMeaning
 import com.slouka.app.words.WordSearchMode
 import com.slouka.app.words.WordSearchResult
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 private val SearchBarMotion = tween<Float>(420, easing = FastOutSlowInEasing)
 private const val SearchKeyboardHandoffMillis = 250L
@@ -376,7 +380,10 @@ private fun WordSearchContent(
     onAdd: (WordSearchResult, WordCardAnchor?) -> Unit
 ) {
     if (search.results.isEmpty()) {
-        Box(Modifier.fillMaxSize().imePadding()) {
+        Box(
+            modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()),
+            contentAlignment = if (search.error == null) Alignment.TopCenter else Alignment.Center
+        ) {
             if (search.query.isNotBlank()) SearchResultsStatus(search, onLoadMore)
         }
         return
@@ -420,12 +427,8 @@ internal fun SearchResultsStatus(search: WordSearchViewState, onLoadMore: () -> 
     Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
         when {
             search.isLoading -> CircularProgressIndicator()
-            error != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(error.resolve(), color = MaterialTheme.colorScheme.error)
-                if (search.nextPage != null) {
-                    TextButton(onClick = onLoadMore) { Text(stringResource(R.string.home_search_retry)) }
-                }
-            }
+            error != null && search.nextPage == null -> ErrorNotice(error)
+            error != null -> ErrorPlaceholder(error, onRetry = onLoadMore, compact = true)
             search.nextPage != null -> TextButton(onClick = onLoadMore) {
                 Text(stringResource(R.string.home_search_load_more))
             }

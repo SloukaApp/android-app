@@ -1,7 +1,6 @@
 package com.slouka.app.ui.screens.home.model
 
 import android.os.SystemClock
-import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.slouka.app.R
@@ -9,12 +8,18 @@ import com.slouka.app.decks.Deck
 import com.slouka.app.decks.DeckPage
 import com.slouka.app.decks.DeckVisibility
 import com.slouka.app.decks.DecksRepository
+import com.slouka.app.network.errors.NetworkError
+import com.slouka.app.network.errors.networkFailure
 import com.slouka.app.settings.AppSettingsRepository
 import com.slouka.app.ui.UiText
 import com.slouka.app.ui.animations.retainDepartingItem
+import com.slouka.app.ui.errors.ErrorViewState
+import com.slouka.app.ui.errors.errorState
+import com.slouka.app.ui.errors.toErrorState
 import com.slouka.app.ui.validation.deckNameError
 import com.slouka.app.ui.views.dialogs.ItemDeletionViewState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -24,7 +29,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 private const val DecksPageSize = 20
 internal const val DeckRefreshErrorDurationMillis = 5_000L
@@ -59,12 +63,14 @@ internal class DecksViewModel @Inject constructor(
     fun onEvent(event: DecksViewEvent) {
         val current = this.state.value
         when (event) {
-            DecksViewEvent.Opened -> if (current.nextOffset == 0L && current.loadError == null) this.loadPage()
+            DecksViewEvent.Opened -> if (current.nextOffset == 0L && current.failure == null) this.loadPage()
             DecksViewEvent.LoadMore -> if (current.canLoadMore) this.loadPage()
             DecksViewEvent.Refresh -> if (current.canRefresh) this.refreshDecks(pullToRefresh = true)
             DecksViewEvent.RefreshCardCounts -> if (current.decks.isNotEmpty()) this.refreshDecks()
-            DecksViewEvent.RetryLoading -> if (current.loadError != null) {
-                if (this.deckToLocate != null) this.refreshDecks() else this.loadPage()
+            DecksViewEvent.RetryLoading -> if (current.failure != null && !current.isRefreshing && !current.isLoading) {
+                if (current.refreshError != null || this.deckToLocate != null) {
+                    this.refreshDecks(pullToRefresh = true)
+                } else this.loadPage()
             }
             DecksViewEvent.OpenCreation -> if (current.editor == null && current.menuDeckId == null &&
                 !current.isRefreshing && !current.hasDeletion
@@ -97,10 +103,10 @@ internal class DecksViewModel @Inject constructor(
             DecksViewEvent.ConfirmDeckDeletion -> this.deleteDeck()
             is DecksViewEvent.DeletionFinished -> this.finishDeckDeletion(event.id)
             is DecksViewEvent.NameChanged -> this.editDraft {
-                it.copy(name = event.name, nameError = null, requestError = null)
+                it.copy(name = event.name, nameError = null, requestError = it.cooldown)
             }
             is DecksViewEvent.VisibilityChanged -> if (current.editor?.isEditing == true) this.editDraft {
-                it.copy(visibility = event.visibility.deckVisibility, requestError = null)
+                it.copy(visibility = event.visibility.deckVisibility, requestError = it.cooldown)
             }
             DecksViewEvent.Save -> this.saveDeck()
             DecksViewEvent.DismissEditor -> this.editDraft { it.copy(isClosing = true) }
@@ -114,13 +120,14 @@ internal class DecksViewModel @Inject constructor(
     }
 
     private fun deleteDeck() {
-        val deletion = this.state.value.deckDeletion?.takeUnless { it.isDeleting } ?: return
+        val deletion = this.state.value.deckDeletion?.takeUnless { it.isDeleting || it.error?.isWaiting == true } ?: return
         this.listJob?.cancel()
         this.mViewState.update { it.copy(isLoading = false, deckDeletion = deletion.copy(isDeleting = true, error = null)) }
         this.viewModelScope.launch {
             val result = decksRepository.deleteDeck(deletion.id)
             ensureActive()
-            if (result.isSuccess) {
+            val failure = result.exceptionOrNull()
+            if (failure == null) {
                 settings.forgetCardDeck(deletion.id)
                 if (deckToLocate == deletion.id) deckToLocate = null
                 mViewState.update {
@@ -133,9 +140,8 @@ internal class DecksViewModel @Inject constructor(
                     )
                 }
             } else {
-                mViewState.update {
-                    it.copy(deckDeletion = deletion.copy(error = UiText.Resource(R.string.decks_delete_error)))
-                }
+                val error = failure.errorState(R.string.decks_delete_error)
+                mViewState.update { it.copy(deckDeletion = deletion.copy(error = error)) }
                 if (deckToLocate != null) refreshDecks()
             }
         }
@@ -160,6 +166,7 @@ internal class DecksViewModel @Inject constructor(
     private fun saveDeck() {
         val current = this.state.value
         val draft = current.editor?.takeIf { it.canEdit } ?: return
+        if (draft.cooldown != null) return
         val name = draft.nameChange
         val visibility = draft.visibilityChange
         val nameError = name?.let(::deckNameError)
@@ -176,7 +183,7 @@ internal class DecksViewModel @Inject constructor(
 
         val original = current.decks.firstOrNull { it.id == draft.deckId }
         if (draft.isEditing && original == null) {
-            this.editDraft { it.copy(requestError = UiText.Resource(R.string.decks_error_update)) }
+            this.editDraft { it.copy(requestError = ErrorViewState(UiText.Resource(R.string.network_not_found))) }
             return
         }
         if (original != null && name == null && visibility == null) {
@@ -209,11 +216,18 @@ internal class DecksViewModel @Inject constructor(
                         mViewState.update { it.copy(editor = savedDraft) }
                     }
                 },
-                onFailure = {
-                    val message = if (draft.isEditing) R.string.decks_error_update else R.string.decks_error_create
-                    mViewState.update {
-                        it.copy(editor = draft.copy(nameError = null, requestError = UiText.Resource(message)))
+                onFailure = { failure ->
+                    val reason = failure.networkFailure()
+                    val fieldError = when (reason.error) {
+                        NetworkError.CONFLICT -> R.string.decks_name_conflict
+                        NetworkError.INVALID_INPUT -> R.string.decks_name_invalid
+                        else -> null
                     }
+                    val message = if (draft.isEditing) R.string.decks_error_update else R.string.decks_error_create
+                    val failed = if (name != null && fieldError != null) {
+                        draft.copy(nameError = UiText.Resource(fieldError), invalidAttempt = draft.invalidAttempt + 1)
+                    } else draft.copy(requestError = reason.toErrorState(message))
+                    mViewState.update { it.copy(editor = failed) }
                 }
             )
         }
@@ -223,28 +237,17 @@ internal class DecksViewModel @Inject constructor(
         val current = this.state.value
         val offset = current.nextOffset ?: return
         if (current.isLoading || current.isRefreshing || current.hasDeletion) return
-
-        this.mViewState.value = current.copy(isLoading = true, loadError = null)
-        this.listJob = this.viewModelScope.launch {
-            val result = decksRepository.listDecks(limit = DecksPageSize, offset = offset, refreshCached = true)
-            ensureActive()
-            result.fold(
-                onSuccess = { page ->
-                    mViewState.update {
-                        it.copy(
-                            nextOffset = page.nextOffsetAfter(offset),
-                            isLoading = false
-                        )
-                    }
-                },
-                onFailure = { showListError(R.string.decks_error_load) }
-            )
-        }
+        this.requestPage(offset, refresh = false, pullToRefresh = false)
     }
 
     private fun refreshDecks(pullToRefresh: Boolean = false) {
         val current = this.state.value
         if (current.departingDeckId != null || current.deckDeletion?.isDeleting == true) return
+        this.requestPage(0L, refresh = true, pullToRefresh = pullToRefresh)
+    }
+
+    private fun requestPage(offset: Long, refresh: Boolean, pullToRefresh: Boolean) {
+        if (this.state.value.failure?.isWaiting == true) return
         val createdId = this.deckToLocate
         this.listJob?.cancel()
         this.refreshErrorJob?.cancel()
@@ -252,47 +255,51 @@ internal class DecksViewModel @Inject constructor(
             it.copy(
                 isLoading = !pullToRefresh,
                 isRefreshing = pullToRefresh,
-                loadError = if (pullToRefresh) it.loadError else null,
-                showsRefreshError = false
+                refreshError = null,
+                refreshErrorDeadlineMillis = null
             )
         }
         this.listJob = this.viewModelScope.launch {
-            val result = decksRepository.listDecks(limit = DecksPageSize, offset = 0L, refreshCached = true)
+            val result = decksRepository.listDecks(limit = DecksPageSize, offset = offset, refreshCached = true)
             ensureActive()
-            val page = result.getOrElse {
-                if (pullToRefresh) {
-                    showRefreshError()
+            val page = result.getOrElse { failure ->
+                val message = when {
+                    createdId != null -> R.string.decks_error_refresh_after_create
+                    offset > 0 -> R.string.decks_error_more
+                    refresh || state.value.decks.isNotEmpty() -> R.string.decks_error_refresh
+                    else -> R.string.decks_error_load
+                }
+                val error = failure.errorState(message)
+                if (refresh && state.value.decks.isNotEmpty()) {
+                    showRefreshError(error, temporary = pullToRefresh && createdId == null)
                 } else {
-                    showListError(if (createdId != null) R.string.decks_error_refresh_after_create else R.string.decks_error_refresh)
+                    mViewState.update { it.copy(isLoading = false, isRefreshing = false, pageError = error) }
                 }
                 return@launch
             }
-            deckToLocate = null
+            if (refresh) deckToLocate = null
             mViewState.update {
                 it.copy(
-                    nextOffset = page.nextOffsetAfter(0L),
+                    nextOffset = page.nextOffsetAfter(offset),
                     isLoading = false,
                     isRefreshing = false,
-                    loadError = null
+                    pageError = null
                 )
             }
         }
     }
 
-    private fun showListError(@StringRes message: Int) {
-        this.mViewState.update { it.copy(isLoading = false, loadError = UiText.Resource(message)) }
-    }
-
-    private fun showRefreshError() {
-        val deadline = if (this.state.value.decks.isEmpty()) null else
+    private fun showRefreshError(error: ErrorViewState, temporary: Boolean) {
+        val deadline = if (temporary && error.retryAtMillis == null) {
             SystemClock.uptimeMillis() + DeckRefreshErrorDurationMillis
+        } else null
         this.mViewState.update {
-            it.copy(isRefreshing = false, showsRefreshError = true, refreshErrorDeadlineMillis = deadline)
+            it.copy(isLoading = false, isRefreshing = false, refreshError = error, refreshErrorDeadlineMillis = deadline)
         }
         if (deadline != null) {
             this.refreshErrorJob = this.viewModelScope.launch {
                 delay((deadline - SystemClock.uptimeMillis()).coerceAtLeast(0L))
-                mViewState.update { it.copy(showsRefreshError = false) }
+                mViewState.update { it.copy(refreshError = null, refreshErrorDeadlineMillis = null) }
             }
         }
     }

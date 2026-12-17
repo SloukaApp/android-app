@@ -10,12 +10,16 @@ import com.slouka.app.settings.AppSettingsRepository
 import com.slouka.app.stats.StatsRepository
 import com.slouka.app.stats.StreakSnapshot
 import com.slouka.app.ui.UiText
-import com.slouka.app.ui.accountErrorMessage
+import com.slouka.app.ui.accountErrorState
+import com.slouka.app.ui.errors.ErrorViewState
+import com.slouka.app.ui.errors.errorState
 import com.slouka.app.words.WordSearchMode
 import com.slouka.app.words.WordSearchRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.text.Normalizer
+import javax.inject.Inject
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -30,8 +34,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import javax.inject.Inject
-import kotlin.time.Duration.Companion.milliseconds
 
 @HiltViewModel
 class HomeViewModel @Inject internal constructor(
@@ -51,6 +53,7 @@ class HomeViewModel @Inject internal constructor(
     private val activityOpen = savedStateHandle.getMutableStateFlow("home_activity_open", false)
     private val mSearch = MutableStateFlow(WordSearchViewState(query = query.value, mode = searchMode.value))
     private val searchTabs = mutableMapOf<WordSearchMode, WordSearchViewState>()
+    private val searchCooldowns = mutableMapOf<WordSearchMode, ErrorViewState>()
     private var searchTerm: String? = null
     private var searchJob: Job? = null
     private var reminderSync: Job? = null
@@ -180,7 +183,7 @@ class HomeViewModel @Inject internal constructor(
             }
             HomeViewEvent.AccountDestinationDismissed -> this.mAccountMenu.update { it.copy(destination = null) }
             HomeViewEvent.LogoutClicked -> this.mAccountMenu.update { menu ->
-                if (menu.isOpen && !menu.isLoggingOut && menu.destination == null) {
+                if (menu.isOpen && !menu.isLoggingOut && menu.destination == null && menu.logoutError?.isWaiting != true) {
                     menu.copy(isLogoutConfirmationOpen = true)
                 } else menu
             }
@@ -207,7 +210,7 @@ class HomeViewModel @Inject internal constructor(
         this.searchJob?.cancel()
         this.isSearchDebounced = false
         if (current.results.isNotEmpty() || (!current.isLoading && current.error == null && current.hint == null)) {
-            this.searchTabs[current.mode] = current.copy(isLoading = false, error = null)
+            this.searchTabs[current.mode] = current.copy(isLoading = false, error = current.error?.takeIf { it.isWaiting })
         }
         this.searchMode.value = mode
         val cached = this.searchTabs.remove(mode)
@@ -240,7 +243,7 @@ class HomeViewModel @Inject internal constructor(
             mode = this.searchMode.value,
             nextPage = 1.takeIf { this.searchTerm != null && !needsMoreInput },
             hint = UiText.Resource(R.string.home_search_more_characters).takeIf { needsMoreInput },
-            error = UiText.Resource(R.string.home_search_invalid_query).takeUnless { valid }
+            error = ErrorViewState(UiText.Resource(R.string.home_search_invalid_query)).takeUnless { valid }
         )
         if (search.nextPage == null) {
             this.mSearch.value = search
@@ -252,6 +255,12 @@ class HomeViewModel @Inject internal constructor(
     private fun loadSearchPage(search: WordSearchViewState = this.mSearch.value, debounce: Boolean = false) {
         val page = search.nextPage ?: return
         val term = this.searchTerm ?: return
+        val cooldown = this.searchCooldowns[search.mode]
+        if (cooldown?.isWaiting == true) {
+            this.mSearch.value = search.copy(isLoading = false, error = cooldown)
+            return
+        }
+        this.searchCooldowns.remove(search.mode)
         this.isSearchDebounced = debounce
         this.mSearch.value = search.copy(isLoading = true, hint = null, error = null)
         this.searchJob = this.viewModelScope.launch {
@@ -279,10 +288,10 @@ class HomeViewModel @Inject internal constructor(
                         )
                     }
                 },
-                onFailure = {
-                    mSearch.update {
-                        it.copy(isLoading = false, error = UiText.Resource(R.string.home_search_error))
-                    }
+                onFailure = { failure ->
+                    val error = failure.errorState(R.string.home_search_error)
+                    if (error.isWaiting) searchCooldowns[search.mode] = error
+                    mSearch.update { it.copy(isLoading = false, error = error) }
                 }
             )
         }
@@ -293,7 +302,7 @@ class HomeViewModel @Inject internal constructor(
 
     private fun logout() {
         val menu = this.mAccountMenu.value
-        if (!menu.isLogoutConfirmationOpen || menu.isLoggingOut) return
+        if (!menu.isLogoutConfirmationOpen || menu.isLoggingOut || menu.logoutError?.isWaiting == true) return
 
         this.mAccountMenu.value = menu.copy(
             logoutPhase = LogoutPhase.REQUESTING,
@@ -305,7 +314,7 @@ class HomeViewModel @Inject internal constructor(
             this@HomeViewModel.mAccountMenu.value = this@HomeViewModel.accountRepository.logout().fold(
                 onSuccess = { HomeAccountMenuState(isOpen = true, logoutPhase = LogoutPhase.CONFIRMED) },
                 onFailure = { failure ->
-                    val message = failure.accountErrorMessage(R.string.account_menu_error_logout)
+                    val message = failure.accountErrorState(R.string.account_menu_error_logout)
                     HomeAccountMenuState(isOpen = true, logoutError = message)
                 }
             )

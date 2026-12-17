@@ -15,8 +15,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -57,6 +59,8 @@ import com.slouka.app.R
 import com.slouka.app.decks.Deck
 import com.slouka.app.decks.SharedDeck
 import com.slouka.app.decks.SharedDeckCard
+import com.slouka.app.ui.UiText
+import com.slouka.app.ui.errors.ErrorViewState
 import com.slouka.app.ui.screens.home.parts.DeckCardAnchor
 import com.slouka.app.ui.screens.home.parts.DeckStackArtwork
 import com.slouka.app.ui.screens.home.parts.DeckStackMotion
@@ -68,6 +72,10 @@ import com.slouka.app.ui.views.buttons.PrimaryButtonLabel
 import com.slouka.app.ui.views.cards.DeckCardDetailsDialog
 import com.slouka.app.ui.views.cards.DeckWordAnchor
 import com.slouka.app.ui.views.cards.DeckWordRow
+import com.slouka.app.ui.views.errors.ErrorNotice
+import com.slouka.app.ui.views.errors.ErrorPlaceholder
+import com.slouka.app.ui.views.errors.rememberRetrySeconds
+import com.slouka.app.ui.views.errors.retryLabel
 import com.slouka.app.ui.views.fadeScrollEdges
 import com.slouka.app.ui.views.settings.GroupedListDefaults
 import kotlinx.coroutines.flow.first
@@ -149,11 +157,7 @@ internal fun SharedDeckScreen(
                                 PrimaryButtonLabel(stringResource(R.string.shared_deck_copy))
                             }
                         } else {
-                            Text(
-                                stringResource(R.string.shared_deck_copied_refresh_error),
-                                style = MaterialTheme.typography.bodyMedium,
-                                textAlign = TextAlign.Center
-                            )
+                            ErrorNotice(ErrorViewState(UiText.Resource(R.string.shared_deck_copied_refresh_error)))
                             Button(onClick = onMyDecks, modifier = Modifier.fillMaxWidth()) {
                                 PrimaryButtonLabel(stringResource(R.string.shared_deck_my_decks))
                             }
@@ -167,7 +171,7 @@ internal fun SharedDeckScreen(
             if (state.cards.isNotEmpty()) {
                 SharedDeckCards(state, onEvent, list, gathering, Modifier.fillMaxSize())
             } else {
-                Box(Modifier.padding(horizontal = 24.dp).graphicsLayer { alpha = gathering?.cardsVisibility ?: 1f }) {
+                Box(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).graphicsLayer { alpha = gathering?.cardsVisibility ?: 1f }) {
                     when {
                         state.loadError != null -> SharedDeckLoadError(state, onEvent)
                         state.isLoading -> CircularProgressIndicator()
@@ -267,12 +271,7 @@ private fun SharedDeckCards(
 @Composable
 private fun SharedDeckLoadError(state: SharedDeckViewState, onEvent: (SharedDeckViewEvent) -> Unit) {
     val error = state.loadError ?: return
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(error.resolve(), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.error)
-        TextButton(onClick = { onEvent(SharedDeckViewEvent.Retry) }) {
-            Text(stringResource(R.string.decks_retry))
-        }
-    }
+    ErrorPlaceholder(error, onRetry = { onEvent(SharedDeckViewEvent.Retry) }, compact = state.cards.isNotEmpty())
 }
 
 @Composable
@@ -282,7 +281,8 @@ private fun CopySharedDeckDialog(
     onEvent: (SharedDeckViewEvent) -> Unit
 ) {
     val dismiss = { onEvent(SharedDeckViewEvent.DismissCopy) }
-    val submit = { onEvent(SharedDeckViewEvent.ConfirmCopy) }
+    val seconds = rememberRetrySeconds(state.copyError)
+    val submit = { if (seconds == 0) onEvent(SharedDeckViewEvent.ConfirmCopy) }
     AlertDialog(
         onDismissRequest = dismiss,
         properties = DialogProperties(dismissOnBackPress = !state.isCopying, dismissOnClickOutside = !state.isCopying),
@@ -303,13 +303,13 @@ private fun CopySharedDeckDialog(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { submit() })
                 )
-                state.copyError?.let { Text(it.resolve(), color = MaterialTheme.colorScheme.error) }
+                state.copyError?.let { ErrorNotice(it) }
             }
         },
         confirmButton = {
-            TextButton(onClick = submit, enabled = !state.isCopying) {
+            TextButton(onClick = submit, enabled = !state.isCopying && seconds == 0) {
                 if (state.isCopying) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                else Text(stringResource(R.string.shared_deck_copy))
+                else Text(retryLabel(R.string.shared_deck_copy, seconds))
             }
         },
         dismissButton = {

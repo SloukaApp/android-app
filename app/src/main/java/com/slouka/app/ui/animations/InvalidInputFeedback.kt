@@ -6,9 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -16,7 +16,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun Modifier.rememberInvalidInputFeedback(attempt: Int): Modifier {
+internal fun Modifier.rememberInvalidInputFeedback(attempt: Int, vibrate: Boolean = true): Modifier {
     val offset = remember { Animatable(0f) }
     val haptics = LocalHapticFeedback.current
     var lastAttempt by rememberSaveable { mutableIntStateOf(0) }
@@ -25,7 +25,7 @@ internal fun Modifier.rememberInvalidInputFeedback(attempt: Int): Modifier {
         if (attempt == 0) lastAttempt = 0
         if (attempt > lastAttempt) {
             lastAttempt = attempt
-            haptics.performHapticFeedback(HapticFeedbackType.Reject)
+            if (vibrate) haptics.performHapticFeedback(HapticFeedbackType.Reject)
             offset.snapTo(0f)
             offset.animateTo(0f, keyframes {
                 durationMillis = 260

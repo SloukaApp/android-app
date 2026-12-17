@@ -11,7 +11,7 @@ import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFact
 import com.slouka.app.account.crypto.SecureAccountStorage
 import com.slouka.app.account.crypto.StorageCryptoEngine
 import com.slouka.app.account.session.AccountDataRequests
-import com.slouka.app.account.session.SessionManager
+import com.slouka.app.account.session.testSessionManager
 import com.slouka.app.decks.Deck
 import com.slouka.app.decks.DeckCard
 import com.slouka.app.decks.DeckCardCounts
@@ -212,7 +212,7 @@ class PracticeRepositoryTest {
             .build()
         val prefs = this.context.getSharedPreferences("practice-test-${UUID.randomUUID()}", Context.MODE_PRIVATE)
         val storage = SecureAccountStorage(StorageCryptoEngine(), prefs)
-        val session = SessionManager { storage }.apply { saveTokens("test-access", "test-refresh") }
+        val session = testSessionManager(storage)
         return retrofit to AccountDataRequests(retrofit.create(AccountApi::class.java), session)
     }
 

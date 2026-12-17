@@ -5,7 +5,7 @@ import com.slouka.app.practice.PracticeMode
 import com.slouka.app.practice.PracticeSession
 import com.slouka.app.practice.PracticeSessionCard
 import com.slouka.app.practice.ReviewGrade
-import com.slouka.app.ui.UiText
+import com.slouka.app.ui.errors.ErrorViewState
 
 internal data class PracticeRunViewState(
     val deck: Deck,
@@ -18,7 +18,7 @@ internal data class PracticeRunViewState(
     val isSubmitting: Boolean = false,
     val isClosing: Boolean = false,
     val finishConfirmation: PracticeFinishViewState? = null,
-    val error: UiText? = null
+    val error: ErrorViewState? = null
 ) {
     val card: PracticeSessionCard? get() = session?.cards?.firstOrNull { it.id == cardId }
     val grade: ReviewGrade? get() = card?.grade ?: card?.pendingGrade ?: chosenGrade

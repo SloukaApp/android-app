@@ -8,7 +8,7 @@ import com.slouka.app.account.AccountRepository
 import com.slouka.app.account.exceptions.AccountRequestException
 import com.slouka.app.account.validation.AuthFormValidator
 import com.slouka.app.account.validation.FormField
-import com.slouka.app.ui.UiText
+import com.slouka.app.ui.accountErrorMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.net.HttpURLConnection.HTTP_UNAUTHORIZED
 import javax.inject.Inject
@@ -140,9 +140,6 @@ internal class PasswordResetViewModel @Inject constructor(
 
     private suspend fun showRequestError(phase: PasswordResetPhase, failure: Throwable, @StringRes fallback: Int) {
         this.mViewState.update { it.copy(phase = phase) }
-        val message = if ((failure as? AccountRequestException)?.statusCode == 429) {
-            R.string.auth_error_rate_limit
-        } else fallback
-        this.mViewEffect.send(PasswordResetViewEffect.ShowError(UiText.Resource(message)))
+        this.mViewEffect.send(PasswordResetViewEffect.ShowError(failure.accountErrorMessage(fallback)))
     }
 }

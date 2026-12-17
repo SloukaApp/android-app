@@ -11,8 +11,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -30,7 +30,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -73,9 +72,14 @@ import com.slouka.app.ui.animations.revealContainer
 import com.slouka.app.ui.screens.wordcard.model.WordCardDeck
 import com.slouka.app.ui.screens.wordcard.model.WordCardEditorViewEvent
 import com.slouka.app.ui.screens.wordcard.model.WordCardEditorViewState
+import com.slouka.app.ui.screens.wordcard.model.WordCardField
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.views.buttons.PrimaryButtonLabel
 import com.slouka.app.ui.views.cards.WordCardAnchor
+import com.slouka.app.ui.views.errors.rememberRetrySeconds
+import com.slouka.app.ui.views.errors.retryLabel
+import com.slouka.app.ui.views.snackbars.SlidingSnackbarHost
+import com.slouka.app.ui.views.snackbars.rememberErrorSnackbar
 import com.slouka.app.words.WordMeaning
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
@@ -185,8 +189,10 @@ private fun WordCardEditor(
     onEvent: (WordCardEditorViewEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val snackbar = rememberErrorSnackbar(state.error)
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        snackbarHost = { SlidingSnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = {
@@ -205,7 +211,9 @@ private fun WordCardEditor(
             modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            OutlinedTextField(
+            WordCardTextField(
+                state = state,
+                field = WordCardField.Word,
                 value = state.word,
                 onValueChange = { onEvent(WordCardEditorViewEvent.WordChanged(it)) },
                 modifier = Modifier.fillMaxWidth(),
@@ -216,9 +224,9 @@ private fun WordCardEditor(
             )
             state.meanings.forEachIndexed { index, meaning ->
                 WordCardMeaningFields(
+                    state = state,
                     meaning = meaning,
                     index = index,
-                    isEditing = state.isEditing,
                     canRemove = !state.isEditing && state.meanings.size > 1,
                     enabled = !state.isSaving,
                     onEvent = onEvent
@@ -230,7 +238,9 @@ private fun WordCardEditor(
                     Text(stringResource(R.string.word_card_editor_add_meaning), Modifier.padding(start = 8.dp))
                 }
             }
-            OutlinedTextField(
+            WordCardTextField(
+                state = state,
+                field = WordCardField.Note,
                 value = state.note,
                 onValueChange = { onEvent(WordCardEditorViewEvent.NoteChanged(it)) },
                 modifier = Modifier.fillMaxWidth(),
@@ -285,21 +295,20 @@ private fun WordCardEditorActions(state: WordCardEditorViewState, onEvent: (Word
                     content = deckRow
                 )
             }
-            state.error?.let { error ->
-                Text(error.resolve(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            }
+            val seconds = rememberRetrySeconds(state.error)
             Button(
                 onClick = {
                     focusManager.clearFocus()
                     onEvent(WordCardEditorViewEvent.Save)
                 },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = state.deck != null && !state.isSaving
+                enabled = state.deck != null && !state.isSaving && seconds == 0
             ) {
                 if (state.isSaving) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 } else {
-                    PrimaryButtonLabel(stringResource(if (state.isEditing) R.string.decks_save else R.string.word_card_editor_save))
+                    val action = if (state.isEditing) R.string.decks_save else R.string.word_card_editor_save
+                    PrimaryButtonLabel(retryLabel(action, seconds))
                 }
             }
         }

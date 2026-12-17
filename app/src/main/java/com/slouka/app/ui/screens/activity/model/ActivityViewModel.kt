@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.slouka.app.R
 import com.slouka.app.stats.ActivityMonth
 import com.slouka.app.stats.StatsRepository
-import com.slouka.app.ui.UiText
+import com.slouka.app.ui.errors.errorState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.Calendar
 import javax.inject.Inject
@@ -22,6 +22,7 @@ internal class ActivityViewModel @Inject constructor(private val repository: Sta
     val state = this.mState.asStateFlow()
 
     fun onEvent(event: ActivityViewEvent) {
+        if (this.state.value.error?.isWaiting == true) return
         when (event) {
             ActivityViewEvent.OPENED -> this.loadSummary()
             ActivityViewEvent.PREVIOUS_MONTH -> this.changeMonth(-1)
@@ -38,9 +39,9 @@ internal class ActivityViewModel @Inject constructor(private val repository: Sta
         val previous = this.state.value
         this.mState.value = ActivityViewState()
         this.loadJob = this.viewModelScope.launch {
-            val summary = repository.getSummary().getOrNull()
-            if (summary == null) {
-                mState.update { it.copy(isLoading = false, error = UiText.Resource(R.string.activity_summary_error)) }
+            val summary = repository.getSummary().getOrElse { failure ->
+                val error = failure.errorState(R.string.activity_summary_error)
+                mState.update { it.copy(isLoading = false, error = error) }
                 return@launch
             }
             val latest = ActivityMonth.fromDate(summary.streak.today)
@@ -66,12 +67,14 @@ internal class ActivityViewModel @Inject constructor(private val repository: Sta
     }
 
     private suspend fun fetchCalendar(month: ActivityMonth) {
-        val calendar = this.repository.getCalendar(month).getOrNull()
+        val result = this.repository.getCalendar(month)
+        val calendar = result.getOrNull()
+        val error = result.exceptionOrNull()?.errorState(R.string.activity_calendar_error)
         this.mState.update {
             if (it.month != month) it else it.copy(
                 calendar = calendar,
                 isLoading = false,
-                error = UiText.Resource(R.string.activity_calendar_error).takeIf { calendar == null }
+                error = error
             )
         }
         if (calendar == null) return

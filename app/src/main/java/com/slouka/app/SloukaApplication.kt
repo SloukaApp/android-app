@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.slouka.app.settings.AppLanguagePreferences
+import com.slouka.app.settings.AppSettingsPreferences
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 
@@ -16,6 +17,7 @@ class SloukaApplication : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        AppSettingsPreferences.migrate(this)
         AppLanguagePreferences.migrate(this)
     }
 }

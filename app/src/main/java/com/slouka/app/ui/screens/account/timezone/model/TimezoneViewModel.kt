@@ -4,8 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.slouka.app.R
 import com.slouka.app.account.AccountRepository
-import com.slouka.app.ui.UiText
-import com.slouka.app.ui.accountErrorMessage
+import com.slouka.app.ui.accountErrorState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.TimeZone
 import javax.inject.Inject
@@ -40,9 +39,11 @@ internal class TimezoneViewModel @Inject constructor(private val repository: Acc
             }
             is TimezoneViewEvent.Selected -> this.mState.update {
                 if (it.isSaving || it.saved || event.timezone !in this.zones) it
-                else it.copy(selection = event.timezone, error = null)
+                else it.copy(selection = event.timezone, error = it.error?.takeIf { error -> error.isWaiting })
             }
-            TimezoneViewEvent.Retry -> if (!this.state.value.isLoading && this.state.value.savedTimezone == null) this.load()
+            TimezoneViewEvent.Retry -> if (this.state.value.error?.isWaiting != true && this.state.value.savedTimezone == null &&
+                !this.state.value.isLoading
+            ) this.load()
             TimezoneViewEvent.Save -> this.save()
         }
     }
@@ -55,7 +56,7 @@ internal class TimezoneViewModel @Inject constructor(private val repository: Acc
                     mState.update { it.copy(savedTimezone = timezone, selection = timezone, isLoading = false) }
                 },
                 onFailure = { failure ->
-                    mState.update { it.copy(isLoading = false, error = failure.accountErrorMessage(R.string.timezone_load_error)) }
+                    mState.update { it.copy(isLoading = false, error = failure.accountErrorState(R.string.timezone_load_error)) }
                 }
             )
         }
@@ -64,7 +65,7 @@ internal class TimezoneViewModel @Inject constructor(private val repository: Acc
     private fun save() {
         val current = this.state.value
         val timezone = current.selection ?: return
-        if (!current.canSave) return
+        if (!current.canSave || current.error?.isWaiting == true) return
         this.mState.update { it.copy(isSaving = true, error = null) }
         this.viewModelScope.launch {
             repository.updateTimezone(timezone).fold(
@@ -72,7 +73,7 @@ internal class TimezoneViewModel @Inject constructor(private val repository: Acc
                     mState.update { it.copy(savedTimezone = updated, selection = updated, isSaving = false, saved = true) }
                 },
                 onFailure = { failure ->
-                    mState.update { it.copy(isSaving = false, error = failure.accountErrorMessage(R.string.timezone_save_error)) }
+                    mState.update { it.copy(isSaving = false, error = failure.accountErrorState(R.string.timezone_save_error)) }
                 }
             )
         }

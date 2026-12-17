@@ -6,6 +6,7 @@ import com.slouka.app.R
 import com.slouka.app.notifications.ReminderRepository
 import com.slouka.app.settings.AppLanguage
 import com.slouka.app.settings.AppSettingsRepository
+import com.slouka.app.ui.accountErrorState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,15 +40,16 @@ class AppSettingsViewModel @Inject internal constructor(
     }
 
     internal fun syncReminder(minutes: Int? = this.pendingMinutes) {
-        if (this.mReminderState.value.saving) return
+        if (this.mReminderState.value.saving || this.mReminderState.value.error?.isWaiting == true) return
         this.pendingMinutes = minutes
         this.mReminderState.update { it.copy(saving = true, error = null) }
         this.viewModelScope.launch {
             val result = reminders.sync(minutes)
             if (result.isSuccess) pendingMinutes = null
-            val error = if (minutes == null) R.string.reminder_load_error else R.string.reminder_save_error
+            val message = if (minutes == null) R.string.reminder_load_error else R.string.reminder_save_error
+            val error = result.exceptionOrNull()?.accountErrorState(message)
             mReminderState.update {
-                it.copy(settings = reminders.localSettings(), saving = false, error = error.takeIf { result.isFailure })
+                it.copy(settings = reminders.localSettings(), saving = false, error = error)
             }
         }
     }

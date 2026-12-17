@@ -1,11 +1,14 @@
-package com.slouka.app.ui.screens.home.parts
+package com.slouka.app.ui.views.errors
 
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,26 +26,32 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.slouka.app.R
-import com.slouka.app.ui.screens.home.model.DeckRefreshErrorDurationMillis
 
 @Composable
-internal fun DeckRefreshRetryButton(deadlineMillis: Long, enabled: Boolean, onRetry: () -> Unit) {
-    val remaining = remember(deadlineMillis) { mutableFloatStateOf(remainingFraction(deadlineMillis)) }
+internal fun ErrorRetryAction(
+    seconds: Int,
+    enabled: Boolean,
+    onRetry: () -> Unit,
+    deadlineMillis: Long? = null,
+    durationMillis: Long = 0L
+) {
+    val remaining = remember(deadlineMillis) { mutableFloatStateOf(remainingFraction(deadlineMillis, durationMillis)) }
     LaunchedEffect(deadlineMillis) {
         while (remaining.floatValue > 0f) {
-            withFrameNanos { remaining.floatValue = remainingFraction(deadlineMillis) }
+            withFrameNanos { remaining.floatValue = remainingFraction(deadlineMillis, durationMillis) }
         }
     }
 
     val colors = MaterialTheme.colorScheme
-    val fill = colors.primary.copy(alpha = 0.22f)
+    val fill = colors.errorContainer.copy(alpha = 0.24f)
     TextButton(
         onClick = onRetry,
-        enabled = enabled,
+        enabled = enabled && seconds == 0,
         colors = ButtonDefaults.textButtonColors(
-            containerColor = colors.surfaceContainerHigh,
-            contentColor = colors.onSurface,
-            disabledContainerColor = colors.surfaceContainerHigh
+            containerColor = colors.onErrorContainer,
+            contentColor = colors.errorContainer,
+            disabledContainerColor = colors.onErrorContainer.copy(alpha = 0.14f),
+            disabledContentColor = colors.onErrorContainer
         ),
         contentPadding = PaddingValues(0.dp)
     ) {
@@ -57,10 +66,13 @@ internal fun DeckRefreshRetryButton(deadlineMillis: Long, enabled: Boolean, onRe
                 .padding(ButtonDefaults.TextButtonContentPadding),
             contentAlignment = Alignment.Center
         ) {
-            Text(stringResource(R.string.decks_retry))
+            if (seconds > 0) {
+                Text(stringResource(R.string.network_retry_seconds, seconds))
+            } else Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.network_retry))
         }
     }
 }
 
-private fun remainingFraction(deadlineMillis: Long): Float =
-    ((deadlineMillis - SystemClock.uptimeMillis()).toFloat() / DeckRefreshErrorDurationMillis).coerceIn(0f, 1f)
+private fun remainingFraction(deadlineMillis: Long?, durationMillis: Long): Float =
+    if (deadlineMillis == null || durationMillis <= 0L) 0f else
+    ((deadlineMillis - SystemClock.uptimeMillis()).toFloat() / durationMillis).coerceIn(0f, 1f)

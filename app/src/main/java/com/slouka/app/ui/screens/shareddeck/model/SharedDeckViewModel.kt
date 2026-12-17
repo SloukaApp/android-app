@@ -8,6 +8,7 @@ import com.slouka.app.R
 import com.slouka.app.decks.DecksRepository
 import com.slouka.app.decks.SharedDeckCard
 import com.slouka.app.ui.UiText
+import com.slouka.app.ui.errors.errorState
 import com.slouka.app.ui.navigation.SharedDeckRoute
 import com.slouka.app.ui.validation.deckNameError
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -49,7 +50,7 @@ internal class SharedDeckViewModel @Inject constructor(
             }
             SharedDeckViewEvent.RetryCardDetails -> {
                 val opened = current.openedCard ?: return
-                if (opened.loadError != null && !opened.isClosing) this.loadCardDetails(opened.card)
+                if (opened.loadError?.isWaiting == false && !opened.isClosing) this.loadCardDetails(opened.card)
             }
             SharedDeckViewEvent.DismissCardDetails -> {
                 this.cardDetailsJob?.cancel()
@@ -65,7 +66,7 @@ internal class SharedDeckViewModel @Inject constructor(
                 this.mState.update { it.copy(copyName = null, nameError = null, copyError = null) }
             }
             is SharedDeckViewEvent.CopyNameChanged -> if (!current.isCopying && current.copyName != null) {
-                this.mState.update { it.copy(copyName = event.name, nameError = null, copyError = null) }
+                this.mState.update { it.copy(copyName = event.name, nameError = null, copyError = it.copyError?.takeIf { error -> error.isWaiting }) }
             }
             SharedDeckViewEvent.ConfirmCopy -> this.copyDeck()
         }
@@ -80,7 +81,7 @@ internal class SharedDeckViewModel @Inject constructor(
                 val opened = state.openedCard?.takeIf { it.card.id == card.id && !it.isClosing } ?: return@update state
                 val updated = result.fold(
                     onSuccess = { opened.copy(card = it.card, meanings = it.meanings) },
-                    onFailure = { opened.copy(loadError = UiText.Resource(R.string.deck_card_details_error)) }
+                    onFailure = { opened.copy(loadError = it.errorState(R.string.deck_card_details_error)) }
                 )
                 state.copy(openedCard = updated)
             }
@@ -90,7 +91,7 @@ internal class SharedDeckViewModel @Inject constructor(
     private fun loadPage() {
         val current = this.state.value
         val offset = current.nextOffset ?: return
-        if (current.isLoading) return
+        if (current.isLoading || current.loadError?.isWaiting == true) return
 
         this.mState.update { it.copy(isLoading = true, loadError = null) }
         this.viewModelScope.launch {
@@ -120,7 +121,11 @@ internal class SharedDeckViewModel @Inject constructor(
 
     private fun showLoadError(error: Throwable) {
         val unavailable = (error as? HttpException)?.code() in listOf(HTTP_NOT_FOUND, HTTP_FORBIDDEN)
-        val message = this.readError(error)
+        val message = when ((error as? HttpException)?.code()) {
+            HTTP_NOT_FOUND -> error.errorState(R.string.shared_deck_unavailable).copy(description = null)
+            HTTP_FORBIDDEN -> error.errorState(R.string.shared_deck_verification_required).copy(description = null)
+            else -> error.errorState(R.string.shared_deck_load_error)
+        }
         if (unavailable) this.cardDetailsJob?.cancel()
         this.mState.update {
             if (unavailable) {
@@ -133,7 +138,7 @@ internal class SharedDeckViewModel @Inject constructor(
     private fun copyDeck() {
         val current = this.state.value
         val name = current.copyName?.trim() ?: return
-        if (current.isCopying || current.clonedDeck != null || current.deck == null) return
+        if (current.isCopying || current.clonedDeck != null || current.deck == null || current.copyError?.isWaiting == true) return
         val error = deckNameError(name)
         if (error != null) {
             this.mState.update { it.copy(nameError = UiText.Resource(error), copyError = null) }
@@ -158,7 +163,7 @@ internal class SharedDeckViewModel @Inject constructor(
                             mState.update { it.copy(isCopying = false) }
                         }
                         else -> mState.update {
-                            it.copy(isCopying = false, copyError = UiText.Resource(R.string.shared_deck_copy_error))
+                            it.copy(isCopying = false, copyError = failure.errorState(R.string.shared_deck_copy_error))
                         }
                     }
                 }
@@ -166,11 +171,4 @@ internal class SharedDeckViewModel @Inject constructor(
         }
     }
 
-    private fun readError(error: Throwable) = UiText.Resource(
-        when ((error as? HttpException)?.code()) {
-            HTTP_NOT_FOUND -> R.string.shared_deck_unavailable
-            HTTP_FORBIDDEN -> R.string.shared_deck_verification_required
-            else -> R.string.shared_deck_load_error
-        }
-    )
 }

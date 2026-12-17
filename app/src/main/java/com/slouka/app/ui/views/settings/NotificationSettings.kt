@@ -45,6 +45,8 @@ import com.slouka.app.notifications.ReminderSettings
 import com.slouka.app.ui.screens.settings.model.ReminderViewState
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.views.decos.AnimatedNotificationBell
+import com.slouka.app.ui.views.errors.RetryErrorBanner
+import com.slouka.app.ui.views.errors.rememberRetrySeconds
 import java.util.Calendar
 
 @Composable
@@ -63,6 +65,7 @@ internal fun NotificationSettings(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { onPermissionChanged() }
 
     val settings = state.settings
+    val seconds = rememberRetrySeconds(state.error)
     val enabled = settings?.enabled == true
     var picking by rememberSaveable { mutableStateOf(false) }
     val toggle: (Boolean) -> Unit = { checked ->
@@ -109,7 +112,7 @@ internal fun NotificationSettings(
                         else Text(DateFormat.getTimeFormat(context).format(time.time), color = MaterialTheme.colorScheme.primary)
                     },
                     colors = GroupedListDefaults.itemColors(),
-                    modifier = Modifier.clickable(enabled = !state.saving) { picking = true }
+                    modifier = Modifier.clickable(enabled = !state.saving && seconds == 0) { picking = true }
                 )
             }
         }
@@ -127,8 +130,7 @@ internal fun NotificationSettings(
             }) { Text(stringResource(R.string.reminder_open_settings)) }
         }
         state.error?.let {
-            Text(stringResource(it), Modifier.padding(8.dp), color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = onRetry) { Text(stringResource(R.string.reminder_retry)) }
+            RetryErrorBanner(it, onRetry, modifier = Modifier.padding(top = 8.dp), enabled = !state.saving)
         }
     }
     if (picking && settings != null && enabled) {

@@ -4,6 +4,18 @@
     <string name="common_cancel">Скасаваць</string>
     <string name="common_delete">Выдаліць</string>
 
+    <!-- Network errors and retry actions -->
+    <string name="network_connection">Праверце злучэнне з інтэрнэтам і паспрабуйце яшчэ раз.</string>
+    <string name="network_timeout">Сервер не паспеў адказаць.</string>
+    <string name="network_server">Сервер часова недаступны. Паспрабуйце крыху пазней.</string>
+    <string name="network_forbidden">У вас няма дазволу на гэта дзеянне.</string>
+    <string name="network_not_found">Гэты элемент больш недаступны.</string>
+    <string name="network_conflict">Даныя змяніліся. Абнавіце іх і паспрабуйце яшчэ раз.</string>
+    <string name="network_invalid_input">Праверце ўведзеныя даныя.</string>
+    <string name="network_retry_seconds">%1$d с</string>
+    <string name="network_retry_in">Паўтарыць праз %1$d с</string>
+    <string name="network_retry">Паўтарыць</string>
+
     <!-- Shared fields and validation for authentication and password screens -->
     <string name="auth_email">Электронная пошта</string>
     <string name="auth_password">Пароль</string>
@@ -135,15 +147,15 @@
     <string name="practice_finish_title">Завяршыць практыку датэрмінова?</string>
     <string name="practice_finish_message">Вашы ацэнкі захаваюцца. Астатнія карткі можна будзе паўтарыць падчас новай практыкі. Каб працягнуць гэтую практыку пазней, націсніце «Скасаваць» і вярніцеся назад.</string>
     <string name="practice_finish">Завяршыць</string>
-    <string name="practice_finish_error">Не атрымалася пацвердзіць завяршэнне практыкі. Паспрабуйце яшчэ раз.</string>
+    <string name="practice_finish_error">Не атрымалася пацвердзіць завяршэнне практыкі.</string>
     <string name="practice_interrupted">Практыка завершана датэрмінова</string>
     <string name="practice_reviewed">Паўторана картак: %1$d з %2$d</string>
     <string name="practice_perfect">Бездакорны вынік!</string>
     <string name="practice_success_rate">%1$s паспяховых адказаў</string>
     <string name="practice_summary">Паспяховых адказаў: %1$d з %2$d.</string>
     <string name="practice_back_home">На галоўную</string>
-    <string name="practice_load_error">Не атрымалася загрузіць карткі для практыкі. Паспрабуйце яшчэ раз.</string>
-    <string name="practice_rate_error">Не атрымалася захаваць ацэнку. Паспрабуйце яшчэ раз.</string>
+    <string name="practice_load_error">Не атрымалася загрузіць карткі для практыкі.</string>
+    <string name="practice_rate_error">Не атрымалася захаваць ацэнку.</string>
     <string name="practice_rate_pending">Ацэнка захавана на прыладзе. Чакаем пацвярджэння ад сервера.</string>
 
     <!-- DecksPageView and shared deck picker -->
@@ -161,10 +173,12 @@
     <string name="decks_delete">Выдаліць калоду</string>
     <string name="decks_delete_title">Выдаліць калоду?</string>
     <string name="decks_delete_message">Калода «%1$s» і ўсе яе карткі будуць выдалены назаўсёды.</string>
-    <string name="decks_delete_error">Не атрымалася выдаліць калоду. Паспрабуйце яшчэ раз.</string>
+    <string name="decks_delete_error">Не атрымалася выдаліць калоду.</string>
+    <string name="decks_cached">Паказваюцца захаваныя калоды.</string>
+    <string name="decks_error_more">Не атрымалася загрузіць наступныя калоды.</string>
+    <string name="decks_name_conflict">У вас ужо ёсць калода з такой назвай.</string>
     <string name="decks_error_load">Не атрымалася загрузіць калоды.</string>
     <string name="decks_error_refresh">Не атрымалася абнавіць калоды.</string>
-    <string name="decks_retry">Паспрабаваць яшчэ раз</string>
 
     <!-- Shared deck preview and copy -->
     <string name="shared_deck_title">Агульная калода</string>
@@ -181,6 +195,7 @@
 
     <!-- DeckCardsScreen -->
     <string name="deck_cards_empty">У калодзе пакуль няма картак. Націсніце «+», каб дадаць першую.</string>
+    <string name="deck_cards_cached">Паказваюцца захаваныя карткі.</string>
     <string name="deck_cards_error_load">Не атрымалася загрузіць карткі.</string>
     <string name="deck_cards_new">Новая</string>
     <string name="deck_card_details_open">Паглядзець звесткі пра картку</string>
@@ -191,7 +206,7 @@
     <string name="deck_card_delete">Выдаліць картку</string>
     <string name="deck_card_delete_title">Выдаліць картку?</string>
     <string name="deck_card_delete_message">Картка «%1$s» будзе выдалена з гэтай калоды.</string>
-    <string name="deck_card_delete_error">Не атрымалася выдаліць картку. Паспрабуйце яшчэ раз.</string>
+    <string name="deck_card_delete_error">Не атрымалася выдаліць картку.</string>
 
     <!-- CardLearningProgressSection -->
     <string name="deck_progress_title">Прагрэс вывучэння</string>
@@ -252,8 +267,8 @@
     <string name="decks_name_required">Увядзіце назву калоды.</string>
     <string name="decks_name_too_long">Увядзіце не больш за 100 знакаў.</string>
     <string name="decks_name_invalid">Назва калоды змяшчае недапушчальны знак.</string>
-    <string name="decks_error_create">Не атрымалася стварыць калоду. Паспрабуйце яшчэ раз.</string>
-    <string name="decks_error_update">Не атрымалася захаваць змены ў калодзе. Паспрабуйце яшчэ раз.</string>
+    <string name="decks_error_create">Не атрымалася стварыць калоду.</string>
+    <string name="decks_error_update">Не атрымалася захаваць змены ў калодзе.</string>
     <string name="decks_error_refresh_after_create">Калода створана. Не атрымалася абнавіць спіс.</string>
 
     <!-- HomeWordSearch -->
@@ -278,7 +293,6 @@
     </plurals>
     <string name="home_search_error">Не атрымалася выканаць пошук. Паспрабуйце пазней.</string>
     <string name="home_search_invalid_query">Увядзіце да 200 знакаў у адзін радок.</string>
-    <string name="home_search_retry">Паспрабаваць яшчэ раз</string>
     <string name="home_search_load_more">Загрузіць яшчэ</string>
 
     <!-- AccountQuickMenu and AccountScreen -->
@@ -329,7 +343,6 @@
     <string name="reminder_open_settings">Адкрыць налады апавяшчэнняў</string>
     <string name="reminder_load_error">Не ўдалося сінхранізаваць час напаміну.</string>
     <string name="reminder_save_error">Не ўдалося захаваць новы час. Пакуль дзейнічае папярэдні.</string>
-    <string name="reminder_retry">Паўтарыць спробу</string>
 
     <!-- Practice reminders -->
     <string name="reminder_channel">Напаміны пра практыку</string>
@@ -361,7 +374,6 @@
     <string name="sessions_error_load">Не атрымалася загрузіць сеансы.</string>
     <string name="sessions_error_end">Не атрымалася скончыць гэты сеанс. Паспрабуйце яшчэ раз.</string>
     <string name="sessions_error_not_found">Гэты сеанс больш недаступны.</string>
-    <string name="sessions_retry">Паспрабаваць яшчэ раз</string>
     <string name="sessions_sign_out_all">Выйсці на ўсіх прыладах</string>
     <string name="sessions_sign_out_all_details">У тым ліку на гэтай прыладзе</string>
     <string name="sessions_error_sign_out_all">Не атрымалася выйсці на ўсіх прыладах. Паспрабуйце яшчэ раз.</string>

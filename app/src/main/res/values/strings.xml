@@ -5,6 +5,18 @@
     <string name="common_cancel">Cancel</string>
     <string name="common_delete">Delete</string>
 
+    <!-- Network errors and retry actions -->
+    <string name="network_connection">Check your internet connection and try again.</string>
+    <string name="network_timeout">The server took too long to respond.</string>
+    <string name="network_server">The server is temporarily unavailable. Try again soon.</string>
+    <string name="network_forbidden">You don’t have permission to do this.</string>
+    <string name="network_not_found">This item is no longer available.</string>
+    <string name="network_conflict">The data has changed. Refresh and try again.</string>
+    <string name="network_invalid_input">Check the information you entered.</string>
+    <string name="network_retry_seconds">%1$d s</string>
+    <string name="network_retry_in">Retry in %1$d s</string>
+    <string name="network_retry">Retry</string>
+
     <!-- Shared fields and validation for authentication and password screens -->
     <string name="auth_email">Email</string>
     <string name="auth_password">Password</string>
@@ -136,15 +148,15 @@
     <string name="practice_finish_title">End practice early?</string>
     <string name="practice_finish_message">Your ratings will be kept. You can review the remaining cards in a new session. To resume this session later, cancel and go back.</string>
     <string name="practice_finish">End session</string>
-    <string name="practice_finish_error">Could not confirm the end of this session. Please try again.</string>
+    <string name="practice_finish_error">Could not confirm the end of this session.</string>
     <string name="practice_interrupted">Practice ended early</string>
     <string name="practice_reviewed">Cards reviewed: %1$d of %2$d</string>
     <string name="practice_perfect">Perfect score!</string>
     <string name="practice_success_rate">%1$s remembered</string>
     <string name="practice_summary">You remembered %1$d of %2$d cards.</string>
     <string name="practice_back_home">Back to Home</string>
-    <string name="practice_load_error">Could not load practice. Please try again.</string>
-    <string name="practice_rate_error">Could not save your rating. Please try again.</string>
+    <string name="practice_load_error">Could not load practice.</string>
+    <string name="practice_rate_error">Could not save your rating.</string>
     <string name="practice_rate_pending">Your rating is waiting to sync.</string>
 
     <!-- DecksPageView and shared deck picker -->
@@ -161,10 +173,12 @@
     <string name="decks_delete">Delete deck</string>
     <string name="decks_delete_title">Delete deck?</string>
     <string name="decks_delete_message">“%1$s” and all its cards will be permanently deleted.</string>
-    <string name="decks_delete_error">Could not delete the deck. Please try again.</string>
+    <string name="decks_delete_error">Could not delete the deck.</string>
+    <string name="decks_cached">Showing saved decks.</string>
+    <string name="decks_error_more">Could not load more decks.</string>
+    <string name="decks_name_conflict">You already have a deck with this name.</string>
     <string name="decks_error_load">Could not load decks.</string>
     <string name="decks_error_refresh">Could not refresh decks.</string>
-    <string name="decks_retry">Try again</string>
 
     <!-- Shared deck preview and copy -->
     <string name="shared_deck_title">Shared deck</string>
@@ -181,6 +195,7 @@
 
     <!-- DeckCardsScreen -->
     <string name="deck_cards_empty">No cards in this deck yet.</string>
+    <string name="deck_cards_cached">Showing saved cards.</string>
     <string name="deck_cards_error_load">Could not load cards.</string>
     <string name="deck_cards_new">New</string>
     <string name="deck_card_details_open">View card details</string>
@@ -191,7 +206,7 @@
     <string name="deck_card_delete">Delete card</string>
     <string name="deck_card_delete_title">Delete card?</string>
     <string name="deck_card_delete_message">“%1$s” will be removed from this deck.</string>
-    <string name="deck_card_delete_error">Could not delete the card. Please try again.</string>
+    <string name="deck_card_delete_error">Could not delete the card.</string>
 
     <!-- CardLearningProgressSection -->
     <string name="deck_progress_title">Learning progress</string>
@@ -250,8 +265,8 @@
     <string name="decks_name_required">Enter a name for the deck.</string>
     <string name="decks_name_too_long">Use up to 100 characters.</string>
     <string name="decks_name_invalid">The deck name contains an invalid character.</string>
-    <string name="decks_error_create">Could not create the deck. Please try again.</string>
-    <string name="decks_error_update">Could not save changes to the deck. Please try again.</string>
+    <string name="decks_error_create">Could not create the deck.</string>
+    <string name="decks_error_update">Could not save changes to the deck.</string>
     <string name="decks_error_refresh_after_create">Deck created. Could not update the list.</string>
 
     <!-- HomeWordSearch -->
@@ -275,7 +290,6 @@
     </plurals>
     <string name="home_search_error">Could not load search results.</string>
     <string name="home_search_invalid_query">Enter up to 200 characters on one line.</string>
-    <string name="home_search_retry">Try again</string>
     <string name="home_search_load_more">Load more</string>
 
     <!-- AccountQuickMenu and AccountScreen -->
@@ -328,7 +342,6 @@
     <string name="reminder_open_settings">Open notification settings</string>
     <string name="reminder_load_error">Couldn’t sync the reminder time.</string>
     <string name="reminder_save_error">Couldn’t save the new time. The previous time is still in use.</string>
-    <string name="reminder_retry">Try again</string>
 
     <!-- Practice reminders -->
     <string name="reminder_channel">Practice reminders</string>
@@ -356,7 +369,6 @@
     <string name="sessions_error_load">Could not load sessions.</string>
     <string name="sessions_error_end">Could not end this session. Please try again.</string>
     <string name="sessions_error_not_found">This session is no longer available.</string>
-    <string name="sessions_retry">Try again</string>
     <string name="sessions_sign_out_all">Sign out on all devices</string>
     <string name="sessions_sign_out_all_details">Includes this device</string>
     <string name="sessions_error_sign_out_all">Could not sign out on all devices. Please try again.</string>
