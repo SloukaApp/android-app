@@ -53,6 +53,7 @@ internal fun GroupedList(
     modifier: Modifier = Modifier,
     title: String? = null,
     containerColor: Color = GroupedListDefaults.containerColor(),
+    animateCorners: Boolean = false,
     itemModifier: (index: Int) -> Modifier = { Modifier },
     content: @Composable (index: Int) -> Unit
 ) {
@@ -70,7 +71,8 @@ internal fun GroupedList(
                 Surface(
                     modifier = Modifier.fillMaxWidth().then(itemModifier(index)),
                     color = containerColor,
-                    shape = GroupedListDefaults.itemShape(index, count)
+                    shape = if (animateCorners) GroupedListDefaults.animatedItemShape(index, count)
+                    else GroupedListDefaults.itemShape(index, count)
                 ) {
                     content(index)
                 }

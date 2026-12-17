@@ -317,6 +317,39 @@
     <string name="app_settings_flame_dynamic">Дынамічныя анімацыі</string>
     <string name="app_settings_flame_transitions">Анімацыя запальвання і згасання</string>
 
+    <!-- NotificationSettings -->
+    <string name="app_settings_notifications">Апавяшчэнні</string>
+    <string name="reminder_daily">Штодзённыя напаміны</string>
+    <string name="reminder_description">Нагадваць на гэтай прыладзе, калі сёння яшчэ не было практыкі.</string>
+    <string name="reminder_time">Час напаміну</string>
+    <string name="reminder_save">Захаваць</string>
+    <string name="reminder_clock">Выбраць час на цыферблаце</string>
+    <string name="reminder_keyboard">Увесці час з клавіятуры</string>
+    <string name="reminder_blocked">Android блакуе напаміны на гэтай прыладзе.</string>
+    <string name="reminder_open_settings">Адкрыць налады апавяшчэнняў</string>
+    <string name="reminder_load_error">Не ўдалося сінхранізаваць час напаміну.</string>
+    <string name="reminder_save_error">Не ўдалося захаваць новы час. Пакуль дзейнічае папярэдні.</string>
+    <string name="reminder_retry">Паўтарыць спробу</string>
+
+    <!-- Practice reminders -->
+    <string name="reminder_channel">Напаміны пра практыку</string>
+    <string name="reminder_title">Час папрактыкавацца</string>
+    <string name="reminder_message">Знайдзіце хвілінку, каб паўтарыць некалькі слоў.</string>
+    <string name="reminder_streak_message">Паўтарыце сёння некалькі слоў, каб працягнуць серыю.</string>
+    <string name="reminder_later">Праз 30 хвілін</string>
+    <plurals name="reminder_streak_title">
+        <item quantity="one">Ужо %1$d дзень запар!</item>
+        <item quantity="few">Ужо %1$d дні запар!</item>
+        <item quantity="many">Ужо %1$d дзён запар!</item>
+        <item quantity="other">Ужо %1$d дня запар!</item>
+    </plurals>
+    <plurals name="reminder_due">
+        <item quantity="one">Сёння да паўтарэння %1$d картка.</item>
+        <item quantity="few">Сёння да паўтарэння %1$d карткі.</item>
+        <item quantity="many">Сёння да паўтарэння %1$d картак.</item>
+        <item quantity="other">Сёння да паўтарэння %1$d карткі.</item>
+    </plurals>
+
     <!-- SessionsScreen, SessionCard and SignOutAllDevicesCard -->
     <string name="sessions_swipe_hint">Змахніце картку сеанса, каб скончыць яго.</string>
     <string name="sessions_empty">Іншых актыўных сеансаў няма.</string>

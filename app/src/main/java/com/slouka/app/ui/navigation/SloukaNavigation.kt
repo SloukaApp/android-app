@@ -60,6 +60,8 @@ fun SloukaNavigation(
     passwordChangePending: Boolean,
     passwordChanged: Boolean,
     onHomeOpened: () -> Unit,
+    pendingPractice: Boolean = false,
+    onPracticeOpened: () -> Unit = {},
     pendingSharedDeck: String? = null,
     onSharedDeckOpened: (String) -> Unit = {},
     onSharedDeckSignInRequired: (String) -> Unit = {}
@@ -100,6 +102,12 @@ fun SloukaNavigation(
                 popUpTo(controller.graph.id)
                 launchSingleTop = true
             }
+        }
+    }
+
+    LaunchedEffect(allowHome, pendingPractice, currentEntry) {
+        if (allowHome && pendingPractice && currentEntry?.destination?.hasRoute<HomeRoute>() == false) {
+            controller.popBackStack(HomeRoute, inclusive = false)
         }
     }
 
@@ -244,6 +252,8 @@ fun SloukaNavigation(
                     }
                     HomeScreenRoot(
                         viewModel = viewModel,
+                        pendingPractice = pendingPractice,
+                        onPracticeOpened = onPracticeOpened,
                         avatarModifier = memberAvatarSharedElement(this),
                         showPageContent = !animateOnEnter || finished,
                         isInteractive = homeAllowed.value && transition.targetState == EnterExitState.Visible,

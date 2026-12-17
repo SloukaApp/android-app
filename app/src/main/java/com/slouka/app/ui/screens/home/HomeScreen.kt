@@ -449,6 +449,8 @@ private fun Modifier.revealHomeContent(
 @Composable
 fun HomeScreenRoot(
     viewModel: HomeViewModel = hiltViewModel(),
+    pendingPractice: Boolean = false,
+    onPracticeOpened: () -> Unit = {},
     avatarModifier: Modifier = Modifier,
     showPageContent: Boolean = true,
     isInteractive: Boolean = true,
@@ -531,7 +533,20 @@ fun HomeScreenRoot(
         practiceViewModel.onEvent(PracticeViewEvent.DecksChanged(decksState.decks, decksState.nextOffset != null))
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        viewModel.loadStreak()
+        viewModel.onResume()
+    }
+    LaunchedEffect(pendingPractice, pageEnabled) {
+        if (pendingPractice && pageEnabled) viewModel.openPractice()
+    }
+    LaunchedEffect(pendingPractice, homeEnabled, practiceState.deck, decksState.loadError, decksState.nextOffset) {
+        if (pendingPractice && homeEnabled) {
+            if (practiceState.deck != null) {
+                practiceViewModel.onEvent(PracticeViewEvent.Start)
+                onPracticeOpened()
+            } else if (decksState.loadError != null || decksState.nextOffset == null) {
+                onPracticeOpened()
+            }
+        }
     }
     LaunchedEffect(practiceViewModel, decksViewModel, viewModel) {
         practiceViewModel.effects.collect { effect ->

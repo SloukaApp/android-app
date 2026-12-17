@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val PendingSharedDeck = "pending_shared_deck"
+private const val PendingPractice = "pending_practice"
 
 @HiltViewModel
 class StartupViewModel @Inject constructor(
@@ -31,6 +32,7 @@ class StartupViewModel @Inject constructor(
     private val mState = MutableStateFlow(StartupState.CHECKING)
     val state = mState.asStateFlow()
     val pendingSharedDeck = this.savedState.getStateFlow<String?>(PendingSharedDeck, null)
+    val pendingPractice = this.savedState.getStateFlow(PendingPractice, false)
     var allowHome by mutableStateOf(false)
         private set
     var animateLogout by mutableStateOf(false)
@@ -51,6 +53,7 @@ class StartupViewModel @Inject constructor(
             } else StartupState.SIGNED_OUT
 
             sessionResets.dropWhile { it == initialReset }.collect {
+                onPracticeOpened()
                 passwordChangePending = it.reason == SessionResetReason.PASSWORD_CHANGE_PENDING
                 if (!passwordChangePending) {
                     animateLogout = it.reason == SessionResetReason.LOGOUT
@@ -66,6 +69,14 @@ class StartupViewModel @Inject constructor(
         passwordChangePending = false
         passwordChanged = false
         allowHome = true
+    }
+
+    fun onPracticeReminder() {
+        this.savedState[PendingPractice] = true
+    }
+
+    fun onPracticeOpened() {
+        this.savedState[PendingPractice] = false
     }
 
     fun onSharedDeckLink(deckId: String) {

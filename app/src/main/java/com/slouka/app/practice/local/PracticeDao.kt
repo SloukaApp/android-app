@@ -8,6 +8,13 @@ import com.slouka.app.practice.PracticeMode
 
 @Dao
 internal interface PracticeDao {
+    @Query("""
+        SELECT accepted_at FROM practice_answers
+        WHERE account_id = :accountId AND is_confirmed = 1 AND accepted_at IS NOT NULL
+        ORDER BY julianday(accepted_at) DESC LIMIT 1
+    """)
+    suspend fun lastReview(accountId: String): String?
+
     @Query("SELECT * FROM practice_sessions WHERE account_id = :accountId AND id = :sessionId")
     suspend fun session(accountId: String, sessionId: String): PracticeSessionEntity?
 

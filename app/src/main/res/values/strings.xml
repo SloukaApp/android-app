@@ -316,6 +316,35 @@
     <string name="app_settings_flame_dynamic">Dynamic animations</string>
     <string name="app_settings_flame_transitions">One-shot transitions</string>
 
+    <!-- NotificationSettings -->
+    <string name="app_settings_notifications">Notifications</string>
+    <string name="reminder_daily">Daily reminders</string>
+    <string name="reminder_description">Remind me on this device if I haven’t practiced today.</string>
+    <string name="reminder_time">Reminder time</string>
+    <string name="reminder_save">Save</string>
+    <string name="reminder_clock">Choose time on the clock</string>
+    <string name="reminder_keyboard">Enter time with the keyboard</string>
+    <string name="reminder_blocked">Android is blocking reminders on this device.</string>
+    <string name="reminder_open_settings">Open notification settings</string>
+    <string name="reminder_load_error">Couldn’t sync the reminder time.</string>
+    <string name="reminder_save_error">Couldn’t save the new time. The previous time is still in use.</string>
+    <string name="reminder_retry">Try again</string>
+
+    <!-- Practice reminders -->
+    <string name="reminder_channel">Practice reminders</string>
+    <string name="reminder_title">Time to practice</string>
+    <string name="reminder_message">Take a moment to review a few words.</string>
+    <string name="reminder_streak_message">Review a few words today to keep your streak going.</string>
+    <string name="reminder_later">In 30 minutes</string>
+    <plurals name="reminder_streak_title">
+        <item quantity="one">%1$d day in a row!</item>
+        <item quantity="other">%1$d days in a row!</item>
+    </plurals>
+    <plurals name="reminder_due">
+        <item quantity="one">%1$d card is ready for review today.</item>
+        <item quantity="other">%1$d cards are ready for review today.</item>
+    </plurals>
+
     <!-- SessionsScreen, SessionCard and SignOutAllDevicesCard -->
     <string name="sessions_swipe_hint">Swipe a session to end it.</string>
     <string name="sessions_empty">No other active sessions.</string>

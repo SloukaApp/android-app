@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.slouka.app.R
 import com.slouka.app.account.AccountRepository
+import com.slouka.app.notifications.ReminderRepository
 import com.slouka.app.settings.AppSettingsRepository
 import com.slouka.app.stats.StatsRepository
 import com.slouka.app.stats.StreakSnapshot
@@ -33,12 +34,13 @@ import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 
 @HiltViewModel
-class HomeViewModel @Inject constructor(
+class HomeViewModel @Inject internal constructor(
     savedStateHandle: SavedStateHandle,
     private val accountRepository: AccountRepository,
     private val appSettingsRepository: AppSettingsRepository,
     private val wordSearchRepository: WordSearchRepository,
-    private val statsRepository: StatsRepository
+    private val statsRepository: StatsRepository,
+    private val reminders: ReminderRepository
 ) : ViewModel() {
     private val page = savedStateHandle.getMutableStateFlow("home_page", HomePage.HOME).apply {
         if (value == HomePage.ACCOUNT || value == HomePage.DICTIONARY) value = HomePage.HOME
@@ -51,6 +53,7 @@ class HomeViewModel @Inject constructor(
     private val searchTabs = mutableMapOf<WordSearchMode, WordSearchViewState>()
     private var searchTerm: String? = null
     private var searchJob: Job? = null
+    private var reminderSync: Job? = null
     private var isSearchDebounced = false
     private val mAccountMenu = MutableStateFlow(HomeAccountMenuState())
     private val mStreak = MutableStateFlow(StreakViewState())
@@ -95,7 +98,21 @@ class HomeViewModel @Inject constructor(
         this.syncStreak(afterReview = false)
     }
 
+    internal fun onResume() {
+        this.loadStreak()
+        if (this.reminderSync?.isActive != true) {
+            this.reminderSync = this.viewModelScope.launch { reminders.resume() }
+        }
+    }
+
+    internal fun openPractice() {
+        if (!this.mAccountMenu.value.isLoggingOut) this.mAccountMenu.value = HomeAccountMenuState()
+        this.activityOpen.value = false
+        this.onEvent(HomeViewEvent.PageSelected(HomePage.HOME))
+    }
+
     internal fun onReviewConfirmed(acceptedAt: Instant?) {
+        this.reminders.reviewed()
         this.syncStreak(afterReview = true, acceptedAt = acceptedAt)
     }
 
@@ -108,6 +125,7 @@ class HomeViewModel @Inject constructor(
                 }
                 val updated = statsRepository.getStreak().getOrNull() ?: return@withLock
                 if (updated == previous) return@withLock
+                if (!afterReview && updated.activeToday) reminders.reviewed()
                 val extended = previous != null && acceptedAt != null && updated.isExtensionOf(previous, acceptedAt)
                 streakSnapshot = updated
                 mStreak.update { current ->
