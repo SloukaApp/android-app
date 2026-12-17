@@ -264,6 +264,7 @@
     <string name="home_search_translate_hint">З рускай на беларускую</string>
     <string name="home_search_synonyms_hint">Пошук беларускіх сінонімаў</string>
     <string name="home_search_clear">Ачысціць пошук</string>
+    <string name="home_search_accept_suggestion">Шукаць «%1$s»</string>
     <string name="home_search_results_title">Вынікі пошуку</string>
     <string name="home_search_no_results">Па запыце «%1$s» нічога не знойдзена. Праверце напісанне або ўвядзіце іншае слова.</string>
     <string name="home_search_more_characters">Увядзіце яшчэ адзін знак або націсніце «Пошук».</string>

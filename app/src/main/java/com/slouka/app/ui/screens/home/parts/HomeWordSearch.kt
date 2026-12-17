@@ -1,12 +1,14 @@
 package com.slouka.app.ui.screens.home.parts
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,11 +18,16 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.CallMade
 import androidx.compose.material.icons.automirrored.rounded.CompareArrows
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Close
@@ -38,6 +45,7 @@ import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarState
 import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -65,6 +73,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -80,6 +89,7 @@ import com.slouka.app.words.WordSearchResult
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.milliseconds
 
 private val SearchBarMotion = tween<Float>(420, easing = FastOutSlowInEasing)
 private const val SearchKeyboardHandoffMillis = 250L
@@ -107,6 +117,16 @@ internal fun HomeWordSearch(
         animationSpecForCollapse = SearchBarMotion
     )
     val textFieldState = rememberTextFieldState(initialText = search.query)
+    val completion = search.completion?.takeIf {
+        textFieldState.text.toString() == search.query && textFieldState.selection.collapsed &&
+            textFieldState.selection.end == search.query.length
+    }
+    val acceptSuggestion: (String) -> Unit = { suggestion ->
+        if (textFieldState.text.toString() == search.query) {
+            textFieldState.setTextAndPlaceCursorAtEnd(suggestion)
+            onSearchSubmit(suggestion)
+        }
+    }
     val dispatchQuery by rememberUpdatedState(onQueryChange)
     val visibilityChanged by rememberUpdatedState(onVisibilityChanged)
     val scope = rememberCoroutineScope()
@@ -146,6 +166,8 @@ internal fun HomeWordSearch(
                 textFieldState,
                 enabled && !editorOpen,
                 searchLabel,
+                completion = completion,
+                onAccept = acceptSuggestion,
                 onSearchSubmit = onSearchSubmit,
                 onBack = { scope.launch { searchBarState.animateToCollapsed() } }
             )
@@ -164,6 +186,11 @@ internal fun HomeWordSearch(
         Box(Modifier.fillMaxSize().onGloballyPositioned { positioned = true }) {
             WordSearchResults(
                 search = search,
+                completion = completion,
+                onSuggestionSelected = {
+                    acceptSuggestion(it)
+                    keyboard?.hide()
+                },
                 onModeSelected = onModeSelected,
                 onResultSelected = { index ->
                     keyboard?.hide()
@@ -181,7 +208,7 @@ internal fun HomeWordSearch(
                             handingOff = true
                             searchScope.launch {
                                 // Let Android start hiding the search window's keyboard before transferring focus.
-                                withTimeoutOrNull(SearchKeyboardHandoffMillis) {
+                                withTimeoutOrNull(SearchKeyboardHandoffMillis.milliseconds) {
                                     snapshotFlow { ime.getBottom(density) }.first { it < bottom }
                                 }
                                 addWord(result, anchor)
@@ -203,10 +230,14 @@ private fun WordSearchInput(
     textFieldState: TextFieldState,
     enabled: Boolean,
     placeholder: String,
+    completion: String? = null,
+    onAccept: (String) -> Unit = {},
     onSearchSubmit: ((String) -> Unit)? = null,
     onBack: (() -> Unit)? = null
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
+    val query = textFieldState.text.toString()
+    val suggestion = completion?.let { query + it.drop(query.length) }
     SearchBarDefaults.InputField(
         textFieldState = textFieldState,
         searchBarState = searchBarState,
@@ -217,6 +248,7 @@ private fun WordSearchInput(
         modifier = Modifier.fillMaxWidth(),
         enabled = enabled,
         readOnly = onBack == null,
+        outputTransformation = suggestion?.let { rememberGhostText(query, it) },
         placeholder = { Text(placeholder) },
         leadingIcon = {
             if (onBack == null) {
@@ -228,19 +260,50 @@ private fun WordSearchInput(
             }
         },
         trailingIcon = {
-            if (textFieldState.text.isNotEmpty()) {
-                IconButton(enabled = enabled, onClick = { textFieldState.clearText() }) {
-                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.home_search_clear))
+            if (query.isNotEmpty()) {
+                Row {
+                    if (suggestion != null) {
+                        IconButton(enabled = enabled, onClick = {
+                            onAccept(suggestion)
+                            keyboard?.hide()
+                        }) {
+                            Icon(
+                                Icons.AutoMirrored.Rounded.CallMade,
+                                contentDescription = stringResource(R.string.home_search_accept_suggestion, suggestion),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                    IconButton(enabled = enabled, onClick = { textFieldState.clearText() }) {
+                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.home_search_clear))
+                    }
                 }
             }
         }
     )
 }
 
+@Composable
+private fun rememberGhostText(query: String, suggestion: String): OutputTransformation {
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    val alpha = remember(query, suggestion) { Animatable(0f) }
+    LaunchedEffect(alpha) { alpha.animateTo(0.4f, tween(160)) }
+    return remember(alpha, color) {
+        OutputTransformation {
+            if (originalText.toString() == query) {
+                append(suggestion, query.length, suggestion.length)
+                addStyle(SpanStyle(color = color.copy(alpha = alpha.value)), query.length, length)
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun WordSearchResults(
     search: WordSearchViewState,
+    completion: String?,
+    onSuggestionSelected: (String) -> Unit,
     onModeSelected: (WordSearchMode) -> Unit,
     onResultSelected: (Int) -> Unit,
     onLoadMore: () -> Unit,
@@ -277,12 +340,30 @@ private fun WordSearchResults(
             transitionSpec = { homeTabTransition(initialState.mode.ordinal, targetState.mode.ordinal).using(null) },
             label = "word_search_tab"
         ) { page ->
-            WordSearchContent(
-                search = page,
-                onResultSelected = { if (page.mode == search.mode) onResultSelected(it) },
-                onLoadMore = { if (page.mode == search.mode) onLoadMore() },
-                onAdd = { result, anchor -> if (page.mode == search.mode) onAdd(result, anchor) }
-            )
+            Column {
+                val suggestions = page.suggestions.filterNot { it == completion }
+                if (suggestions.isNotEmpty()) {
+                    key(page.query) {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(suggestions, key = { it }) { suggestion ->
+                                SuggestionChip(
+                                    onClick = { if (page.mode == search.mode) onSuggestionSelected(suggestion) },
+                                    label = { Text(suggestion, maxLines = 1) }
+                                )
+                            }
+                        }
+                    }
+                }
+                WordSearchContent(
+                    search = page,
+                    onResultSelected = { if (page.mode == search.mode) onResultSelected(it) },
+                    onLoadMore = { if (page.mode == search.mode) onLoadMore() },
+                    onAdd = { result, anchor -> if (page.mode == search.mode) onAdd(result, anchor) }
+                )
+            }
         }
     }
 }
@@ -381,7 +462,13 @@ private fun WordSearchResultsPreview() {
         )
         Surface {
             WordSearchResults(
-                search = WordSearchViewState(query = apple.articleId, results = results),
+                search = WordSearchViewState(
+                    query = apple.articleId,
+                    results = results,
+                    suggestions = listOf(results.last().word)
+                ),
+                completion = null,
+                onSuggestionSelected = {},
                 onModeSelected = {},
                 onResultSelected = {},
                 onLoadMore = {},

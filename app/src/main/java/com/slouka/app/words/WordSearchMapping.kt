@@ -9,7 +9,8 @@ import com.slouka.app.network.api.responses.WordTranslationEntryResponse
 internal fun <T> WordSearchResponse<T>.toPage(transform: (T) -> WordSearchResult): WordSearchPage =
     WordSearchPage(
         results = this.items.map(transform),
-        totalArticles = this.pagination.total.takeIf { this.pagination.relation == "eq" }
+        totalArticles = this.pagination.total.takeIf { this.pagination.relation == "eq" },
+        suggestions = this.suggestions
     )
 
 internal fun WordSearchEntryResponse.toResult(): WordSearchResult =

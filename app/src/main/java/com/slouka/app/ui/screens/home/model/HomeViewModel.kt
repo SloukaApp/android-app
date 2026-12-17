@@ -204,7 +204,7 @@ class HomeViewModel @Inject constructor(
         this.query.value = value
         val term = value.trim().lowercase()
         val length = Character.codePointCount(term, 0, term.length)
-        val valid = length <= MaxSearchLength && value.none { it.code < 32 || it.code == 127 }
+        val valid = isValidSearchQuery(value, length)
         val current = this.mSearch.value
         val needsSubmit = this.isSearchDebounced || current.hint != null || current.error != null
         if (current.mode == this.searchMode.value && valid && term == this.searchTerm && (!submitted || !needsSubmit)) {
@@ -254,6 +254,7 @@ class HomeViewModel @Inject constructor(
                         } else current.selectedIndex
                         current.copy(
                             results = results,
+                            suggestions = if (page == 1) response.suggestions.forQuery(term) else current.suggestions,
                             selectedIndex = selectedIndex,
                             nextPage = (page + 1).takeIf { hasMore },
                             isLoading = false
@@ -295,7 +296,6 @@ class HomeViewModel @Inject constructor(
 
     private companion object {
         const val MinSearchLength = 2
-        const val MaxSearchLength = 200
         const val SearchDebounceMillis = 500L
     }
 }

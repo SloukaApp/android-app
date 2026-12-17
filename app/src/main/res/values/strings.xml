@@ -262,6 +262,7 @@
     <string name="home_search_translate_hint">Russian to Belarusian</string>
     <string name="home_search_synonyms_hint">Find Belarusian synonyms</string>
     <string name="home_search_clear">Clear search</string>
+    <string name="home_search_accept_suggestion">Search for “%1$s”</string>
     <string name="home_search_results_title">Search results</string>
     <string name="home_search_no_results">No results for “%1$s”. Check the spelling or try another word.</string>
     <string name="home_search_more_characters">Type more characters or press Search.</string>

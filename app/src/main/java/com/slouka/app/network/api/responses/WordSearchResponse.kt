@@ -5,5 +5,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 internal data class WordSearchResponse<T>(
     val items: List<T>,
-    val pagination: WordSearchPaginationResponse
+    val pagination: WordSearchPaginationResponse,
+    val suggestions: List<String> = emptyList()
 )

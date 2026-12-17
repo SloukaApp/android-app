@@ -13,6 +13,21 @@ class WordSearchMappingTest {
     private val json = Json { ignoreUnknownKeys = true }
 
     @Test
+    fun emptyPageKeepsSuggestionsInServerOrder() {
+        val response = this.json.decodeFromString<WordSearchResponse<WordSearchEntryResponse>>(
+            """
+            {
+                "items": [],
+                "suggestions": ["яблык", "яблыня"],
+                "pagination": {"upstream_total": 0, "upstream_relation": "eq"}
+            }
+            """
+        )
+        val page = response.toPage { it.toResult() }
+        assertEquals(listOf("яблык", "яблыня"), page.suggestions)
+    }
+
+    @Test
     fun dictionaryKeepsExamplesAndForms() {
         val response = this.page<WordSearchEntryResponse>(
             """
