@@ -4,6 +4,18 @@
     <string name="common_cancel">Скасаваць</string>
     <string name="common_delete">Выдаліць</string>
 
+    <!-- Network errors and retry actions -->
+    <string name="network_connection">Праверце злучэнне з інтэрнэтам і паспрабуйце яшчэ раз.</string>
+    <string name="network_timeout">Сервер не паспеў адказаць.</string>
+    <string name="network_server">Сервер часова недаступны. Паспрабуйце крыху пазней.</string>
+    <string name="network_forbidden">У вас няма дазволу на гэта дзеянне.</string>
+    <string name="network_not_found">Гэты элемент больш недаступны.</string>
+    <string name="network_conflict">Даныя змяніліся. Абнавіце іх і паспрабуйце яшчэ раз.</string>
+    <string name="network_invalid_input">Праверце ўведзеныя даныя.</string>
+    <string name="network_retry_seconds">%1$d с</string>
+    <string name="network_retry_in">Паўтарыць праз %1$d с</string>
+    <string name="network_retry">Паўтарыць</string>
+
     <!-- Shared fields and validation for authentication and password screens -->
     <string name="auth_email">Электронная пошта</string>
     <string name="auth_password">Пароль</string>
@@ -48,6 +60,7 @@
 
     <!-- RegisterScreen and RegisterFormPart -->
     <string name="register_title">Стварыць уліковы запіс</string>
+    <string name="register_pane_description">Стварыце ўліковы запіс за два крокі.</string>
     <string name="register_description">Стварыце ўліковы запіс за два крокі.</string>
     <string name="register_form_title">Анкета</string>
     <string name="register_confirm_password">Паўтарыце пароль</string>
@@ -102,8 +115,10 @@
     <string name="account_profile">Профіль</string>
     <string name="timezone_title">Часавы пояс</string>
     <string name="timezone_search">Пошук часавых паясоў</string>
-    <string name="timezone_selected">Абраны часавы пояс · %1$s</string>
-    <string name="timezone_use_device">Часавы пояс прылады (%1$s)</string>
+    <string name="timezone_sort">Сартаваць часавыя паясы</string>
+    <string name="timezone_sort_offset">Паводле зрушэння ад UTC</string>
+    <string name="timezone_sort_name">Паводле алфавіта</string>
+    <string name="timezone_device">Часавы пояс прылады</string>
     <string name="timezone_no_results">Часавыя паясы не знойдзеныя</string>
     <string name="timezone_load_error">Не ўдалося загрузіць ваш часавы пояс.</string>
     <string name="timezone_save_error">Не ўдалося захаваць ваш часавы пояс.</string>
@@ -131,12 +146,19 @@
     <string name="practice_empty">Няма картак для практыкі. Дадайце новыя карткі або абярыце іншую калоду.</string>
     <string name="practice_missing_cards">Карткі для гэтай практыкі больш недаступныя.</string>
     <string name="practice_finished">Практыка скончана</string>
+    <string name="practice_finish_early">Завяршыць практыку датэрмінова</string>
+    <string name="practice_finish_title">Завяршыць практыку датэрмінова?</string>
+    <string name="practice_finish_message">Вашы ацэнкі захаваюцца. Астатнія карткі можна будзе паўтарыць падчас новай практыкі. Каб працягнуць гэтую практыку пазней, націсніце «Скасаваць» і вярніцеся назад.</string>
+    <string name="practice_finish">Завяршыць</string>
+    <string name="practice_finish_error">Не атрымалася пацвердзіць завяршэнне практыкі.</string>
+    <string name="practice_interrupted">Практыка завершана датэрмінова</string>
+    <string name="practice_reviewed">Паўторана картак: %1$d з %2$d</string>
     <string name="practice_perfect">Бездакорны вынік!</string>
     <string name="practice_success_rate">%1$s паспяховых адказаў</string>
     <string name="practice_summary">Паспяховых адказаў: %1$d з %2$d.</string>
     <string name="practice_back_home">На галоўную</string>
-    <string name="practice_load_error">Не атрымалася загрузіць карткі для практыкі. Паспрабуйце яшчэ раз.</string>
-    <string name="practice_rate_error">Не атрымалася захаваць ацэнку. Паспрабуйце яшчэ раз.</string>
+    <string name="practice_load_error">Не атрымалася загрузіць карткі для практыкі.</string>
+    <string name="practice_rate_error">Не атрымалася захаваць ацэнку.</string>
     <string name="practice_rate_pending">Ацэнка захавана на прыладзе. Чакаем пацвярджэння ад сервера.</string>
 
     <!-- DecksPageView and shared deck picker -->
@@ -154,10 +176,12 @@
     <string name="decks_delete">Выдаліць калоду</string>
     <string name="decks_delete_title">Выдаліць калоду?</string>
     <string name="decks_delete_message">Калода «%1$s» і ўсе яе карткі будуць выдалены назаўсёды.</string>
-    <string name="decks_delete_error">Не атрымалася выдаліць калоду. Паспрабуйце яшчэ раз.</string>
+    <string name="decks_delete_error">Не атрымалася выдаліць калоду.</string>
+    <string name="decks_cached">Паказваюцца захаваныя калоды.</string>
+    <string name="decks_error_more">Не атрымалася загрузіць наступныя калоды.</string>
+    <string name="decks_name_conflict">У вас ужо ёсць калода з такой назвай.</string>
     <string name="decks_error_load">Не атрымалася загрузіць калоды.</string>
     <string name="decks_error_refresh">Не атрымалася абнавіць калоды.</string>
-    <string name="decks_retry">Паспрабаваць яшчэ раз</string>
 
     <!-- Shared deck preview and copy -->
     <string name="shared_deck_title">Агульная калода</string>
@@ -166,6 +190,7 @@
     <string name="shared_deck_verification_required">Пацвердзіце адрас пошты, каб адкрываць агульныя калоды.</string>
     <string name="shared_deck_load_error">Не атрымалася загрузіць агульную калоду.</string>
     <string name="shared_deck_copy">Скапіяваць калоду</string>
+    <string name="shared_deck_copy_hint">Скапіюйце калоду, каб паўтараць і рэдагаваць карткі ў сваёй калекцыі.</string>
     <string name="shared_deck_copy_description">Абярыце назву копіі, якая з’явіцца ў вашым спісе калод.</string>
     <string name="shared_deck_name_conflict">Калода з такой назвай ужо ёсць. Абярыце іншую назву.</string>
     <string name="shared_deck_copy_error">Не атрымалася скапіяваць калоду. Паспрабуйце яшчэ раз.</string>
@@ -174,6 +199,7 @@
 
     <!-- DeckCardsScreen -->
     <string name="deck_cards_empty">У калодзе пакуль няма картак. Націсніце «+», каб дадаць першую.</string>
+    <string name="deck_cards_cached">Паказваюцца захаваныя карткі.</string>
     <string name="deck_cards_error_load">Не атрымалася загрузіць карткі.</string>
     <string name="deck_cards_new">Новая</string>
     <string name="deck_card_details_open">Паглядзець звесткі пра картку</string>
@@ -184,7 +210,24 @@
     <string name="deck_card_delete">Выдаліць картку</string>
     <string name="deck_card_delete_title">Выдаліць картку?</string>
     <string name="deck_card_delete_message">Картка «%1$s» будзе выдалена з гэтай калоды.</string>
-    <string name="deck_card_delete_error">Не атрымалася выдаліць картку. Паспрабуйце яшчэ раз.</string>
+    <string name="deck_card_delete_error">Не атрымалася выдаліць картку.</string>
+
+    <!-- CardLearningProgressSection -->
+    <string name="deck_progress_title">Прагрэс вывучэння</string>
+    <string name="deck_progress_show">Паказаць прагрэс вывучэння</string>
+    <string name="deck_progress_hide">Схаваць прагрэс вывучэння</string>
+    <string name="deck_progress_new">Вы яшчэ не вывучалі гэтую картку.</string>
+    <string name="deck_progress_successes">Правільных адказаў запар</string>
+    <string name="deck_progress_next">Наступны паўтор</string>
+    <string name="deck_progress_interval">Інтэрвал паўтораў</string>
+    <string name="deck_progress_first">Першы правільны адказ</string>
+    <string name="deck_progress_not_yet">Яшчэ не было</string>
+    <plurals name="deck_progress_days">
+        <item quantity="one">%d дзень</item>
+        <item quantity="few">%d дні</item>
+        <item quantity="many">%d дзён</item>
+        <item quantity="other">%d дня</item>
+    </plurals>
 
     <!-- WordCardEditorDialog and deck picker -->
     <string name="word_card_editor_add">Дадаць картку</string>
@@ -228,8 +271,8 @@
     <string name="decks_name_required">Увядзіце назву калоды.</string>
     <string name="decks_name_too_long">Увядзіце не больш за 100 знакаў.</string>
     <string name="decks_name_invalid">Назва калоды змяшчае недапушчальны знак.</string>
-    <string name="decks_error_create">Не атрымалася стварыць калоду. Паспрабуйце яшчэ раз.</string>
-    <string name="decks_error_update">Не атрымалася захаваць змены ў калодзе. Паспрабуйце яшчэ раз.</string>
+    <string name="decks_error_create">Не атрымалася стварыць калоду.</string>
+    <string name="decks_error_update">Не атрымалася захаваць змены ў калодзе.</string>
     <string name="decks_error_refresh_after_create">Калода створана. Не атрымалася абнавіць спіс.</string>
 
     <!-- HomeWordSearch -->
@@ -240,6 +283,7 @@
     <string name="home_search_translate_hint">З рускай на беларускую</string>
     <string name="home_search_synonyms_hint">Пошук беларускіх сінонімаў</string>
     <string name="home_search_clear">Ачысціць пошук</string>
+    <string name="home_search_accept_suggestion">Шукаць «%1$s»</string>
     <string name="home_search_results_title">Вынікі пошуку</string>
     <string name="home_search_no_results">Па запыце «%1$s» нічога не знойдзена. Праверце напісанне або ўвядзіце іншае слова.</string>
     <string name="home_search_more_characters">Увядзіце яшчэ адзін знак або націсніце «Пошук».</string>
@@ -253,7 +297,6 @@
     </plurals>
     <string name="home_search_error">Не атрымалася выканаць пошук. Паспрабуйце пазней.</string>
     <string name="home_search_invalid_query">Увядзіце да 200 знакаў у адзін радок.</string>
-    <string name="home_search_retry">Паспрабаваць яшчэ раз</string>
     <string name="home_search_load_more">Загрузіць яшчэ</string>
 
     <!-- AccountQuickMenu and AccountScreen -->
@@ -292,6 +335,38 @@
     <string name="app_settings_flame_dynamic">Дынамічныя анімацыі</string>
     <string name="app_settings_flame_transitions">Анімацыя запальвання і згасання</string>
 
+    <!-- NotificationSettings -->
+    <string name="app_settings_notifications">Апавяшчэнні</string>
+    <string name="reminder_daily">Штодзённыя напаміны</string>
+    <string name="reminder_description">Нагадваць на гэтай прыладзе, калі сёння яшчэ не было практыкі.</string>
+    <string name="reminder_time">Час напаміну</string>
+    <string name="reminder_save">Захаваць</string>
+    <string name="reminder_clock">Выбраць час на цыферблаце</string>
+    <string name="reminder_keyboard">Увесці час з клавіятуры</string>
+    <string name="reminder_blocked">Android блакуе напаміны на гэтай прыладзе.</string>
+    <string name="reminder_open_settings">Адкрыць налады апавяшчэнняў</string>
+    <string name="reminder_load_error">Не ўдалося сінхранізаваць час напаміну.</string>
+    <string name="reminder_save_error">Не ўдалося захаваць новы час. Пакуль дзейнічае папярэдні.</string>
+
+    <!-- Practice reminders -->
+    <string name="reminder_channel">Напаміны пра практыку</string>
+    <string name="reminder_title">Час папрактыкавацца</string>
+    <string name="reminder_message">Знайдзіце хвілінку, каб паўтарыць некалькі слоў.</string>
+    <string name="reminder_streak_message">Паўтарыце сёння некалькі слоў, каб працягнуць серыю.</string>
+    <string name="reminder_later">Праз 30 хвілін</string>
+    <plurals name="reminder_streak_title">
+        <item quantity="one">Ужо %1$d дзень запар!</item>
+        <item quantity="few">Ужо %1$d дні запар!</item>
+        <item quantity="many">Ужо %1$d дзён запар!</item>
+        <item quantity="other">Ужо %1$d дня запар!</item>
+    </plurals>
+    <plurals name="reminder_due">
+        <item quantity="one">Сёння да паўтарэння %1$d картка.</item>
+        <item quantity="few">Сёння да паўтарэння %1$d карткі.</item>
+        <item quantity="many">Сёння да паўтарэння %1$d картак.</item>
+        <item quantity="other">Сёння да паўтарэння %1$d карткі.</item>
+    </plurals>
+
     <!-- SessionsScreen, SessionCard and SignOutAllDevicesCard -->
     <string name="sessions_swipe_hint">Змахніце картку сеанса, каб скончыць яго.</string>
     <string name="sessions_empty">Іншых актыўных сеансаў няма.</string>
@@ -303,7 +378,6 @@
     <string name="sessions_error_load">Не атрымалася загрузіць сеансы.</string>
     <string name="sessions_error_end">Не атрымалася скончыць гэты сеанс. Паспрабуйце яшчэ раз.</string>
     <string name="sessions_error_not_found">Гэты сеанс больш недаступны.</string>
-    <string name="sessions_retry">Паспрабаваць яшчэ раз</string>
     <string name="sessions_sign_out_all">Выйсці на ўсіх прыладах</string>
     <string name="sessions_sign_out_all_details">У тым ліку на гэтай прыладзе</string>
     <string name="sessions_error_sign_out_all">Не атрымалася выйсці на ўсіх прыладах. Паспрабуйце яшчэ раз.</string>

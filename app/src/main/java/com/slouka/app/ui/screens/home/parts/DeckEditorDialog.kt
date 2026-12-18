@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -81,14 +80,25 @@ import com.slouka.app.decks.Deck
 import com.slouka.app.decks.DeckCardCounts
 import com.slouka.app.decks.DeckLinkVisibility
 import com.slouka.app.decks.DeckVisibility
+import com.slouka.app.ui.adaptive.AdaptiveActionBar
+import com.slouka.app.ui.adaptive.AdaptiveDialogContent
+import com.slouka.app.ui.adaptive.DeckCreationPlacement
+import com.slouka.app.ui.adaptive.actionSpace
+import com.slouka.app.ui.adaptive.actionViewport
+import com.slouka.app.ui.adaptive.centeredWidth
+import com.slouka.app.ui.adaptive.compactInputMode
+import com.slouka.app.ui.adaptive.currentAppWindowInfo
 import com.slouka.app.ui.animations.PredictiveBackAnimation
 import com.slouka.app.ui.animations.rememberInvalidInputFeedback
-import com.slouka.app.ui.animations.revealContainer
 import com.slouka.app.ui.screens.home.model.DeckEditorViewState
 import com.slouka.app.ui.screens.home.model.DecksViewEvent
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.theme.selectionLabel
 import com.slouka.app.ui.views.buttons.PrimaryButtonLabel
+import com.slouka.app.ui.views.errors.rememberRetrySeconds
+import com.slouka.app.ui.views.errors.retryLabel
+import com.slouka.app.ui.views.snackbars.SlidingSnackbarHost
+import com.slouka.app.ui.views.snackbars.rememberErrorSnackbar
 
 private val DeckEditorMotion = tween<Float>(420, easing = FastOutSlowInEasing)
 private val DeckCoverLiftMotion = tween<Float>(220, easing = FastOutSlowInEasing)
@@ -101,10 +111,12 @@ internal fun DeckEditorDialog(
     anchor: Rect?,
     anchorShape: RoundedCornerShape,
     onEvent: (DecksViewEvent) -> Unit,
-    cardLift: Animatable<Float, AnimationVector1D>? = null
+    cardLift: Animatable<Float, AnimationVector1D>? = null,
+    creationMotion: Animatable<Float, AnimationVector1D>? = null
 ) {
     val startingBounds = remember { anchor }
-    val motion = remember { Animatable(if (startingBounds == null) 1f else 0f) }
+    val outlined = !draft.isEditing && currentAppWindowInfo().deckCreation == DeckCreationPlacement.LIST
+    val motion = creationMotion ?: remember { Animatable(if (startingBounds == null) 1f else 0f) }
     val coverLift = remember { Animatable(0f) }
     val dispatch by rememberUpdatedState(onEvent)
     val onDismiss = { if (draft.canEdit) dispatch(DecksViewEvent.DismissEditor) }
@@ -142,18 +154,21 @@ internal fun DeckEditorDialog(
             }
         }
 
-        val reveal = if (bounds == null) Modifier.graphicsLayer { alpha = motion.value }
-        else Modifier.revealContainer(
-            anchor = {
-                if (origin.isSpecified) bounds.translate(-origin - Offset(0f, liftDistance * (cardLift?.value ?: 0f)))
-                else null
+        AdaptiveDialogContent(
+            maxWidth = 560.dp,
+            maxHeight = if (draft.isEditing) 560.dp else 440.dp,
+            modifier = Modifier.onGloballyPositioned { origin = it.localToScreen(Offset.Zero) },
+            progress = { motion.value },
+            anchor = bounds?.let { source ->
+                {
+                    if (origin.isSpecified) source.translate(-origin - Offset(0f, liftDistance * (cardLift?.value ?: 0f)))
+                    else null
+                }
             },
             shape = anchorShape,
-            container = if (draft.isEditing) colors.surfaceContainerHighest else colors.primaryContainer,
-            background = colors.background,
-            progress = { motion.value }
-        )
-        Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.localToScreen(Offset.Zero) }.then(reveal)) {
+            container = if (draft.isEditing || outlined) colors.surfaceContainerHighest else colors.primaryContainer,
+            containerAlpha = { if (outlined) (it * 6f).coerceAtMost(1f) else 1f }
+        ) {
             Box(Modifier.fillMaxSize().graphicsLayer {
                 alpha = editorContentProgress(motion.value, draft.isEditing)
             }) {
@@ -188,8 +203,12 @@ internal fun DeckEditorForm(
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val title = stringResource(if (draft.isEditing) R.string.decks_edit else R.string.decks_add)
+    val seconds = rememberRetrySeconds(draft.requestError)
+    val typing = compactInputMode()
+    val floating = currentAppWindowInfo().useFloatingEditorActions
+    val snackbar = rememberErrorSnackbar(draft.requestError)
     val submit = {
-        if (enabled) {
+        if (enabled && seconds == 0) {
             focus.clearFocus()
             keyboard?.hide()
             onEvent(DecksViewEvent.Save)
@@ -198,7 +217,7 @@ internal fun DeckEditorForm(
     Scaffold(
         modifier = Modifier.fillMaxSize().semantics { paneTitle = title },
         topBar = {
-            TopAppBar(
+            if (!typing) TopAppBar(
                 title = { Text(title) },
                 navigationIcon = {
                     IconButton(
@@ -214,24 +233,27 @@ internal fun DeckEditorForm(
                 }
             )
         },
+        snackbarHost = { SlidingSnackbarHost(snackbar) },
         bottomBar = {
-            Box(
-                modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Button(onClick = submit, enabled = enabled, modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth()) {
+            if (!typing) AdaptiveActionBar(floating, modifier = Modifier.imePadding()) { buttonModifier ->
+                Button(
+                    onClick = submit,
+                    enabled = enabled && seconds == 0,
+                    modifier = buttonModifier.centeredWidth(440.dp)
+                ) {
                     if (draft.isSubmitting) {
                         CircularProgressIndicator(Modifier.size(ButtonDefaults.IconSize), strokeWidth = 2.dp)
                         Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                     }
-                    PrimaryButtonLabel(stringResource(if (draft.isEditing) R.string.decks_save else R.string.decks_create))
+                    val action = if (draft.isEditing) R.string.decks_save else R.string.decks_create
+                    PrimaryButtonLabel(retryLabel(action, seconds))
                 }
             }
         }
     ) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()
-                .verticalScroll(rememberScrollState()).padding(16.dp),
+            modifier = Modifier.fillMaxSize().actionViewport(padding, floating).consumeWindowInsets(padding).imePadding()
+                .verticalScroll(rememberScrollState()).padding(bottom = padding.actionSpace(floating)).padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Column(Modifier.widthIn(max = 440.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -250,9 +272,6 @@ internal fun DeckEditorForm(
                     onDone = submit,
                     modifier = coverModifier
                 )
-                draft.requestError?.let { error ->
-                    Text(error.resolve(), color = MaterialTheme.colorScheme.error)
-                }
             }
         }
     }
@@ -361,6 +380,7 @@ private fun DeckVisibilitySelector(
 }
 
 @Preview(showBackground = true)
+@Preview(name = "Landscape", widthDp = 860, heightDp = 380)
 @Composable
 private fun DeckEditorFormPreview() {
     SloukaTheme { DeckEditorForm(DeckEditorViewState(), enabled = true, onEvent = {}) }

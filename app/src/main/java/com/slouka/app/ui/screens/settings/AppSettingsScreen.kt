@@ -27,15 +27,19 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.slouka.app.R
+import com.slouka.app.notifications.ReminderSettings
 import com.slouka.app.settings.AppLanguage
 import com.slouka.app.settings.AppSettings
+import com.slouka.app.ui.adaptive.centeredWidth
 import com.slouka.app.ui.screens.settings.model.AppSettingsViewModel
+import com.slouka.app.ui.screens.settings.model.ReminderViewState
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.views.decos.AnimatedFlame
 import com.slouka.app.ui.views.decos.FlameMode
 import com.slouka.app.ui.views.settings.GroupedList
 import com.slouka.app.ui.views.settings.GroupedListDefaults
 import com.slouka.app.ui.views.settings.LanguageSettings
+import com.slouka.app.ui.views.settings.NotificationSettings
 
 @Composable
 fun AppSettingsScreenRoot(
@@ -43,8 +47,18 @@ fun AppSettingsScreenRoot(
     viewModel: AppSettingsViewModel = hiltViewModel()
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val reminder by viewModel.reminderState.collectAsStateWithLifecycle()
     AppSettingsScreen(
         settings = settings,
+        notificationSettings = {
+            NotificationSettings(
+                state = reminder,
+                onEnabled = viewModel::setRemindersEnabled,
+                onTimeChange = viewModel::syncReminder,
+                onPermissionChanged = viewModel::refreshPermission,
+                onRetry = { viewModel.syncReminder() }
+            )
+        },
         onBack = onBack,
         onLanguageChange = viewModel::setLanguage,
         onDynamicFlameChange = viewModel::setDynamicFlameEnabled,
@@ -56,6 +70,7 @@ fun AppSettingsScreenRoot(
 @Composable
 private fun AppSettingsScreen(
     settings: AppSettings,
+    notificationSettings: @Composable () -> Unit,
     onBack: () -> Unit,
     onLanguageChange: (AppLanguage) -> Unit,
     onDynamicFlameChange: (Boolean) -> Unit,
@@ -74,11 +89,13 @@ private fun AppSettingsScreen(
         Column(
             modifier = Modifier
                 .padding(innerPadding)
+                .centeredWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             LanguageSettings(settings.language, onLanguageChange)
+            notificationSettings()
             FlameSettingsGroup(settings, onDynamicFlameChange, onFlameTransitionsChange)
         }
     }
@@ -129,6 +146,9 @@ private fun AppSettingsScreenPreview() {
     SloukaTheme {
         AppSettingsScreen(
             settings = AppSettings(),
+            notificationSettings = {
+                NotificationSettings(ReminderViewState(ReminderSettings(), allowed = true), {}, {}, {}, {})
+            },
             onBack = {},
             onLanguageChange = {},
             onDynamicFlameChange = {},

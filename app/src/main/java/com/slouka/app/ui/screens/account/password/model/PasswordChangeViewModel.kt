@@ -7,7 +7,7 @@ import com.slouka.app.account.AccountRepository
 import com.slouka.app.account.exceptions.AccountRequestException
 import com.slouka.app.account.validation.AuthFormValidator
 import com.slouka.app.account.validation.FormField
-import com.slouka.app.ui.UiText
+import com.slouka.app.ui.accountErrorMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.net.HttpURLConnection.HTTP_UNAUTHORIZED
 import javax.inject.Inject
@@ -113,7 +113,7 @@ internal class PasswordChangeViewModel @Inject constructor(
         }
 
         this.mViewState.update { it.copy(phase = PasswordChangePhase.EDITING) }
-        this.mViewEffect.send(PasswordChangeViewEffect.ShowError(UiText.Resource(R.string.password_change_error_request)))
+        this.mViewEffect.send(PasswordChangeViewEffect.ShowError(failure.accountErrorMessage(R.string.password_change_error_request)))
     }
 
     private fun finishSignOut() {

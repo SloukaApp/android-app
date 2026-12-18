@@ -34,9 +34,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slouka.app.R
+import com.slouka.app.account.validation.FormField
+import com.slouka.app.ui.adaptive.keepFieldVisible
 import com.slouka.app.ui.animations.UnrollCardAnimation
 import com.slouka.app.ui.animations.rememberInvalidInputFeedback
-import com.slouka.app.account.validation.FormField
 import com.slouka.app.ui.screens.register.model.RegisterViewEvent
 import com.slouka.app.ui.screens.register.model.RegisterViewState
 import com.slouka.app.ui.views.buttons.AnimatedBottomButton
@@ -44,8 +45,8 @@ import com.slouka.app.ui.views.decos.ClubSignatureLine
 import com.slouka.app.ui.views.dividers.TextDivider
 import com.slouka.app.ui.views.fields.PasswordField
 import com.slouka.app.ui.views.forms.AuthFormLayout
-import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 
 @Composable
 fun RegisterFormPart(
@@ -143,6 +144,7 @@ private fun RegistrationFormCard(
                 enabled = canEdit,
                 leadingIcon = { Icon(Icons.Rounded.Email, null) },
                 modifier = fieldFeedback(FormField.EMAIL)
+                    .keepFieldVisible()
                     .fillMaxWidth()
                     .padding(bottom = 6.dp)
             )

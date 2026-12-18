@@ -66,6 +66,7 @@ class SharedDeckCardTest {
             .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnLongClick))
             .performClick()
         this.compose.onNodeWithText(this.meaning.definition).assertIsDisplayed()
+        this.compose.onNodeWithText(this.context.getString(R.string.deck_progress_title)).assertDoesNotExist()
         this.compose.onNodeWithContentDescription(this.context.getString(R.string.word_card_editor_edit)).assertDoesNotExist()
         this.compose.onNodeWithContentDescription(this.context.getString(R.string.deck_card_details_close)).performClick()
         this.compose.onNodeWithText(this.meaning.definition).assertDoesNotExist()
@@ -92,6 +93,8 @@ class SharedDeckCardTest {
             }
         }
         this.compose.onNodeWithText("Антонаўка").assertIsDisplayed()
+        this.compose.onNodeWithText(this.context.getString(R.string.deck_progress_title)).assertIsDisplayed()
+        this.compose.onNodeWithText(this.context.getString(R.string.deck_progress_new)).assertDoesNotExist()
         this.compose.onNodeWithContentDescription(this.context.getString(R.string.word_card_editor_edit)).performClick()
         this.compose.runOnIdle { assertEquals(details, edited) }
     }

@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -82,7 +83,8 @@ internal class DeckStackMotion(val deck: Deck, anchor: DeckCardAnchor, returning
     suspend fun gather() {
         val progress = Animatable(1f)
         this.startReturn(progress.asState(), fromGesture = false)
-        progress.animateTo(0f, tween(this.durationMillis, easing = LinearEasing))
+        // When a second deck is tapped mid-flight, retrace only the part already travelled.
+        progress.animateTo(0f, tween(this.elapsed.value.roundToInt(), easing = LinearEasing))
     }
 
     fun resumeOpening() {
@@ -95,4 +97,9 @@ internal class DeckStackMotion(val deck: Deck, anchor: DeckCardAnchor, returning
         val stagger = minOf(DeckCardStaggerMillis.toFloat(), DeckCardMaxDelayMillis.toFloat() / intervals)
         return (this.rowOrder(index) * stagger).roundToInt()
     }
+}
+
+internal fun LazyListState.visibleCardRows(indices: IntRange): IntRange {
+    val visible = this.layoutInfo.visibleItemsInfo.filter { it.index in indices }
+    return visible.firstOrNull()?.let { it.index..visible.last().index } ?: IntRange.EMPTY
 }

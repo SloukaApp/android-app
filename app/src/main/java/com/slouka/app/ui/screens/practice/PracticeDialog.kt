@@ -48,6 +48,7 @@ internal fun PracticeDialog(
     Dialog(
         onDismissRequest = dismiss,
         properties = DialogProperties(
+            dismissOnBackPress = state.finishConfirmation == null,
             dismissOnClickOutside = false,
             usePlatformDefaultWidth = false,
             decorFitsSystemWindows = false
@@ -64,7 +65,11 @@ internal fun PracticeDialog(
         val motion = remember { Animatable(if (anchor == null) 1f else 0f) }
         val fullyOpen by remember { derivedStateOf { motion.value == 1f } }
 
-        PredictiveBackAnimation(enabled = positioned && !state.isClosing, progress = motion, onDismiss = dismiss)
+        PredictiveBackAnimation(
+            enabled = positioned && !state.isClosing && state.finishConfirmation == null,
+            progress = motion,
+            onDismiss = dismiss
+        )
         LaunchedEffect(positioned, state.isClosing) {
             if (positioned) {
                 val duration = if (state.isClosing) (PracticeCloseMillis * motion.value).roundToInt() else PracticeOpenMillis
@@ -90,7 +95,7 @@ internal fun PracticeDialog(
             )
         }
         Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.localToScreen(Offset.Zero) }.then(reveal)) {
-            val enabled = fullyOpen && !state.isClosing
+            val enabled = fullyOpen && !state.isClosing && state.finishConfirmation == null
             PracticeScreen(
                 state,
                 onEvent = dispatch,
@@ -99,6 +104,9 @@ internal fun PracticeDialog(
                     .then(if (enabled) Modifier else Modifier.clearAndSetSemantics { hideFromAccessibility() })
                     .graphicsLayer { alpha = ((motion.value - 0.35f) / 0.65f).coerceIn(0f, 1f) }
             )
+        }
+        state.finishConfirmation?.let { confirmation ->
+            PracticeFinishDialog(confirmation, onEvent = dispatch)
         }
     }
 }

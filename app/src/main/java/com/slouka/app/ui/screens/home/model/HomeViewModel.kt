@@ -5,16 +5,26 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.slouka.app.R
 import com.slouka.app.account.AccountRepository
+import com.slouka.app.notifications.ReminderRepository
 import com.slouka.app.settings.AppSettingsRepository
+import com.slouka.app.stats.ActivityMonth
 import com.slouka.app.stats.StatsRepository
+import com.slouka.app.stats.StatsSummary
 import com.slouka.app.stats.StreakSnapshot
 import com.slouka.app.ui.UiText
-import com.slouka.app.ui.accountErrorMessage
+import com.slouka.app.ui.accountErrorState
+import com.slouka.app.ui.errors.ErrorViewState
+import com.slouka.app.ui.errors.errorState
+import com.slouka.app.ui.screens.activity.model.ActivityDayState
 import com.slouka.app.words.WordSearchMode
 import com.slouka.app.words.WordSearchRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.text.Normalizer
+import java.util.Calendar
+import java.util.Locale
+import javax.inject.Inject
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -29,15 +39,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import javax.inject.Inject
 
 @HiltViewModel
-class HomeViewModel @Inject constructor(
+class HomeViewModel @Inject internal constructor(
     savedStateHandle: SavedStateHandle,
     private val accountRepository: AccountRepository,
     private val appSettingsRepository: AppSettingsRepository,
     private val wordSearchRepository: WordSearchRepository,
-    private val statsRepository: StatsRepository
+    private val statsRepository: StatsRepository,
+    private val reminders: ReminderRepository
 ) : ViewModel() {
     private val page = savedStateHandle.getMutableStateFlow("home_page", HomePage.HOME).apply {
         if (value == HomePage.ACCOUNT || value == HomePage.DICTIONARY) value = HomePage.HOME
@@ -48,11 +58,17 @@ class HomeViewModel @Inject constructor(
     private val activityOpen = savedStateHandle.getMutableStateFlow("home_activity_open", false)
     private val mSearch = MutableStateFlow(WordSearchViewState(query = query.value, mode = searchMode.value))
     private val searchTabs = mutableMapOf<WordSearchMode, WordSearchViewState>()
+    private val searchCooldowns = mutableMapOf<WordSearchMode, ErrorViewState>()
     private var searchTerm: String? = null
     private var searchJob: Job? = null
+    private var reminderSync: Job? = null
     private var isSearchDebounced = false
     private val mAccountMenu = MutableStateFlow(HomeAccountMenuState())
     private val mStreak = MutableStateFlow(StreakViewState())
+    private val mActivity = MutableStateFlow(HomeActivityViewState())
+    private var weekLocale: Locale? = null
+    private var weekJob: Job? = null
+    internal val activity = this.mActivity.asStateFlow()
     private val streakMutex = Mutex()
     private var streakSnapshot: StreakSnapshot? = null
     val accountMenu = this.mAccountMenu.asStateFlow()
@@ -94,7 +110,30 @@ class HomeViewModel @Inject constructor(
         this.syncStreak(afterReview = false)
     }
 
+    internal fun loadStats(locale: Locale?) {
+        this.weekLocale = locale
+        this.loadStreak()
+    }
+
+    internal fun hideActivityWeek() {
+        this.weekLocale = null
+        this.weekJob?.cancel()
+    }
+
+    internal fun onResume() {
+        if (this.reminderSync?.isActive != true) {
+            this.reminderSync = this.viewModelScope.launch { reminders.resume() }
+        }
+    }
+
+    internal fun openPractice() {
+        if (!this.mAccountMenu.value.isLoggingOut) this.mAccountMenu.value = HomeAccountMenuState()
+        this.activityOpen.value = false
+        this.onEvent(HomeViewEvent.PageSelected(HomePage.HOME))
+    }
+
     internal fun onReviewConfirmed(acceptedAt: Instant?) {
+        this.reminders.reviewed()
         this.syncStreak(afterReview = true, acceptedAt = acceptedAt)
     }
 
@@ -102,21 +141,64 @@ class HomeViewModel @Inject constructor(
         this.viewModelScope.launch {
             streakMutex.withLock {
                 val previous = streakSnapshot
-                if (afterReview && previous?.activeToday == true && previous.isCurrentDay(acceptedAt ?: Clock.System.now())) {
+                val locale = weekLocale
+                if (afterReview && locale == null && previous?.activeToday == true &&
+                    previous.isCurrentDay(acceptedAt ?: Clock.System.now())
+                ) {
                     return@withLock
                 }
-                val updated = statsRepository.getStreak().getOrNull() ?: return@withLock
+                val summary = locale?.let { loadSummary(it) }
+                val updated = summary?.streak ?: statsRepository.getStreak().getOrNull() ?: return@withLock
                 if (updated == previous) return@withLock
+                if (!afterReview && updated.activeToday) reminders.reviewed()
                 val extended = previous != null && acceptedAt != null && updated.isExtensionOf(previous, acceptedAt)
                 streakSnapshot = updated
                 mStreak.update { current ->
                     StreakViewState(
                         days = updated.days,
                         activeToday = updated.activeToday,
+                        timezone = updated.timezone,
                         previousDays = if (extended) current.previousDays ?: current.days else null
                     )
                 }
             }
+        }
+    }
+
+    private suspend fun loadSummary(locale: Locale): StatsSummary? {
+        val result = this.statsRepository.getSummary()
+        if (this.weekLocale == locale) {
+            result.onSuccess { loadWeek(it, locale) }.onFailure { failure ->
+                mActivity.value = HomeActivityViewState(error = failure.errorState(R.string.activity_summary_error))
+            }
+        }
+        return result.getOrNull()
+    }
+
+    private fun loadWeek(summary: StatsSummary, locale: Locale) {
+        this.weekJob?.cancel()
+        this.mActivity.update {
+            if (it.summary == summary && it.error == null) it else HomeActivityViewState(summary)
+        }
+        this.weekJob = this.viewModelScope.launch {
+            val today = summary.streak.today
+            val month = ActivityMonth.fromDate(today)
+            val start = ActivityDayState.weekStart(today, locale)
+            val first = ActivityMonth(start.get(Calendar.YEAR), start.get(Calendar.MONTH) + 1)
+            val result = statsRepository.getCalendar(month).mapCatching { current ->
+                val calendar = if (first == month) current else {
+                    val previous = statsRepository.getCalendar(first).getOrThrow()
+                    check(current.timezone == previous.timezone)
+                    current.copy(activeDates = current.activeDates + previous.activeDates)
+                }
+                ActivityDayState.week(start, calendar, locale)
+            }
+            ensureActive()
+            mActivity.value = HomeActivityViewState(
+                summary = summary,
+                week = result.getOrNull().orEmpty(),
+                error = result.exceptionOrNull()?.errorState(R.string.activity_calendar_error)
+            )
         }
     }
 
@@ -160,7 +242,7 @@ class HomeViewModel @Inject constructor(
             }
             HomeViewEvent.AccountDestinationDismissed -> this.mAccountMenu.update { it.copy(destination = null) }
             HomeViewEvent.LogoutClicked -> this.mAccountMenu.update { menu ->
-                if (menu.isOpen && !menu.isLoggingOut && menu.destination == null) {
+                if (menu.isOpen && !menu.isLoggingOut && menu.destination == null && menu.logoutError?.isWaiting != true) {
                     menu.copy(isLogoutConfirmationOpen = true)
                 } else menu
             }
@@ -187,7 +269,7 @@ class HomeViewModel @Inject constructor(
         this.searchJob?.cancel()
         this.isSearchDebounced = false
         if (current.results.isNotEmpty() || (!current.isLoading && current.error == null && current.hint == null)) {
-            this.searchTabs[current.mode] = current.copy(isLoading = false, error = null)
+            this.searchTabs[current.mode] = current.copy(isLoading = false, error = current.error?.takeIf { it.isWaiting })
         }
         this.searchMode.value = mode
         val cached = this.searchTabs.remove(mode)
@@ -202,7 +284,7 @@ class HomeViewModel @Inject constructor(
         this.query.value = value
         val term = value.trim().lowercase()
         val length = Character.codePointCount(term, 0, term.length)
-        val valid = length <= MaxSearchLength && value.none { it.code < 32 || it.code == 127 }
+        val valid = isValidSearchQuery(value, length)
         val current = this.mSearch.value
         val needsSubmit = this.isSearchDebounced || current.hint != null || current.error != null
         if (current.mode == this.searchMode.value && valid && term == this.searchTerm && (!submitted || !needsSubmit)) {
@@ -220,7 +302,7 @@ class HomeViewModel @Inject constructor(
             mode = this.searchMode.value,
             nextPage = 1.takeIf { this.searchTerm != null && !needsMoreInput },
             hint = UiText.Resource(R.string.home_search_more_characters).takeIf { needsMoreInput },
-            error = UiText.Resource(R.string.home_search_invalid_query).takeUnless { valid }
+            error = ErrorViewState(UiText.Resource(R.string.home_search_invalid_query)).takeUnless { valid }
         )
         if (search.nextPage == null) {
             this.mSearch.value = search
@@ -232,10 +314,16 @@ class HomeViewModel @Inject constructor(
     private fun loadSearchPage(search: WordSearchViewState = this.mSearch.value, debounce: Boolean = false) {
         val page = search.nextPage ?: return
         val term = this.searchTerm ?: return
+        val cooldown = this.searchCooldowns[search.mode]
+        if (cooldown?.isWaiting == true) {
+            this.mSearch.value = search.copy(isLoading = false, error = cooldown)
+            return
+        }
+        this.searchCooldowns.remove(search.mode)
         this.isSearchDebounced = debounce
         this.mSearch.value = search.copy(isLoading = true, hint = null, error = null)
         this.searchJob = this.viewModelScope.launch {
-            if (debounce) delay(SearchDebounceMillis)
+            if (debounce) delay(SearchDebounceMillis.milliseconds)
             isSearchDebounced = false
             val responsePage = wordSearchRepository.search(search.mode, term, page)
             ensureActive()
@@ -252,16 +340,17 @@ class HomeViewModel @Inject constructor(
                         } else current.selectedIndex
                         current.copy(
                             results = results,
+                            suggestions = if (page == 1) response.suggestions.forQuery(term) else current.suggestions,
                             selectedIndex = selectedIndex,
                             nextPage = (page + 1).takeIf { hasMore },
                             isLoading = false
                         )
                     }
                 },
-                onFailure = {
-                    mSearch.update {
-                        it.copy(isLoading = false, error = UiText.Resource(R.string.home_search_error))
-                    }
+                onFailure = { failure ->
+                    val error = failure.errorState(R.string.home_search_error)
+                    if (error.isWaiting) searchCooldowns[search.mode] = error
+                    mSearch.update { it.copy(isLoading = false, error = error) }
                 }
             )
         }
@@ -272,7 +361,7 @@ class HomeViewModel @Inject constructor(
 
     private fun logout() {
         val menu = this.mAccountMenu.value
-        if (!menu.isLogoutConfirmationOpen || menu.isLoggingOut) return
+        if (!menu.isLogoutConfirmationOpen || menu.isLoggingOut || menu.logoutError?.isWaiting == true) return
 
         this.mAccountMenu.value = menu.copy(
             logoutPhase = LogoutPhase.REQUESTING,
@@ -284,7 +373,7 @@ class HomeViewModel @Inject constructor(
             this@HomeViewModel.mAccountMenu.value = this@HomeViewModel.accountRepository.logout().fold(
                 onSuccess = { HomeAccountMenuState(isOpen = true, logoutPhase = LogoutPhase.CONFIRMED) },
                 onFailure = { failure ->
-                    val message = failure.accountErrorMessage(R.string.account_menu_error_logout)
+                    val message = failure.accountErrorState(R.string.account_menu_error_logout)
                     HomeAccountMenuState(isOpen = true, logoutError = message)
                 }
             )
@@ -293,7 +382,6 @@ class HomeViewModel @Inject constructor(
 
     private companion object {
         const val MinSearchLength = 2
-        const val MaxSearchLength = 200
         const val SearchDebounceMillis = 500L
     }
 }

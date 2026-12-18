@@ -1,6 +1,5 @@
 package com.slouka.app.ui.screens.account.password
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,7 +60,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.slouka.app.R
 import com.slouka.app.account.validation.FormField
+import com.slouka.app.ui.adaptive.FormMaxWidth
+import com.slouka.app.ui.adaptive.compactInputMode
 import com.slouka.app.ui.animations.rememberInvalidInputFeedback
+import com.slouka.app.ui.screens.account.AccountNavigationGuard
 import com.slouka.app.ui.screens.account.password.model.PasswordChangePhase
 import com.slouka.app.ui.screens.account.password.model.PasswordChangeViewEffect
 import com.slouka.app.ui.screens.account.password.model.PasswordChangeViewEvent
@@ -78,7 +80,8 @@ import kotlinx.coroutines.launch
 
 @Composable
 internal fun PasswordChangeScreenRoot(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
+    onNavigationBlocked: (Boolean) -> Unit = {},
     viewModel: PasswordChangeViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -98,6 +101,7 @@ internal fun PasswordChangeScreenRoot(
         }
     }
 
+    AccountNavigationGuard(state.phase != PasswordChangePhase.EDITING, onNavigationBlocked)
     PasswordChangeScreen(state, viewModel::onEvent, onBack, snackbarHostState)
 }
 
@@ -106,7 +110,7 @@ internal fun PasswordChangeScreenRoot(
 private fun PasswordChangeScreen(
     state: PasswordChangeViewState,
     onEvent: (PasswordChangeViewEvent) -> Unit,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
     val focus = LocalFocusManager.current
@@ -128,15 +132,13 @@ private fun PasswordChangeScreen(
         if (accepted) autofillManager?.commit()
     }
 
-    BackHandler(enabled = !canEdit) {}
-
     Scaffold(
         topBar = {
             Column {
-                TopAppBar(
+                if (!compactInputMode()) TopAppBar(
                     title = { Text(stringResource(R.string.password_change_title)) },
                     navigationIcon = {
-                        IconButton(enabled = canEdit, onClick = onBack) {
+                        if (onBack != null) IconButton(enabled = canEdit, onClick = onBack) {
                             Icon(
                                 Icons.AutoMirrored.Rounded.ArrowBack,
                                 contentDescription = stringResource(R.string.common_back)
@@ -167,7 +169,7 @@ private fun PasswordChangeScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Column(
-                modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(),
+                modifier = Modifier.widthIn(max = FormMaxWidth).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 PasswordChangeTicket(

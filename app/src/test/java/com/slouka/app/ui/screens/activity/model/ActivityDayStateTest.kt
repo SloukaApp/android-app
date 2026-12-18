@@ -11,6 +11,29 @@ import org.junit.Test
 
 class ActivityDayStateTest {
     @Test
+    fun overviewKeepsSeparatePracticeDaysAcrossNewYear() {
+        val calendar = ActivityCalendar(
+            "2027-01-01", "Europe/Minsk", setOf("2026-12-29", "2027-01-01", "2027-01-02")
+        )
+        val start = ActivityDayState.weekStart(calendar.today, Locale.UK)
+        val week = ActivityDayState.week(start, calendar, Locale.UK)
+        assertEquals(listOf(28, 29, 30, 31, 1, 2, 3), week.map { it.day })
+        assertEquals(listOf(29, 1), week.filter { it.active }.map { it.day })
+        assertEquals(1, week.single { it.today }.day)
+        assertTrue(week.all { it.inMonth })
+    }
+
+    @Test
+    fun overviewStartsOnLocalFirstDayAndIncludesLeapDay() {
+        val calendar = ActivityCalendar("2024-03-01", "UTC", setOf("2024-02-29"))
+        val start = ActivityDayState.weekStart(calendar.today, Locale.US)
+        val week = ActivityDayState.week(start, calendar, Locale.US)
+        assertEquals(listOf(25, 26, 27, 28, 29, 1, 2), week.map { it.day })
+        assertEquals(29, week.single { it.active }.day)
+        assertFalse(week.single { it.today }.active)
+    }
+
+    @Test
     fun decemberExtendsBothStreaksWithoutCountingNeighborsTwice() {
         val calendar = ActivityCalendar(
             today = "2027-01-01",

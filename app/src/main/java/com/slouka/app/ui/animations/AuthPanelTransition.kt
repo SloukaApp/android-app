@@ -35,16 +35,19 @@ internal fun AnimatedVisibilityScope.authPanelProgress(
 
 internal fun SharedTransitionScope.authPanel(
     progress: State<Float>?,
-    upward: Boolean
+    leading: Boolean,
+    horizontal: Boolean
 ): Modifier {
     if (progress == null) return Modifier
 
-    val direction = if (upward) -1f else 1f
+    val direction = if (leading) -1f else 1f
     return Modifier
         .layout { measurable, constraints ->
             val panel = measurable.measure(constraints)
             layout(panel.width, panel.height) {
-                panel.placeRelative(0, (panel.height * progress.value * direction).roundToInt())
+                val offset = progress.value * direction
+                if (horizontal) panel.placeRelative((panel.width * offset).roundToInt(), 0)
+                else panel.placeRelative(0, (panel.height * offset).roundToInt())
             }
         }
         .renderInSharedTransitionScopeOverlay(

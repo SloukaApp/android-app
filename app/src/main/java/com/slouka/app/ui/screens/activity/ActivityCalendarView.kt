@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.slouka.app.R
 import com.slouka.app.stats.ActivityCalendar
 import com.slouka.app.stats.ActivityMonth
+import com.slouka.app.ui.adaptive.currentAppWindowInfo
 import com.slouka.app.ui.screens.activity.model.ActivityDayState
 import com.slouka.app.ui.theme.emphasized
 import com.slouka.app.ui.theme.headword
@@ -83,10 +84,7 @@ internal fun ActivityCalendarView(
     reveal: Animatable<Float, AnimationVector1D>?
 ) {
     val firstWeekday = remember(locale) { Calendar.getInstance(locale).firstDayOfWeek }
-    val weekdays = remember(locale, firstWeekday) {
-        val names = DateFormatSymbols(locale).shortWeekdays
-        List(7) { names[(firstWeekday - 1 + it) % 7 + 1].uppercase(locale) }
-    }
+    val compact = currentAppWindowInfo().compactHeight
     val weeks = remember(month, calendar, locale, firstWeekday) {
         ActivityDayState.weeks(month, calendar, locale, firstWeekday)
     }
@@ -97,30 +95,50 @@ internal fun ActivityCalendarView(
         reveal.animateTo(1f, tween(remaining, easing = LinearEasing))
     }
     Column {
-        Row(Modifier.fillMaxWidth()) {
-            weekdays.forEach { day ->
-                Text(
-                    day, Modifier.weight(1f).padding(vertical = 10.dp), textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.labelMedium, letterSpacing = 0.8.sp,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
+        ActivityWeekdays(locale, compact)
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
         weeks.forEach { week ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                week.forEachIndexed { column, day ->
-                    ActivityDay(
-                        day = day,
-                        previous = week.getOrNull(column - 1)?.takeIf { it.active },
-                        next = week.getOrNull(column + 1)?.takeIf { it.active },
-                        modifier = Modifier.weight(1f).heightIn(min = 36.dp)
-                    ) { index -> motion.opacity(index, reveal?.value ?: 0f) }
-                }
-            }
+            ActivityWeek(week, compact) { index -> motion.opacity(index, reveal?.value ?: 0f) }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
         ActivityMonthCount { motion.count(reveal?.value ?: 0f) }
+    }
+}
+
+@Composable
+internal fun ActivityWeekdays(locale: Locale, compact: Boolean = false) {
+    val firstWeekday = remember(locale) { Calendar.getInstance(locale).firstDayOfWeek }
+    val weekdays = remember(locale, firstWeekday) {
+        val names = DateFormatSymbols(locale).shortWeekdays
+        List(7) { names[(firstWeekday - 1 + it) % 7 + 1].uppercase(locale) }
+    }
+    Row(Modifier.fillMaxWidth()) {
+        weekdays.forEach { day ->
+            Text(
+                day, Modifier.weight(1f).padding(vertical = if (compact) 4.dp else 10.dp), textAlign = TextAlign.Center,
+                maxLines = 1, style = MaterialTheme.typography.labelMedium, letterSpacing = 0.8.sp,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
+}
+
+@Composable
+internal fun ActivityWeek(
+    week: List<ActivityDayState>,
+    compact: Boolean = false,
+    opacity: (Int) -> Float = { 1f }
+) {
+    Row(Modifier.fillMaxWidth().padding(vertical = if (compact) 1.dp else 3.dp)) {
+        week.forEachIndexed { column, day ->
+            ActivityDay(
+                day = day,
+                previous = week.getOrNull(column - 1)?.takeIf { it.active },
+                next = week.getOrNull(column + 1)?.takeIf { it.active },
+                modifier = Modifier.weight(1f).heightIn(min = if (compact) 24.dp else 36.dp),
+                opacity = opacity
+            )
+        }
     }
 }
 

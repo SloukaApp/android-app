@@ -3,10 +3,16 @@ package com.slouka.app.ui
 import androidx.annotation.StringRes
 import com.slouka.app.R
 import com.slouka.app.account.exceptions.AccountRequestException
+import com.slouka.app.ui.errors.ErrorViewState
+import com.slouka.app.ui.errors.errorState
 
-internal fun Throwable.accountErrorMessage(@StringRes fallback: Int): UiText.Resource {
-    val response = this as? AccountRequestException ?: return UiText.Resource(fallback)
-    val message = when (response.detailMessage) {
+internal fun Throwable.accountErrorMessage(@StringRes fallback: Int): UiText {
+    val error = this.accountErrorState(fallback)
+    return error.description ?: error.title
+}
+
+internal fun Throwable.accountErrorState(@StringRes fallback: Int): ErrorViewState {
+    val message = when ((this as? AccountRequestException)?.detailMessage) {
         "Invalid credentials" -> R.string.login_error_invalid_credentials
         "Invalid or missing access token" -> R.string.auth_error_sign_in_again
         "Authorization conflict; retry the operation" -> R.string.auth_error_retry
@@ -18,7 +24,7 @@ internal fun Throwable.accountErrorMessage(@StringRes fallback: Int): UiText.Res
         "Confirmation saved but email could not be queued; request a new confirmation after the cooldown" ->
             R.string.verification_error_email_delivery
         "Device not found" -> R.string.sessions_error_not_found
-        else -> if (response.statusCode == 429) R.string.auth_error_rate_limit else fallback
+        else -> return this.errorState(fallback)
     }
-    return UiText.Resource(message)
+    return this.errorState(message).copy(description = null)
 }

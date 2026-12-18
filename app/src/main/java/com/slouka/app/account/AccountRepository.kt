@@ -19,6 +19,7 @@ import com.slouka.app.network.api.requests.UpdateTimezoneRequest
 import com.slouka.app.network.api.requests.VerificationRequest
 import com.slouka.app.network.api.responses.DeviceResponse
 import com.slouka.app.network.api.responses.TokenResponse
+import com.slouka.app.notifications.ReminderScheduler
 import com.slouka.app.stats.local.StatsLocalDataSource
 import java.io.IOException
 import java.net.HttpURLConnection.HTTP_NOT_FOUND
@@ -41,7 +42,8 @@ class AccountRepository @Inject internal constructor(
     private val accountApi: AccountApi,
     private val sessionManager: SessionManager,
     private val requests: AccountDataRequests,
-    private val stats: StatsLocalDataSource
+    private val stats: StatsLocalDataSource,
+    private val reminders: ReminderScheduler
 ) {
     val accountEmail = this.sessionManager.accountEmail
     private val mTimezoneRevision = MutableStateFlow(0)
@@ -60,6 +62,7 @@ class AccountRepository @Inject internal constructor(
             check(profile.id == accountId)
             this.requests.save(session) {
                 this.stats.dao.clear(accountId)
+                this.reminders.update(profile)
                 this.mTimezoneRevision.update { it + 1 }
             }
             profile.timezone ?: "UTC"

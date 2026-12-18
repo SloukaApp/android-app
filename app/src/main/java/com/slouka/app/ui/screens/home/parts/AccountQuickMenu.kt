@@ -61,10 +61,10 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -76,8 +76,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -89,6 +87,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.slouka.app.R
+import com.slouka.app.ui.adaptive.currentAppWindowInfo
 import com.slouka.app.ui.animations.PredictiveBackAnimation
 import com.slouka.app.ui.screens.home.model.AccountMenuDestination
 import com.slouka.app.ui.screens.home.model.HomeAccountMenuState
@@ -96,9 +95,11 @@ import com.slouka.app.ui.screens.home.model.HomeViewEvent
 import com.slouka.app.ui.screens.home.model.LogoutPhase
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.views.decos.AnimatedLogoutIcon
+import com.slouka.app.ui.views.decos.MemberAvatar
 import com.slouka.app.ui.views.dialogs.DialogHorizontalMargin
 import com.slouka.app.ui.views.dialogs.SignOutConfirmationDialog
-import com.slouka.app.ui.views.decos.MemberAvatar
+import com.slouka.app.ui.views.errors.ErrorNotice
+import com.slouka.app.ui.views.errors.rememberRetrySeconds
 import com.slouka.app.ui.views.settings.GroupedList
 import com.slouka.app.ui.views.settings.GroupedListDefaults
 import kotlin.math.roundToInt
@@ -142,8 +143,10 @@ internal fun BoxScope.AccountQuickMenu(
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val windowMargin = with(density) { DialogHorizontalMargin.roundToPx() }
-    val windowWidth = screenWidth - 2 * windowMargin - screenInsets.getLeft(density, layoutDirection) -
+    val window = currentAppWindowInfo()
+    val availableWidth = screenWidth - 2 * windowMargin - screenInsets.getLeft(density, layoutDirection) -
         screenInsets.getRight(density, layoutDirection)
+    val windowWidth = if (window.wide) availableWidth.coerceAtMost(with(density) { 420.dp.roundToPx() }) else availableWidth
 
     Box(
         modifier = Modifier.matchParentSize().onGloballyPositioned {
@@ -172,8 +175,10 @@ internal fun BoxScope.AccountQuickMenu(
     ) {
         val displayedEmail = remember { accountEmail }
         val dialogWindow = (LocalView.current.parent as DialogWindowProvider).window
-        val windowGravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        val windowTopOffset = windowMargin + with(density) { AccountMenuHeaderHeight.roundToPx() }
+        val windowGravity = Gravity.TOP or (if (window.wide) Gravity.END else Gravity.CENTER_HORIZONTAL)
+        val headerOffset = if (window.compactHeight) 0 else with(density) { AccountMenuHeaderHeight.roundToPx() }
+        val windowTopOffset = windowMargin + headerOffset
+        val windowEndOffset = if (window.wide) windowMargin else 0
         PredictiveBackAnimation(enabled = canDismiss && hasPositions, progress = motion, onDismiss = dismiss)
 
         SideEffect {
@@ -181,9 +186,12 @@ internal fun BoxScope.AccountQuickMenu(
             dialogWindow.setWindowAnimations(0)
             val attributes = dialogWindow.attributes
             val targetWidth = if (windowWidth > 0) windowWidth else attributes.width
-            if (attributes.gravity != windowGravity || attributes.y != windowTopOffset || attributes.width != targetWidth) {
+            if (attributes.gravity != windowGravity || attributes.x != windowEndOffset ||
+                attributes.y != windowTopOffset || attributes.width != targetWidth
+            ) {
                 dialogWindow.attributes = attributes.apply {
                     gravity = windowGravity
+                    x = windowEndOffset
                     y = windowTopOffset
                     width = targetWidth
                 }
@@ -437,12 +445,15 @@ private fun LogoutMenuItem(
     canAct: Boolean,
     onEvent: (HomeViewEvent) -> Unit
 ) {
+    val seconds = rememberRetrySeconds(state.logoutError)
     Column {
         AccountMenuItem(
-            title = stringResource(
-                if (state.isLoggingOut) R.string.account_menu_signing_out else R.string.account_menu_logout
-            ),
-            enabled = canAct,
+            title = when {
+                seconds > 0 -> stringResource(R.string.network_retry_in, seconds)
+                state.isLoggingOut -> stringResource(R.string.account_menu_signing_out)
+                else -> stringResource(R.string.account_menu_logout)
+            },
+            enabled = canAct && seconds == 0,
             leadingContent = {
                 AnimatedLogoutIcon(
                     isLoggingOut = state.isLoggingOut,
@@ -465,17 +476,8 @@ private fun LogoutMenuItem(
         AnimatedContent(
             targetState = state.logoutError,
             label = "logout_error"
-        ) { message ->
-            if (message != null) {
-                Text(
-                    text = message.resolve(),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier
-                        .padding(start = 56.dp, end = 16.dp, bottom = 8.dp)
-                        .semantics { liveRegion = LiveRegionMode.Polite }
-                )
-            }
+        ) { error ->
+            if (error != null) Box(Modifier.padding(12.dp)) { ErrorNotice(error) }
         }
     }
 }

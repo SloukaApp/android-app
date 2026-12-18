@@ -37,7 +37,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -70,12 +71,11 @@ internal fun ActivityCalendarSheet(state: ActivityViewState, locale: Locale, onE
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val windowWidth = LocalWindowInfo.current.containerSize.width
     val margin = with(LocalDensity.current) { 24.dp.toPx() }
-    var cardWidth by remember { mutableFloatStateOf(0f) }
-    fun travelDistance(width: Float) = (windowWidth + width) / 2f + margin
-    val distance = travelDistance(cardWidth)
-    var slide by remember { mutableFloatStateOf(0f) }
+    var distance by remember(windowWidth, rtl) { mutableFloatStateOf(windowWidth + margin) }
+    // The outgoing layer can still draw after settling. Keep its final offset until it leaves composition.
+    var slide by remember(previous?.month) { mutableFloatStateOf(0f) }
     var returning by remember { mutableStateOf(false) }
-    val dragStep by remember { derivedStateOf { slide.compareTo(0f) } }
+    val dragStep by remember(previous?.month) { derivedStateOf { slide.compareTo(0f) } }
 
     // Positive motion removes the top card. Negative motion brings a newer month onto the stack.
     val removing = if (changing) previous?.month?.let { month < it } == true else dragStep > 0
@@ -101,7 +101,6 @@ internal fun ActivityCalendarSheet(state: ActivityViewState, locale: Locale, onE
             slide = value
         }
         settled = latest
-        slide = 0f
     }
 
     val canGoBack = month.shift(-1) != null
@@ -117,7 +116,10 @@ internal fun ActivityCalendarSheet(state: ActivityViewState, locale: Locale, onE
         Modifier
             .fillMaxWidth()
             .padding(bottom = 12.dp)
-            .onSizeChanged { cardWidth = it.width.toFloat() }
+            .onGloballyPositioned {
+                val left = it.positionInWindow().x
+                distance = margin + if (rtl) left + it.size.width else windowWidth - left
+            }
             .draggable(
                 state = drag,
                 orientation = Orientation.Horizontal,
@@ -152,7 +154,7 @@ internal fun ActivityCalendarSheet(state: ActivityViewState, locale: Locale, onE
                 CalendarCard(
                     bottom, locale, reveal.takeIf { bottom.month == previous?.month },
                     Modifier.fillMaxWidth().clearAndSetSemantics { hideFromAccessibility() }.graphicsLayer {
-                        val depth = if (removing) 1f - slide else -slide
+                        val depth = if (removing) 1f - slide.coerceAtLeast(0f) else -slide.coerceAtMost(0f)
                         scaleX = 1f - 0.04f * depth
                         scaleY = scaleX
                         translationY = 5.dp.toPx() * depth
@@ -164,10 +166,10 @@ internal fun ActivityCalendarSheet(state: ActivityViewState, locale: Locale, onE
             CalendarCard(
                 top, locale, reveal.takeIf { top.month == previous?.month },
                 Modifier.fillMaxWidth().graphicsLayer {
-                    val fraction = if (incoming) 1f + slide else slide
+                    val fraction = if (incoming) 1f + slide.coerceAtMost(0f) else slide.coerceAtLeast(0f)
                     val direction = if (rtl) -1f else 1f
                     val lift = sin(fraction * PI).toFloat()
-                    translationX = direction * travelDistance(size.width) * fraction
+                    translationX = direction * distance * fraction
                     translationY = -6.dp.toPx() * lift
                     rotationZ = direction * 3f * fraction
                     shape = CalendarCardShape
@@ -178,6 +180,11 @@ internal fun ActivityCalendarSheet(state: ActivityViewState, locale: Locale, onE
             }
         }
     }
+}
+
+@Composable
+internal fun ActivityTimezone(state: ActivityViewState) {
+    val colors = MaterialTheme.colorScheme
     val timezone = state.calendar?.timezone ?: state.summary?.streak?.timezone
     if (timezone != null) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

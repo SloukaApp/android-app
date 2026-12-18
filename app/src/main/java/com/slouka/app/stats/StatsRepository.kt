@@ -16,14 +16,15 @@ class StatsRepository @Inject internal constructor(
     private val requests: AccountDataRequests,
     private val local: StatsLocalDataSource
 ) {
-    internal suspend fun getStreak(): Result<StreakSnapshot> = this.getStats(summary = false).map { it.streak() }
+    internal suspend fun getStreak(refresh: Boolean = false): Result<StreakSnapshot> =
+        this.getStats(summary = false, refresh = refresh).map { it.streak() }
 
     internal suspend fun getSummary(): Result<StatsSummary> = this.getStats(summary = true).mapCatching { checkNotNull(it.summary()) }
 
-    private suspend fun getStats(summary: Boolean): Result<StatsEntity> = this.requests.request { session, accountId ->
+    private suspend fun getStats(summary: Boolean, refresh: Boolean = false): Result<StatsEntity> = this.requests.request { session, accountId ->
         val cached = this.local.dao.stats(accountId)?.takeIf { !summary || it.summary() != null }
         val now = Clock.System.now()
-        if (cached != null && cached.isFresh(now)) return@request cached
+        if (!refresh && cached != null && cached.isFresh(now)) return@request cached
 
         val updated = try {
             this.fetchStats(session, accountId, summary)

@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -43,16 +44,19 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.slouka.app.ui.adaptive.currentAppWindowInfo
 import com.slouka.app.ui.animations.PredictiveBackAnimation
 import com.slouka.app.ui.animations.revealContainer
 import com.slouka.app.ui.navigation.AccountRoute
+import com.slouka.app.ui.navigation.AccountSectionRoute
 import com.slouka.app.ui.navigation.AppSettingsRoute
 import com.slouka.app.ui.navigation.PasswordChangeRoute
 import com.slouka.app.ui.navigation.SessionsRoute
 import com.slouka.app.ui.navigation.TimezoneRoute
+import com.slouka.app.ui.screens.account.AccountPanes
 import com.slouka.app.ui.screens.account.AccountScreenRoot
-import com.slouka.app.ui.screens.account.timezone.TimezoneScreenRoot
 import com.slouka.app.ui.screens.account.password.PasswordChangeScreenRoot
+import com.slouka.app.ui.screens.account.timezone.TimezoneScreenRoot
 import com.slouka.app.ui.screens.home.model.AccountMenuDestination
 import com.slouka.app.ui.screens.sessions.SessionsScreenRoot
 import com.slouka.app.ui.screens.settings.AppSettingsScreenRoot
@@ -79,9 +83,14 @@ internal fun AccountMenuDestinationDialog(
     val shownDestination = displayedDestination ?: return
 
     val navigation = rememberNavController()
-    val goBack: () -> Unit = {
-        if (destination != null) {
-            if (navigation.previousBackStackEntry != null) navigation.popBackStack() else onDismiss()
+    val expanded by rememberUpdatedState(
+        shownDestination == AccountMenuDestination.ACCOUNT && currentAppWindowInfo().useAccountPanes
+    )
+    var navigationBlocked by remember { mutableStateOf(false) }
+    val onNavigationBlocked: (Boolean) -> Unit = remember { { navigationBlocked = it } }
+    val goBack by rememberUpdatedState<() -> Unit> {
+        if (destination != null && !navigationBlocked) {
+            if (!expanded && navigation.previousBackStackEntry != null) navigation.popBackStack() else onDismiss()
         }
     }
     Dialog(
@@ -98,18 +107,28 @@ internal fun AccountMenuDestinationDialog(
             window.setWindowAnimations(0)
         }
         val progress = remember { Animatable(if (destination != null && wasOpen) 1f else 0f) }
-        val settingAnchors = remember { mutableStateMapOf<Any, Pair<Rect, RoundedCornerShape>>() }
+        val settingAnchors = remember { mutableStateMapOf<AccountSectionRoute, Pair<Rect, RoundedCornerShape>>() }
         var windowOrigin by remember { mutableStateOf(Offset.Unspecified) }
         val entry by navigation.currentBackStackEntryAsState()
-        val atRoot = entry?.destination?.let { it.hasRoute<AccountRoute>() || it.hasRoute<AppSettingsRoute>() } == true
-        val openSetting: (Any) -> Unit = { route ->
-            if (navigation.currentDestination?.hasRoute<AccountRoute>() == true) navigation.navigate(route)
+        val current = entry?.destination
+        val atRoot = expanded || current?.hasRoute<AccountRoute>() == true || current?.hasRoute<AppSettingsRoute>() == true
+        val selectedSection = when {
+            !expanded -> null
+            current?.hasRoute<PasswordChangeRoute>() == true -> PasswordChangeRoute
+            current?.hasRoute<SessionsRoute>() == true -> SessionsRoute
+            else -> TimezoneRoute
         }
-        PredictiveBackAnimation(
-            enabled = destination != null && windowOrigin.isSpecified && atRoot,
-            progress = progress,
-            onDismiss = onDismiss
-        )
+        val openSetting: (AccountSectionRoute) -> Unit = { route ->
+            val active = navigation.currentDestination
+            if (active != null && !navigationBlocked && (expanded || active.hasRoute<AccountRoute>())) {
+                if (!active.hasRoute(route::class)) navigation.navigate(route) { popUpTo<AccountRoute>() }
+            }
+        }
+        LaunchedEffect(expanded, entry) {
+            if (expanded && destination != null && current?.hasRoute<AccountRoute>() == true) {
+                openSetting(TimezoneRoute)
+            }
+        }
         LaunchedEffect(destination, windowOrigin.isSpecified) {
             if (windowOrigin.isSpecified) {
                 val target = if (destination == null) 0f else 1f
@@ -159,10 +178,11 @@ internal fun AccountMenuDestinationDialog(
                     }
                     .background(colors.background)
             ) {
-                if (shownDestination == AccountMenuDestination.ACCOUNT && entry != null) {
+                AccountPanes(expanded, sections = {
+                    if (shownDestination != AccountMenuDestination.ACCOUNT || entry == null) return@AccountPanes
                     val accountEntry = remember(entry) { navigation.getBackStackEntry(AccountRoute) }
-                    val isInteractive = destination != null && entry?.destination?.hasRoute<AccountRoute>() == true
-                    val listModifier = if (isInteractive) Modifier else Modifier.clearAndSetSemantics {
+                    val isInteractive = destination != null && !navigationBlocked && atRoot
+                    val listModifier = if (atRoot) Modifier else Modifier.clearAndSetSemantics {
                         hideFromAccessibility()
                     }
                     // Keep the list visible while the destination is composed and laid out above it.
@@ -172,6 +192,7 @@ internal fun AccountMenuDestinationDialog(
                             onSessionsClick = { openSetting(SessionsRoute) },
                             onPasswordChangeClick = { openSetting(PasswordChangeRoute) },
                             onTimezoneClick = { openSetting(TimezoneRoute) },
+                            selectedSection = selectedSection,
                             settingModifier = { route, shape ->
                                 Modifier.onGloballyPositioned { coordinates ->
                                     val bounds = coordinates.boundsInRoot()
@@ -182,38 +203,54 @@ internal fun AccountMenuDestinationDialog(
                             viewModel = hiltViewModel(accountEntry)
                         )
                     }
-                }
-                NavHost(
-                    navController = navigation,
-                    startDestination = startDestination,
-                    enterTransition = { EnterTransition.None },
-                    exitTransition = { ExitTransition.KeepUntilTransitionsFinished },
-                    popEnterTransition = { EnterTransition.None },
-                    popExitTransition = { ExitTransition.None },
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    composable<AccountRoute> {}
-                    composable<SessionsRoute> {
-                        AccountSettingDestination(settingAnchors[SessionsRoute], this) {
-                            SessionsScreenRoot(onBack = goBack)
+                }) {
+                    NavHost(
+                        navController = navigation,
+                        startDestination = startDestination,
+                        enterTransition = { EnterTransition.None },
+                        exitTransition = { ExitTransition.KeepUntilTransitionsFinished },
+                        popEnterTransition = { EnterTransition.None },
+                        popExitTransition = { ExitTransition.None },
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        composable<AccountRoute> {}
+                        composable<SessionsRoute> {
+                            AccountSettingDestination(settingAnchors[SessionsRoute], this, expanded) {
+                                SessionsScreenRoot(
+                                    onBack = if (expanded) null else goBack,
+                                    onNavigationBlocked = onNavigationBlocked
+                                )
+                            }
                         }
-                    }
-                    composable<PasswordChangeRoute> {
-                        AccountSettingDestination(settingAnchors[PasswordChangeRoute], this) {
-                            PasswordChangeScreenRoot(onBack = goBack)
+                        composable<PasswordChangeRoute> {
+                            AccountSettingDestination(settingAnchors[PasswordChangeRoute], this, expanded) {
+                                PasswordChangeScreenRoot(
+                                    onBack = if (expanded) null else goBack,
+                                    onNavigationBlocked = onNavigationBlocked
+                                )
+                            }
                         }
-                    }
-                    composable<TimezoneRoute> {
-                        AccountSettingDestination(settingAnchors[TimezoneRoute], this) {
-                            TimezoneScreenRoot(onBack = goBack)
+                        composable<TimezoneRoute> {
+                            AccountSettingDestination(settingAnchors[TimezoneRoute], this, expanded) {
+                                TimezoneScreenRoot(
+                                    onBack = if (expanded) null else goBack,
+                                    onNavigationBlocked = onNavigationBlocked
+                                )
+                            }
                         }
-                    }
-                    composable<AppSettingsRoute> {
-                        AppSettingsScreenRoot(onBack = goBack)
+                        composable<AppSettingsRoute> {
+                            AppSettingsScreenRoot(onBack = goBack)
+                        }
                     }
                 }
             }
         }
+        // A wide detail is a sibling of the list. Back closes the whole account surface.
+        PredictiveBackAnimation(
+            enabled = destination != null && windowOrigin.isSpecified && atRoot && !navigationBlocked,
+            progress = progress,
+            onDismiss = onDismiss
+        )
     }
 }
 
@@ -221,6 +258,7 @@ internal fun AccountMenuDestinationDialog(
 private fun AccountSettingDestination(
     anchor: Pair<Rect, RoundedCornerShape>?,
     visibilityScope: AnimatedVisibilityScope,
+    expanded: Boolean,
     content: @Composable () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -239,7 +277,11 @@ private fun AccountSettingDestination(
         }
     }
 
-    val reveal = { minOf(opening.value, navigationProgress) }
+    // Keep the previous pane underneath until its replacement has unfolded over it.
+    val reveal = {
+        if (expanded && target == EnterExitState.PostExit) opening.value
+        else minOf(opening.value, navigationProgress)
+    }
     val revealModifier = anchor?.let { (bounds, shape) ->
         Modifier.revealContainer(
             anchor = { if (origin.isSpecified) bounds.translate(-origin) else null },

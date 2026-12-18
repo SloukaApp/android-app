@@ -27,8 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -55,7 +53,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
@@ -65,13 +62,16 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.slouka.app.R
-import com.slouka.app.ui.UiText
+import com.slouka.app.ui.adaptive.currentAppWindowInfo
 import com.slouka.app.ui.animations.PredictiveBackAnimation
+import com.slouka.app.ui.errors.ErrorViewState
 import com.slouka.app.ui.screens.home.parts.centerOnScreen
 import com.slouka.app.ui.views.dialogs.DialogHorizontalMargin
+import com.slouka.app.ui.views.errors.ErrorPlaceholder
 import com.slouka.app.words.WordMeaning
-import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 
 private const val DeckCardDetailsOpenMillis = 390
 private const val DeckCardDetailsCloseMillis = 290
@@ -83,7 +83,7 @@ private val DeckCardDetailsEasing = CubicBezierEasing(0.35f, 0.08f, 0.24f, 1f)
 internal fun DeckCardDetailsDialog(
     word: String,
     meanings: List<WordMeaning>?,
-    loadError: UiText?,
+    loadError: ErrorViewState?,
     isClosing: Boolean,
     source: DeckWordAnchor?,
     onReady: () -> Unit,
@@ -92,6 +92,7 @@ internal fun DeckCardDetailsDialog(
     onClosed: () -> Unit,
     isNew: Boolean = false,
     note: String? = null,
+    footer: (@Composable () -> Unit)? = null,
     onEdit: ((WordCardAnchor?) -> Unit)? = null,
     editor: @Composable () -> Unit = {}
 ) {
@@ -127,7 +128,7 @@ internal fun DeckCardDetailsDialog(
         val waiting = meanings == null && loadError == null
         val bodyOpacity = remember(waiting) { Animatable(0f) }
         LaunchedEffect(bodyOpacity) {
-            if (waiting) delay(DeckCardDetailsLoadingDelayMillis)
+            if (waiting) delay(DeckCardDetailsLoadingDelayMillis.milliseconds)
             bodyOpacity.animateTo(1f, tween(180))
         }
         PredictiveBackAnimation(positioned && !isClosing, motion, dismiss)
@@ -148,8 +149,8 @@ internal fun DeckCardDetailsDialog(
                     .pointerInput(Unit) { detectTapGestures { dismiss() } }
             )
             BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(DialogHorizontalMargin)) {
-                val cardWidth = maxWidth
-                val cardHeight = maxHeight * 0.80f
+                val cardWidth = maxWidth.coerceAtMost(560.dp)
+                val cardHeight = if (currentAppWindowInfo().compactHeight) maxHeight else (maxHeight * 0.80f).coerceAtMost(720.dp)
                 Box(
                     Modifier.fillMaxSize().onGloballyPositioned { targetCenter = it.centerOnScreen() },
                     contentAlignment = Alignment.Center
@@ -194,6 +195,7 @@ internal fun DeckCardDetailsDialog(
                                 title = word,
                                 meanings = meanings.orEmpty(),
                                 note = note,
+                                footer = footer,
                                 modifier = Modifier.fillMaxWidth()
                                     .animateContentSize(tween(260, easing = FastOutSlowInEasing), Alignment.TopCenter)
                                     .graphicsLayer {
@@ -256,15 +258,14 @@ private fun motionWindow(progress: Float, start: Float, end: Float): Float {
 }
 
 @Composable
-private fun CardDetailsStatus(error: UiText?, onRetry: () -> Unit) {
+private fun CardDetailsStatus(error: ErrorViewState?, onRetry: () -> Unit) {
     if (error == null) {
         Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(Modifier.size(24.dp))
         }
     } else {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(error.resolve(), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
-            TextButton(onClick = onRetry) { Text(stringResource(R.string.decks_retry)) }
+            ErrorPlaceholder(error, onRetry = onRetry, compact = true)
         }
     }
 }

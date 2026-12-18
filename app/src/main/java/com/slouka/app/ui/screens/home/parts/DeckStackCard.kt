@@ -1,6 +1,7 @@
 package com.slouka.app.ui.screens.home.parts
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -42,6 +43,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -62,6 +65,33 @@ private val DeckLayerOffset = 4.dp
 private val DeckTextMotion = tween<Float>(180)
 
 @Composable
+internal fun DeckStack(total: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val layerCount = if (total <= 1) {
+        0
+    } else {
+        (1 + (total - 2) / DeckCardsPerLayer).coerceAtMost(DeckMaxRearLayers)
+    }
+    val stackDepth = DeckLayerOffset * layerCount
+    Box(modifier.fillMaxWidth()) {
+        for (depth in layerCount downTo 1) {
+            val offset = DeckLayerOffset * depth
+            val tint = lerp(
+                colors.surfaceContainerHighest,
+                colors.surfaceContainerLow,
+                depth.toFloat() / DeckMaxRearLayers
+            )
+            Spacer(
+                Modifier.matchParentSize()
+                    .padding(start = 6.dp * depth, end = 4.dp * depth, top = offset, bottom = stackDepth - offset)
+                    .background(tint, DeckCardShape)
+            )
+        }
+        Box(Modifier.fillMaxWidth().padding(bottom = stackDepth)) { content() }
+    }
+}
+
+@Composable
 internal fun DeckStackCard(
     deck: Deck,
     modifier: Modifier,
@@ -75,16 +105,16 @@ internal fun DeckStackCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit = {},
     onShare: () -> Unit = {},
+    selected: Boolean = false,
     anchorSpace: LayoutCoordinates? = null
 ) {
     val counts = deck.cardCounts
     val colors = MaterialTheme.colorScheme
-    val layerCount = if (counts.total <= 1) {
-        0
-    } else {
-        (1 + (counts.total - 2) / DeckCardsPerLayer).coerceAtMost(DeckMaxRearLayers)
-    }
-    val stackDepth = DeckLayerOffset * layerCount
+    val container by animateColorAsState(
+        targetValue = if (selected) lerp(colors.surfaceContainerHighest, colors.primary, 0.20f) else colors.surfaceContainerHighest,
+        animationSpec = tween(260),
+        label = "selected_deck"
+    )
     val menuLabel = stringResource(R.string.decks_menu, deck.name)
     var frontBounds by remember(anchorSpace) { mutableStateOf<Rect?>(null) }
     var stackBounds by remember(anchorSpace) { mutableStateOf<Rect?>(null) }
@@ -100,24 +130,11 @@ internal fun DeckStackCard(
     }
     val openMenu: () -> Unit = { currentAnchor()?.let(onMenuOpen) }
 
-    Box(modifier.fillMaxWidth().onGloballyPositioned {
+    DeckStack(counts.total, modifier.onGloballyPositioned {
         stackBounds = anchorBounds(it)
         onAnchorChanged?.let { consumer -> currentAnchor()?.let(consumer) }
     }) {
-        for (depth in layerCount downTo 1) {
-            val offset = DeckLayerOffset * depth
-            val tint = lerp(
-                colors.surfaceContainerHighest,
-                colors.surfaceContainerLow,
-                depth.toFloat() / DeckMaxRearLayers
-            )
-            Spacer(
-                Modifier.matchParentSize()
-                    .padding(start = 6.dp * depth, end = 4.dp * depth, top = offset, bottom = stackDepth - offset)
-                    .background(tint, DeckCardShape)
-            )
-        }
-        Box(Modifier.fillMaxWidth().padding(bottom = stackDepth).onGloballyPositioned {
+        Box(Modifier.fillMaxWidth().onGloballyPositioned {
             frontBounds = anchorBounds(it)
             onAnchorChanged?.let { consumer -> currentAnchor()?.let(consumer) }
         }) {
@@ -125,6 +142,7 @@ internal fun DeckStackCard(
                 Modifier.fillMaxWidth()
                     .graphicsLayer { translationY = -DeckCardLift.toPx() * (lift?.value ?: 0f) }
                     .clip(DeckCardShape)
+                    .semantics { if (selected) this.selected = true }
                     .combinedClickable(
                         enabled = enabled,
                         onClick = { onOpen(currentAnchor()) },
@@ -140,10 +158,11 @@ internal fun DeckStackCard(
                     },
                     supportingContent = { DeckCounts(counts) },
                     leadingContent = {
-                        Icon(painterResource(R.drawable.ic_nav_decks_rounded_outline), contentDescription = null)
+                        val icon = if (selected) R.drawable.ic_nav_decks_rounded_filled else R.drawable.ic_nav_decks_rounded_outline
+                        Icon(painterResource(icon), contentDescription = null, tint = if (selected) colors.primary else colors.onSurfaceVariant)
                     },
                     trailingContent = { Spacer(Modifier.width(48.dp)) },
-                    colors = ListItemDefaults.colors(containerColor = colors.surfaceContainerHighest)
+                    colors = ListItemDefaults.colors(containerColor = container)
                 )
                 Box(Modifier.align(Alignment.CenterEnd).padding(end = 16.dp)) {
                     IconButton(onClick = openMenu, enabled = enabled || menuOpen) {

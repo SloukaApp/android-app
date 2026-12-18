@@ -2,6 +2,7 @@ package com.slouka.app.network.api
 
 import com.slouka.app.account.session.SessionTokens
 import com.slouka.app.network.api.requests.PasswordChangeRequest
+import com.slouka.app.network.api.requests.UpdateReminderTimeRequest
 import com.slouka.app.network.api.requests.UpdateTimezoneRequest
 import com.slouka.app.network.api.responses.AccountProfileResponse
 import com.slouka.app.network.api.responses.DevicesResponse
@@ -17,6 +18,12 @@ import retrofit2.http.Tag
 internal interface AccountApi {
     @GET("users/me")
     suspend fun getProfile(@Tag session: SessionTokens): AccountProfileResponse
+
+    @PATCH("users/me")
+    suspend fun updateReminderTime(
+        @Body request: UpdateReminderTimeRequest,
+        @Tag session: SessionTokens
+    ): AccountProfileResponse
 
     @PATCH("users/me")
     suspend fun updateTimezone(

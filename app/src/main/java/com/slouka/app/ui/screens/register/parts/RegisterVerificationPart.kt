@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -32,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -41,6 +44,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.slouka.app.R
+import com.slouka.app.ui.adaptive.compactInputMode
+import com.slouka.app.ui.adaptive.currentAppWindowInfo
 import com.slouka.app.ui.animations.VerificationEnvelope
 import com.slouka.app.ui.animations.rememberInvalidInputFeedback
 import com.slouka.app.ui.screens.register.model.EnvelopeReplacement
@@ -48,9 +53,10 @@ import com.slouka.app.ui.screens.register.model.RegisterViewEvent
 import com.slouka.app.ui.screens.register.model.RegisterViewState
 import com.slouka.app.ui.views.decos.VerificationStamp
 import com.slouka.app.ui.views.fields.OtpCodeField
-import kotlinx.coroutines.delay
+import com.slouka.app.ui.views.forms.authFormAlignment
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 
 @Composable
 fun RegisterVerificationPart(
@@ -60,6 +66,7 @@ fun RegisterVerificationPart(
     innerPadding: PaddingValues,
     modifier: Modifier = Modifier
 ) {
+    val compact = currentAppWindowInfo().compactHeight
     val replacement = state.envelopeReplacement
     val motion = remember(state.envelopeVersion) {
         Animatable(if (replacement == EnvelopeReplacement.ENTERING) 1f else 0f)
@@ -103,7 +110,11 @@ fun RegisterVerificationPart(
             .fillMaxSize()
             .padding(top = innerPadding.calculateTopPadding())
             .then(modifier)
-            .padding(bottom = innerPadding.calculateBottomPadding())
+            .padding(
+                end = innerPadding.calculateEndPadding(LocalLayoutDirection.current),
+                bottom = innerPadding.calculateBottomPadding()
+            )
+            .consumeWindowInsets(innerPadding)
             .imePadding()
     ) {
         BoxWithConstraints(
@@ -114,8 +125,9 @@ fun RegisterVerificationPart(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .fillMaxSize()
+                    .authFormAlignment()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 14.dp, vertical = 20.dp)
+                    .padding(horizontal = 14.dp, vertical = if (compact) 8.dp else 20.dp)
             ) {
                 key(state.envelopeVersion) {
                     VerificationEnvelope(
@@ -144,7 +156,7 @@ fun RegisterVerificationPart(
             }
         }
 
-        TextButton(
+        if (!compactInputMode()) TextButton(
             onClick = {
                 focusManager.clearFocus()
                 event(RegisterViewEvent.ResendCodeClicked)
@@ -170,7 +182,7 @@ private fun VerificationLetter(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 22.dp)
     ) {
-        Text(
+        if (!currentAppWindowInfo().useAuthPanes) Text(
             text = stringResource(R.string.verification_title),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,

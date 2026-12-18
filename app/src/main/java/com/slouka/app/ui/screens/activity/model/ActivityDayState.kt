@@ -16,6 +16,29 @@ internal data class ActivityDayState(
     val active: Boolean get() = this.activeIndex != null
 
     companion object {
+        fun weekStart(today: String, locale: Locale): Calendar {
+            val cursor = ActivityMonth.fromDate(today).calendar()
+            cursor.set(Calendar.DAY_OF_MONTH, today.takeLast(2).toInt())
+            val first = Calendar.getInstance(locale).firstDayOfWeek
+            cursor.add(Calendar.DAY_OF_MONTH, -((cursor.get(Calendar.DAY_OF_WEEK) - first + 7) % 7))
+            return cursor
+        }
+
+        fun week(start: Calendar, calendar: ActivityCalendar, locale: Locale): List<ActivityDayState> {
+            val cursor = start.clone() as Calendar
+            val format = DateFormat.getDateInstance(DateFormat.FULL, locale).apply { timeZone = cursor.timeZone }
+            var count = 0
+            return List(7) {
+                val day = cursor.get(Calendar.DAY_OF_MONTH)
+                val month = ActivityMonth(cursor.get(Calendar.YEAR), cursor.get(Calendar.MONTH) + 1)
+                val date = month.dateOf(day)
+                val active = date <= calendar.today && date in calendar.activeDates
+                val cell = ActivityDayState(day, format.format(cursor.time), true, date == calendar.today, if (active) count++ else null)
+                cursor.add(Calendar.DAY_OF_MONTH, 1)
+                cell
+            }
+        }
+
         fun weeks(month: ActivityMonth, calendar: ActivityCalendar?, locale: Locale, firstWeekday: Int): List<List<ActivityDayState>> {
             val cursor = month.calendar()
             val offset = (cursor.get(Calendar.DAY_OF_WEEK) - firstWeekday + 7) % 7

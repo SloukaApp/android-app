@@ -1,6 +1,7 @@
 package com.slouka.app.account.session
 
 import com.slouka.app.account.crypto.SecureAccountStorage
+import com.slouka.app.notifications.ReminderScheduler
 import dagger.Lazy
 import java.io.IOException
 import java.security.GeneralSecurityException
@@ -15,8 +16,9 @@ import kotlinx.coroutines.flow.asStateFlow
  * @param storage Object, that describes storage with {@link SharedPreferences} type
  */
 @Singleton
-class SessionManager @Inject constructor(
-    private val storage: Lazy<SecureAccountStorage>
+class SessionManager @Inject internal constructor(
+    private val storage: Lazy<SecureAccountStorage>,
+    private val reminders: Lazy<ReminderScheduler>
 ) {
     companion object {
         private const val SESSION_STORAGE_KEY_ACCESS_TOKEN  = "SESSION_ACCESS_TOKEN"
@@ -171,5 +173,6 @@ class SessionManager @Inject constructor(
         this.mPendingPasswordChange = null
         this.mAccountEmail.value = null
         this.mAccountId.value = null
+        this.reminders.get().cancel()
     }
 }

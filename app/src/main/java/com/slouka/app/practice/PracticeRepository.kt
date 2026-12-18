@@ -50,7 +50,7 @@ internal class PracticeRepository @Inject constructor(
 
     suspend fun finishSession(sessionId: String): Result<PracticeSession> = this.requests.request { session, accountId ->
         val finished = this.api.finishSession(sessionId, session).toSession()
-        check(finished.id == sessionId)
+        check(finished.id == sessionId && finished.isFinished)
         this.requests.save(session) { this.local.saveSession(accountId, finished) }
     }
 

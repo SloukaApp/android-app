@@ -1,9 +1,12 @@
 package com.slouka.app.ui.views.dialogs
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.AlertDialog
@@ -21,6 +24,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.slouka.app.R
+import com.slouka.app.ui.views.errors.ErrorNotice
+import com.slouka.app.ui.views.errors.rememberRetrySeconds
+import com.slouka.app.ui.views.errors.retryLabel
 
 @Composable
 internal fun DeleteConfirmationDialog(
@@ -31,6 +37,7 @@ internal fun DeleteConfirmationDialog(
     onConfirm: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val seconds = rememberRetrySeconds(state.error)
     AlertDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -49,9 +56,9 @@ internal fun DeleteConfirmationDialog(
             Text(stringResource(title), textAlign = TextAlign.Center)
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(message, state.name))
-                state.error?.let { Text(it.resolve(), color = colors.error) }
+                AnimatedVisibility(visible = state.error != null) { state.error?.let { ErrorNotice(it) } }
             }
         },
         dismissButton = {
@@ -60,13 +67,14 @@ internal fun DeleteConfirmationDialog(
         confirmButton = {
             Button(
                 onClick = onConfirm,
-                enabled = !state.isDeleting,
+                enabled = !state.isDeleting && seconds == 0,
                 colors = ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError)
             ) {
                 if (state.isDeleting) {
                     CircularProgressIndicator(Modifier.size(ButtonDefaults.IconSize), strokeWidth = 2.dp, color = colors.error)
                 } else {
-                    Text(stringResource(if (state.error == null) R.string.common_delete else R.string.decks_retry))
+                    val action = if (state.error == null) R.string.common_delete else R.string.network_retry
+                    Text(retryLabel(action, seconds))
                 }
             }
         }

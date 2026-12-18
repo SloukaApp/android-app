@@ -53,6 +53,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.slouka.app.R
 import com.slouka.app.account.validation.FormField
+import com.slouka.app.ui.adaptive.currentAppWindowInfo
 import com.slouka.app.ui.animations.VerificationEnvelope
 import com.slouka.app.ui.animations.rememberInvalidInputFeedback
 import com.slouka.app.ui.screens.passwordreset.model.PasswordResetPhase
@@ -99,7 +100,7 @@ internal fun PasswordResetCodePart(
         }
     }
 
-    Text(
+    if (!currentAppWindowInfo().useAuthPanes) Text(
         text = stringResource(R.string.verification_enter_code_for_email, state.email),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

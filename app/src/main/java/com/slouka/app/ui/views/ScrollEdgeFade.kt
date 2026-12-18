@@ -8,21 +8,45 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.dp
 
 internal fun Modifier.fadeScrollEdges(scroll: ScrollState, background: Color): Modifier = fadeScrollEdges(
     background = background,
-    distanceAbove = { scroll.value.toFloat() },
+    drawTop = { brush, area -> drawTopFade(brush, area, scroll.value.toFloat()) },
     distanceBelow = { (scroll.maxValue - scroll.value).toFloat() }
 )
 
-internal fun Modifier.fadeScrollEdges(listState: LazyListState, background: Color): Modifier = fadeScrollEdges(
+internal fun Modifier.fadeScrollEdges(
+    listState: LazyListState,
+    background: Color,
+    stickyHeaderType: Any? = null
+): Modifier = fadeScrollEdges(
     background = background,
-    distanceAbove = {
-        when {
-            !listState.canScrollBackward -> 0f
-            listState.firstVisibleItemIndex == 0 -> listState.firstVisibleItemScrollOffset.toFloat()
-            else -> Float.POSITIVE_INFINITY
+    drawTop = top@{ brush, area ->
+        if (!listState.canScrollBackward) return@top
+        val layout = listState.layoutInfo
+        val header = stickyHeaderType?.let { type ->
+            layout.visibleItemsInfo.firstOrNull {
+                it.contentType == type && it.offset == layout.viewportStartOffset
+            } ?: return@top
+        }
+        val distance = when {
+            listState.firstVisibleItemIndex > (header?.index ?: 0) -> Float.POSITIVE_INFINITY
+            else -> listState.firstVisibleItemScrollOffset.toFloat()
+        }
+        if (header == null) {
+            drawTopFade(brush, area, distance)
+        } else {
+            // Keep the next title clear while it pushes the pinned header away.
+            val next = layout.visibleItemsInfo.firstOrNull {
+                it.index > header.index && it.contentType == stickyHeaderType
+            }
+            val room = (next?.offset ?: layout.viewportEndOffset) - header.offset - header.size
+            translate(top = header.size.toFloat()) {
+                drawTopFade(brush, area, distance, room.toFloat())
+            }
         }
     },
     distanceBelow = {
@@ -36,9 +60,16 @@ internal fun Modifier.fadeScrollEdges(listState: LazyListState, background: Colo
     }
 )
 
+private fun DrawScope.drawTopFade(brush: Brush, area: Size, distance: Float, room: Float = area.height) {
+    val alpha = (distance / area.height).coerceIn(0f, 1f)
+    if (alpha > 0f && room > 0f) {
+        drawRect(brush, size = Size(area.width, minOf(area.height, room)), alpha = alpha)
+    }
+}
+
 private fun Modifier.fadeScrollEdges(
     background: Color,
-    distanceAbove: () -> Float,
+    drawTop: DrawScope.(Brush, Size) -> Unit,
     distanceBelow: () -> Float
 ): Modifier = drawWithCache {
     val fadeHeight = minOf(20.dp.toPx(), size.height / 2f)
@@ -52,9 +83,8 @@ private fun Modifier.fadeScrollEdges(
 
     onDrawWithContent {
         drawContent()
-        val topAlpha = (distanceAbove() / fadeHeight).coerceIn(0f, 1f)
+        drawTop(topFade, fadeSize)
         val bottomAlpha = (distanceBelow() / fadeHeight).coerceIn(0f, 1f)
-        if (topAlpha > 0f) drawRect(topFade, size = fadeSize, alpha = topAlpha)
         if (bottomAlpha > 0f) {
             drawRect(bottomFade, topLeft = Offset(0f, bottom), size = fadeSize, alpha = bottomAlpha)
         }

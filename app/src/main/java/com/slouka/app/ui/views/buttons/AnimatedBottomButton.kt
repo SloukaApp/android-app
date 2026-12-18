@@ -7,12 +7,14 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.slouka.app.ui.adaptive.AdaptiveActionBar
+import com.slouka.app.ui.adaptive.currentAppWindowInfo
 
 @Composable
 fun AnimatedBottomButton(
@@ -37,14 +39,13 @@ fun AnimatedBottomButton(
         ) + fadeOut(),
         modifier = modifier
     ) {
-        Button(
-            onClick = onClick,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 10.dp),
-            enabled = enabled
-        ) {
-            PrimaryButtonLabel(text)
+        AdaptiveActionBar(
+            floating = currentAppWindowInfo().useFloatingActions,
+            compactPadding = PaddingValues(10.dp)
+        ) { buttonModifier ->
+            Button(onClick = onClick, modifier = buttonModifier.fillMaxWidth(), enabled = enabled) {
+                PrimaryButtonLabel(text)
+            }
         }
     }
 }

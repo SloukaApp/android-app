@@ -1,11 +1,15 @@
 package com.slouka.app.ui.screens.activity
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -20,7 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,12 +44,14 @@ import com.slouka.app.stats.ActivityCalendar
 import com.slouka.app.stats.ActivityMonth
 import com.slouka.app.stats.StatsSummary
 import com.slouka.app.stats.StreakSnapshot
+import com.slouka.app.ui.adaptive.currentAppWindowInfo
 import com.slouka.app.ui.screens.activity.model.ActivityViewEvent
 import com.slouka.app.ui.screens.activity.model.ActivityViewModel
 import com.slouka.app.ui.screens.activity.model.ActivityViewState
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.theme.emphasized
 import com.slouka.app.ui.theme.tabular
+import com.slouka.app.ui.views.errors.ErrorPlaceholder
 import java.util.Locale
 
 @Composable
@@ -65,10 +70,15 @@ internal fun ActivityDialog(onDismiss: () -> Unit, viewModel: ActivityViewModel 
     }
 }
 
+@Composable
+internal fun activityLocale(): Locale =
+    ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.getDefault()
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ActivityScreen(state: ActivityViewState, onDismiss: () -> Unit, onEvent: (ActivityViewEvent) -> Unit) {
-    val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.getDefault()
+    val locale = activityLocale()
+    val window = currentAppWindowInfo()
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
@@ -80,16 +90,33 @@ private fun ActivityScreen(state: ActivityViewState, onDismiss: () -> Unit, onEv
             )
         }
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-            Column(
-                Modifier.widthIn(max = 560.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                state.summary?.let { ActivitySummary(it) }
-                if (state.month == null) {
-                    ActivityStatus(state) { onEvent(ActivityViewEvent.RETRY) }
-                } else {
-                    ActivityCalendarSheet(state, locale, onEvent)
+        // Keep the scroll viewport full-width so a swiped month can travel past the pane.
+        Box(
+            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            val summary = state.summary.takeIf { window.wide }
+            val content = Modifier.widthIn(max = if (summary != null) 976.dp else 560.dp).fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = if (window.compactHeight) 6.dp else 16.dp)
+            if (summary != null) {
+                Row(content, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Column(Modifier.weight(0.44f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        ActivitySummary(summary)
+                        ActivityTimezone(state)
+                    }
+                    Column(Modifier.weight(0.56f)) {
+                        ActivityCalendarSheet(state, locale, onEvent)
+                    }
+                }
+            } else {
+                Column(content, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    state.summary?.let { ActivitySummary(it) }
+                    if (state.month == null) {
+                        ActivityStatus(state) { onEvent(ActivityViewEvent.RETRY) }
+                    } else {
+                        ActivityCalendarSheet(state, locale, onEvent)
+                        ActivityTimezone(state)
+                    }
                 }
             }
         }
@@ -106,8 +133,7 @@ internal fun ActivityStatus(state: ActivityViewState, modifier: Modifier = Modif
         if (state.isLoading) {
             CircularProgressIndicator()
         } else if (state.error != null) {
-            Text(state.error.resolve(), color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = onRetry) { Text(stringResource(R.string.decks_retry)) }
+            ErrorPlaceholder(state.error, onRetry = onRetry, compact = state.month != null)
         }
     }
 }
@@ -115,20 +141,28 @@ internal fun ActivityStatus(state: ActivityViewState, modifier: Modifier = Modif
 @Composable
 private fun ActivitySummary(summary: StatsSummary) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ActivityMetric(stringResource(R.string.activity_current_streak), summary.streak.days, Modifier.weight(1f))
-            ActivityMetric(stringResource(R.string.activity_best_streak), summary.bestStreak, Modifier.weight(1f))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ActivityMetric(stringResource(R.string.activity_reviews_week), summary.reviewsThisWeek, Modifier.weight(1f))
-            ActivityMetric(stringResource(R.string.activity_reviews_month), summary.reviewsThisMonth, Modifier.weight(1f))
-        }
+        ActivityMetricRow(
+            R.string.activity_current_streak, summary.streak.days,
+            R.string.activity_best_streak, summary.bestStreak
+        )
+        ActivityMetricRow(
+            R.string.activity_reviews_week, summary.reviewsThisWeek,
+            R.string.activity_reviews_month, summary.reviewsThisMonth
+        )
+    }
+}
+
+@Composable
+internal fun ActivityMetricRow(@StringRes firstLabel: Int, first: Int, @StringRes secondLabel: Int, second: Int) {
+    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ActivityMetric(stringResource(firstLabel), first, Modifier.weight(1f))
+        ActivityMetric(stringResource(secondLabel), second, Modifier.weight(1f))
     }
 }
 
 @Composable
 private fun ActivityMetric(label: String, value: Int, modifier: Modifier) {
-    Surface(modifier, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(modifier.fillMaxHeight(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 value.toString(),
@@ -141,6 +175,7 @@ private fun ActivityMetric(label: String, value: Int, modifier: Modifier) {
 }
 
 @Preview(showBackground = true)
+@Preview(name = "Landscape", widthDp = 945, heightDp = 436, showBackground = true)
 @Composable
 private fun ActivityScreenPreview() {
     SloukaTheme {

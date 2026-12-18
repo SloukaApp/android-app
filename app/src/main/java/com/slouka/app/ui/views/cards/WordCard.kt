@@ -81,6 +81,7 @@ internal fun WordCardContent(
     source: String? = null,
     note: String? = null,
     status: (@Composable () -> Unit)? = null,
+    footer: (@Composable () -> Unit)? = null,
     detailsModifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     action: @Composable () -> Unit
@@ -89,6 +90,7 @@ internal fun WordCardContent(
     var expanded by rememberSaveable { mutableStateOf(false) }
     val meaningsScroll = rememberScrollState()
     val moreCount = meanings.size - 1
+    val toggleMeanings = { expanded = !expanded }
     LaunchedEffect(expanded) {
         if (!expanded) meaningsScroll.scrollTo(0)
     }
@@ -111,7 +113,7 @@ internal fun WordCardContent(
             }
             action()
         }
-        if (meanings.isNotEmpty() || note != null || status != null) {
+        if (meanings.isNotEmpty() || note != null || status != null || footer != null) {
             Box(
                 Modifier.fillMaxWidth().weight(1f, fill = false).then(detailsModifier)
                     .fadeScrollEdges(meaningsScroll, containerColor)
@@ -119,29 +121,38 @@ internal fun WordCardContent(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     WordCardMeanings(meanings, expanded, containerColor)
+                    if (moreCount > 0 && footer != null) {
+                        WordCardMeaningsButton(expanded, moreCount, toggleMeanings)
+                    }
                     if (note != null) {
                         Text(stringResource(R.string.deck_card_details_note), style = typography.labelLarge)
                         Text(note, style = typography.bodyMedium)
                     }
                     status?.invoke()
+                    footer?.invoke()
                 }
             }
         }
-        if (moreCount > 0) {
-            TextButton(onClick = { expanded = !expanded }, modifier = detailsModifier) {
-                Icon(
-                    if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
-                    contentDescription = null
-                )
-                Text(
-                    if (expanded) stringResource(R.string.home_search_hide_meanings)
-                    else pluralStringResource(R.plurals.home_search_show_more_meanings, moreCount, moreCount)
-                )
-            }
+        if (moreCount > 0 && footer == null) {
+            WordCardMeaningsButton(expanded, moreCount, toggleMeanings, detailsModifier)
         }
         if (source != null) {
             Text(source, style = typography.labelSmall.dictionaryCaption, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
+    }
+}
+
+@Composable
+private fun WordCardMeaningsButton(expanded: Boolean, count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    TextButton(onClick = onClick, modifier = modifier) {
+        Icon(
+            if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+            contentDescription = null
+        )
+        Text(
+            if (expanded) stringResource(R.string.home_search_hide_meanings)
+            else pluralStringResource(R.plurals.home_search_show_more_meanings, count, count)
+        )
     }
 }
 

@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.slouka.app.notifications.ReminderNotifications
 import com.slouka.app.settings.AppLanguage
 import com.slouka.app.settings.AppLanguagePreferences
 import com.slouka.app.settings.AppSettingsRepository
@@ -37,6 +38,7 @@ import kotlinx.coroutines.launch
 @AndroidEntryPoint
 class LoginActivity : ComponentActivity() {
     @Inject lateinit var settingsRepository: AppSettingsRepository
+    @Inject internal lateinit var reminders: ReminderNotifications
 
     private val startupViewModel: StartupViewModel by viewModels()
     private var appliedLegacyLanguage: AppLanguage? = null
@@ -53,7 +55,7 @@ class LoginActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) this.handleSharedDeckIntent(this.intent)
+        if (savedInstanceState == null) this.handleIntent(this.intent)
         this.appliedLegacyLanguage?.let { language ->
             lifecycleScope.launch {
                 settingsRepository.settings.first { it.language != language }
@@ -66,6 +68,7 @@ class LoginActivity : ComponentActivity() {
                 val viewModel = this.startupViewModel
                 val state by viewModel.state.collectAsStateWithLifecycle()
                 val pendingSharedDeck by viewModel.pendingSharedDeck.collectAsStateWithLifecycle()
+                val pendingPractice by viewModel.pendingPractice.collectAsStateWithLifecycle()
 
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     when (state) {
@@ -82,6 +85,8 @@ class LoginActivity : ComponentActivity() {
                                     passwordChangePending = viewModel.passwordChangePending,
                                     passwordChanged = viewModel.passwordChanged,
                                     onHomeOpened = viewModel::onHomeOpened,
+                                    pendingPractice = pendingPractice,
+                                    onPracticeOpened = viewModel::onPracticeOpened,
                                     pendingSharedDeck = pendingSharedDeck,
                                     onSharedDeckOpened = viewModel::onSharedDeckOpened,
                                     onSharedDeckSignInRequired = viewModel::onSharedDeckSignInRequired
@@ -102,10 +107,11 @@ class LoginActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         this.setIntent(intent)
-        this.handleSharedDeckIntent(intent)
+        this.handleIntent(intent)
     }
 
-    private fun handleSharedDeckIntent(intent: Intent) {
+    private fun handleIntent(intent: Intent) {
+        if (this.reminders.consume(intent)) this.startupViewModel.onPracticeReminder()
         if (intent.action != Intent.ACTION_VIEW) return
         intent.dataString?.let(SharedDeckLink::deckId)?.let(this.startupViewModel::onSharedDeckLink)
     }

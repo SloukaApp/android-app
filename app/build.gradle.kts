@@ -64,6 +64,7 @@ room {
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.window.core)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
@@ -76,12 +77,15 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.security.crypto)
     implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.work.runtime)
+    implementation(libs.androidx.hilt.work)
     implementation(libs.squareup.retrofit)
     implementation(libs.squareup.retrofit.serialization)
     implementation(libs.kotlinx.serialization.json)
 
     ksp(libs.androidx.hilt.compiler)
     ksp(libs.androidx.room.compiler)
+    ksp(libs.androidx.hilt.work.compiler)
 
     testImplementation(libs.junit)
 

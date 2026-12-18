@@ -37,7 +37,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.slouka.app.ui.screens.home.model.WordSearchViewState
@@ -56,10 +55,9 @@ private const val SearchCardTiltDegrees = 3f
 @Composable
 internal fun WordSearchSelection(
     search: WordSearchViewState,
-    maxCardHeight: Dp,
     onResultSelected: (Int) -> Unit,
     onAdd: (WordSearchResult, WordCardAnchor?) -> Unit,
-    content: @Composable (indicatorPosition: State<Float>) -> Unit
+    results: @Composable (indicatorPosition: State<Float>) -> Unit
 ) {
     val selection = updateTransition(search.selectedIndex, label = "dictionary_card")
     val animatedIndex by selection.animateFloat(
@@ -113,8 +111,9 @@ internal fun WordSearchSelection(
     }
 
     val canDrag = !selection.isRunning
-    Box(
-        Modifier.fillMaxWidth().clipToBounds().onSizeChanged { viewportWidth = it.width }
+    WordSearchPanes(
+        results = { results(indicatorPosition) },
+        cardModifier = Modifier.fillMaxWidth().clipToBounds().onSizeChanged { viewportWidth = it.width }
             .pointerInput(search.selectedIndex, search.results.size, isLtr, canDrag) {
                 if (!canDrag) return@pointerInput
                 val threshold = 48.dp.toPx()
@@ -134,7 +133,7 @@ internal fun WordSearchSelection(
                     dragOffset = (dragOffset + dragAmount).coerceIn(-width, width)
                 }
             }
-    ) {
+    ) { maxCardHeight ->
         selection.AnimatedContent(
             modifier = Modifier.fillMaxWidth(),
             transitionSpec = {
@@ -189,7 +188,6 @@ internal fun WordSearchSelection(
             }
         }
     }
-    content(indicatorPosition)
 }
 
 private fun adjacentWordIndex(index: Int, movesLeft: Boolean, isLtr: Boolean): Int =

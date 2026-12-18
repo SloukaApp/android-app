@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -51,31 +50,29 @@ internal fun PracticeCard(state: PracticeRunViewState, modifier: Modifier = Modi
         it.id != state.cardId && it.cardId != null && it.content != null && it.grade == null
     }
 
-    Box(modifier, contentAlignment = Alignment.Center) {
-        Box(Modifier.widthIn(max = 480.dp).fillMaxSize()) {
-            if (hasNextCard) {
-                Surface(
-                    Modifier.fillMaxSize().padding(start = 10.dp, end = 10.dp, top = 13.dp),
-                    shape = shape,
-                    color = colors.surfaceContainerHigh
-                ) {}
-            }
+    Box(modifier) {
+        if (hasNextCard) {
+            Surface(
+                Modifier.fillMaxSize().padding(start = 10.dp, end = 10.dp, top = 13.dp),
+                shape = shape,
+                color = colors.surfaceContainerHigh
+            ) {}
+        }
 
-            AnimatedContent(
-                targetState = state,
-                modifier = Modifier.fillMaxSize().padding(bottom = 10.dp),
-                transitionSpec = {
-                    (slideInVertically(tween(360, easing = FastOutSlowInEasing)) { it / 13 } + fadeIn(tween(260)))
-                        .togetherWith(slideOutHorizontally(tween(340, easing = FastOutSlowInEasing)) { direction * it } + fadeOut(tween(300)))
-                        .apply { targetContentZIndex = -1f }
-                },
-                contentKey = { it.cardId },
-                label = "practice_card"
-            ) { shown ->
-                val content = shown.card?.content
-                if (content != null) {
-                    TurningPracticeCard(content, shown.mode, shown.isAnswerVisible, direction)
-                }
+        AnimatedContent(
+            targetState = state,
+            modifier = Modifier.fillMaxSize().padding(bottom = 10.dp),
+            transitionSpec = {
+                (slideInVertically(tween(360, easing = FastOutSlowInEasing)) { it / 13 } + fadeIn(tween(260)))
+                    .togetherWith(slideOutHorizontally(tween(340, easing = FastOutSlowInEasing)) { direction * it } + fadeOut(tween(300)))
+                    .apply { targetContentZIndex = -1f }.using(null)
+            },
+            contentKey = { it.cardId },
+            label = "practice_card"
+        ) { shown ->
+            val content = shown.card?.content
+            if (content != null) {
+                TurningPracticeCard(content, shown.mode, shown.isAnswerVisible, direction)
             }
         }
     }
