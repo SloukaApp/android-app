@@ -21,6 +21,9 @@ internal interface DecksDao {
     @Query("SELECT COUNT(*) FROM decks WHERE account_id = :accountId")
     suspend fun deckCount(accountId: String): Int
 
+    @Query("SELECT COUNT(*) FROM cards WHERE account_id = :accountId")
+    suspend fun cachedCardCount(accountId: String): Int
+
     @Query("SELECT COUNT(*) FROM cards WHERE account_id = :accountId AND deck_id = :deckId")
     suspend fun cardCount(accountId: String, deckId: String): Int
 

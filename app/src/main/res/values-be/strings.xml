@@ -380,7 +380,7 @@
     </plurals>
 
     <!-- SessionsScreen, SessionCard and SignOutAllDevicesCard -->
-    <string name="sessions_swipe_hint">Змахніце картку ўлева або ўправа, каб выйсці з уліковага запісу на той прыладзе.</string>
+    <string name="sessions_swipe_hint">Націсніце на картку, каб убачыць звесткі пра сеанс. Змахніце яе ўлева або ўправа, каб выйсці з уліковага запісу на той прыладзе.</string>
     <string name="sessions_empty">Іншых актыўных сеансаў няма.</string>
     <string name="sessions_device_current">Гэтая прылада</string>
     <string name="sessions_device_with_id">Прылада %1$s</string>
@@ -418,7 +418,7 @@
     <string name="tour_name">Назавіце калоду</string>
     <string name="tour_name_body">Напрыклад, «Мае першыя словы». Можна назваць калоду і паводле тэмы.</string>
     <string name="tour_save_deck">Усё гатова?</string>
-    <string name="tour_save_deck_body">Праверце, хто зможа бачыць калоду, і націсніце «Стварыць». Назву можна змяніць пазней.</string>
+    <string name="tour_save_deck_body">Націсніце «Стварыць калоду». Назву і бачнасць можна змяніць пазней у меню калоды.</string>
     <string name="tour_search">Знайдзіце слова</string>
     <string name="tour_search_body">Адкрыйце пошук і паспрабуйце ўвесці «яблык». Тут жа можна знайсці пераклады і сінонімы.</string>
     <string name="tour_try">Паспрабаваць «%1$s»</string>
@@ -458,4 +458,52 @@
     <string name="hint_calendar_swipe">Гартайце каляндар убок, каб пераходзіць паміж месяцамі.</string>
     <string name="hint_deck_link">Выберыце «Па спасылцы» і захавайце змены. Тады ў меню калоды можна будзе падзяліцца спасылкай.</string>
     <string name="hint_finish_practice">Націсніце на сцяжок, каб завяршыць практыку датэрмінова. Вашы ацэнкі захаваюцца.</string>
+
+    <!-- About Sloŭka -->
+    <string name="about_title">Пра праграму</string>
+    <string name="about_version">Версія %1$s (%2$d)</string>
+    <string name="about_tagline">Вывучайце беларускую мову з карткамі.</string>
+    <string name="about_changes">Што новага</string>
+    <string name="about_changes_body">Пазнаёмцеся з праграмай з дапамогай агляду і падказак. Праглядайце звесткі пра ўліковы запіс і час пачатку кожнага сеанса. На вялікім экране калоды і іх карткі можна бачыць побач.</string>
+    <string name="about_terms">Умовы выкарыстання</string>
+    <string name="about_privacy">Палітыка прыватнасці</string>
+    <string name="about_unpublished">Гэты дакумент яшчэ не апублікаваны.</string>
+    <string name="about_license">Ліцэнзія</string>
+    <string name="about_open_link">Адкрыць у браўзеры</string>
+    <string name="about_link_error">Не ўдалося адкрыць спасылку. Праверце, ці ўсталяваны браўзер.</string>
+
+    <!-- Read-only diagnostics -->
+    <string name="diagnostics_title">Дыягностыка</string>
+    <string name="diagnostics_note">Тут паказаны звесткі пра прыладу і да 50 апошніх памылак API, захаваных на ёй. Пры капіяванні справаздача нікуды не адпраўляецца.</string>
+    <string name="diagnostics_copy">Скапіяваць справаздачу</string>
+    <string name="diagnostics_unknown">Няма звестак</string>
+    <string name="diagnostics_yes">Так</string>
+    <string name="diagnostics_no">Не</string>
+    <string name="diagnostics_build">Праграма і прылада</string>
+    <string name="diagnostics_app">Зборка</string>
+    <string name="diagnostics_device">Прылада</string>
+    <string name="diagnostics_window">Акно і шчыльнасць</string>
+    <string name="diagnostics_network">Сетка</string>
+    <string name="diagnostics_transport">Злучэнне</string>
+    <string name="diagnostics_last_request">Апошні запыт да API</string>
+    <string name="diagnostics_offline">Без злучэння</string>
+    <string name="diagnostics_mobile">Мабільная сетка</string>
+    <string name="diagnostics_other">Іншае</string>
+    <string name="diagnostics_session">Бягучы сеанс</string>
+    <string name="diagnostics_expiry">Тэрмін дзеяння токена доступу</string>
+    <string name="diagnostics_refresh">Апошні запыт на абнаўленне токена</string>
+    <string name="diagnostics_storage">Сховішча</string>
+    <string name="diagnostics_schema">Версія схемы Room</string>
+    <string name="diagnostics_bytes">Памер базы даных на прыладзе</string>
+    <string name="diagnostics_decks">Калод у кэшы</string>
+    <string name="diagnostics_cards">Картак у кэшы</string>
+    <string name="diagnostics_allowed">Апавяшчэнні дазволены</string>
+    <string name="diagnostics_enabled">Штодзённыя напаміны ўключаны</string>
+    <string name="diagnostics_scheduled">Наступны запуск паводле часу прылады</string>
+    <string name="diagnostics_unscheduled">Не запланаваны</string>
+    <string name="diagnostics_errors">Журнал памылак</string>
+    <string name="diagnostics_count">Захавана падзей · %1$d</string>
+    <string name="diagnostics_duration">%1$d мс</string>
+    <string name="diagnostics_empty">Запісаных памылак няма</string>
+    <string name="diagnostics_request">Запыт</string>
 </resources>

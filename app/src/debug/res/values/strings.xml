@@ -1,0 +1,13 @@
+<resources>
+
+    <!-- Developer tools -->
+    <string name="debug_tools">Developer tools</string>
+    <string name="debug_streak">Replay streak animation</string>
+    <string name="debug_flame">Cycle flame states</string>
+    <string name="debug_unroll">Replay the scroll animation</string>
+    <string name="debug_error">Simulate a network error</string>
+    <string name="debug_reminder">Send a test notification</string>
+    <string name="debug_reminder_sent">Test notification posted</string>
+    <string name="debug_reminder_blocked">Notifications are disabled</string>
+    <string name="debug_reset">Reset hints and restart the tour</string>
+</resources>

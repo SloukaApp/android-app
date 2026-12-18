@@ -8,7 +8,8 @@ internal data class OnboardingViewState(
     val page: HomePage = HomePage.HOME,
     val hasDecks: Boolean = false,
     val createdDeck: Boolean = false,
-    val addedCard: Boolean = false
+    val addedCard: Boolean = false,
+    val closeSearchPending: Boolean = false
 ) {
     private fun afterDecks() = if (this.hasDecks && !this.replay) OnboardingStep.SEARCH else OnboardingStep.CREATE
 
@@ -25,16 +26,19 @@ internal data class OnboardingViewState(
         OnboardingStep.FINISH, null -> null
     }
 
+    private fun finish() = OnboardingViewState(page = this.page, hasDecks = this.hasDecks)
+
     fun reduce(event: OnboardingViewEvent): OnboardingViewState = when (event) {
         OnboardingViewEvent.Replay -> OnboardingViewState(step = OnboardingStep.WELCOME, replay = true, hasDecks = this.hasDecks)
-        OnboardingViewEvent.Next -> this.copy(step = this.nextStep())
-        OnboardingViewEvent.Done -> this.copy(step = null)
+        OnboardingViewEvent.Next -> this.nextStep()?.let { this.copy(step = it) } ?: this.finish()
+        OnboardingViewEvent.Done -> this.finish()
         OnboardingViewEvent.DeckCreated -> if (this.step == OnboardingStep.CREATE) {
             this.copy(step = OnboardingStep.SEARCH, createdDeck = true, hasDecks = true)
         } else this
         OnboardingViewEvent.CardSaved -> if (this.step == OnboardingStep.SEARCH) {
-            this.copy(step = this.afterSearch(), addedCard = true)
+            this.copy(step = this.afterSearch(), addedCard = true, closeSearchPending = true)
         } else this
+        OnboardingViewEvent.SearchClosed -> this.copy(closeSearchPending = false)
         OnboardingViewEvent.PracticeClosed -> if (this.step == OnboardingStep.PRACTICE) {
             this.copy(step = OnboardingStep.STREAK)
         } else this

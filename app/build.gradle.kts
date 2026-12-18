@@ -7,6 +7,12 @@ plugins {
     alias(libs.plugins.androidx.room)
 }
 
+val revision = providers.exec {
+    workingDir(rootDir)
+    commandLine("git", "rev-parse", "--short=8", "HEAD")
+    isIgnoreExitValue = true
+}.standardOutput.asText.map { it.trim().takeIf { hash -> hash.matches(Regex("[a-f0-9]{8,40}")) } ?: "–" }
+
 val authDiagnostics = providers.gradleProperty("sloukaAuthDiagnostics")
     .map { it.toBooleanStrict() }
     .orElse(false)
@@ -27,6 +33,7 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+        buildConfigField("String", "GIT_REVISION", "\"${revision.get()}\"")
 
         buildConfigField("boolean", "AUTH_DIAGNOSTICS", "false")
         buildConfigField("boolean", "API_DIAGNOSTICS", "false")

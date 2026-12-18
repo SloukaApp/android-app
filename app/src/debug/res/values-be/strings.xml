@@ -1,0 +1,13 @@
+<resources>
+
+    <!-- Developer tools -->
+    <string name="debug_tools">Інструменты распрацоўшчыка</string>
+    <string name="debug_streak">Паўтарыць анімацыю серыі</string>
+    <string name="debug_flame">Змяніць стан агеньчыка</string>
+    <string name="debug_unroll">Паўтарыць анімацыю скрутка</string>
+    <string name="debug_error">Змадэляваць памылку сеткі</string>
+    <string name="debug_reminder">Паказаць тэставае апавяшчэнне</string>
+    <string name="debug_reminder_sent">Тэставае апавяшчэнне паказана</string>
+    <string name="debug_reminder_blocked">Апавяшчэнні адключаны</string>
+    <string name="debug_reset">Скінуць падказкі і пачаць агляд нанова</string>
+</resources>

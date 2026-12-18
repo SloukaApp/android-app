@@ -10,6 +10,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.first
 
 @Singleton
 internal class ReminderScheduler @Inject constructor(
@@ -61,6 +62,12 @@ internal class ReminderScheduler @Inject constructor(
             .setInputData(workDataOf(AccountId to accountId, Target to target, IsSnooze to snooze))
             .setInitialDelay((target - System.currentTimeMillis()).coerceAtLeast(0), TimeUnit.MILLISECONDS)
             .build()
+
+    suspend fun nextReminderAt(): Long? = this.work.getWorkInfosForUniqueWorkFlow(Daily).first()
+        .filterNot { it.state.isFinished }
+        .map { it.nextScheduleTimeMillis }
+        .filter { it in 1 until Long.MAX_VALUE }
+        .minOrNull()
 
     fun dismiss() {
         this.notifications.dismiss()

@@ -8,6 +8,7 @@ internal sealed interface OnboardingViewEvent {
     data object Done : OnboardingViewEvent
     data object DeckCreated : OnboardingViewEvent
     data object CardSaved : OnboardingViewEvent
+    data object SearchClosed : OnboardingViewEvent
     data object PracticeClosed : OnboardingViewEvent
     data class PageChanged(val page: HomePage) : OnboardingViewEvent
     data class DecksLoaded(val hasDecks: Boolean) : OnboardingViewEvent

@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -20,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalAutofillManager
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.withResumed
@@ -29,9 +31,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.slouka.app.BuildConfig
 import com.slouka.app.ui.animations.AuthPanelTransitionMillis
 import com.slouka.app.ui.animations.PasswordResetTransitionMillis
 import com.slouka.app.ui.onboarding.OnboardingHost
+import com.slouka.app.ui.screens.about.AboutScreenRoot
 import com.slouka.app.ui.screens.account.AccountScreenRoot
 import com.slouka.app.ui.screens.account.password.PasswordChangeScreenRoot
 import com.slouka.app.ui.screens.account.timezone.TimezoneScreenRoot
@@ -164,7 +168,7 @@ fun SloukaNavigation(
                         controller.navigate(PasswordResetRoute) { launchSingleTop = true }
                     },
                     onNavigateToHome = { openHome(true) },
-                    onHomeShortcut = { openHome(false) },
+                    onHomeShortcut = if (BuildConfig.DEBUG) ({ openHome(false) }) else null,
                     closePanelsOnEnter = closeLoginPanels,
                     passwordChanged = passwordChanged,
                     resetNotice = resetNotice,
@@ -200,6 +204,12 @@ fun SloukaNavigation(
                 popEnterTransition = { fadeIn(tween(500)) },
                 popExitTransition = { fadeOut(tween(500)) }
             ) {
+                val autofill = LocalAutofillManager.current
+                DisposableEffect(controller, autofill) {
+                    onDispose {
+                        if (controller.currentDestination?.hasRoute<LoginRoute>() == true) autofill?.cancel()
+                    }
+                }
                 RegisterScreenRoot(
                     visibilityScope = this,
                     onNavigateBack = { controller.popBackStack() },
@@ -333,7 +343,16 @@ fun SloukaNavigation(
 
             composable<AppSettingsRoute> {
                 HomeDestination(homeAllowed.value, returnToLogin) {
-                    AppSettingsScreenRoot(onBack = { controller.popBackStack() })
+                    AppSettingsScreenRoot(
+                        onBack = { controller.popBackStack() },
+                        onAbout = { controller.navigate(AboutRoute) { launchSingleTop = true } }
+                    )
+                }
+            }
+
+            composable<AboutRoute> {
+                HomeDestination(homeAllowed.value, returnToLogin) {
+                    AboutScreenRoot(onBack = { controller.popBackStack() })
                 }
             }
         }

@@ -90,6 +90,7 @@ import com.slouka.app.ui.onboarding.LocalOnboarding
 import com.slouka.app.ui.onboarding.OnboardingOverlay
 import com.slouka.app.ui.onboarding.OnboardingStep
 import com.slouka.app.ui.onboarding.OnboardingTarget
+import com.slouka.app.ui.onboarding.OnboardingViewEvent
 import com.slouka.app.ui.onboarding.onboardingTarget
 import com.slouka.app.ui.onboarding.trackOnboardingInput
 import com.slouka.app.ui.screens.home.model.WordSearchViewState
@@ -125,7 +126,7 @@ internal fun rememberHomeWordSearch(
     editor: @Composable () -> Unit = {}
 ): @Composable (Modifier) -> Unit {
     val tour = LocalOnboarding.current
-    val savedDuringTour = tour?.state?.value?.addedCard == true
+    val closeSearchPending = tour?.state?.value?.closeSearchPending == true
     val initialValue = remember { if (editorOpen) SearchBarValue.Expanded else SearchBarValue.Collapsed }
     val searchBarState = rememberSearchBarState(
         initialValue = initialValue,
@@ -162,9 +163,10 @@ internal fun rememberHomeWordSearch(
     LaunchedEffect(searchBarState) {
         snapshotFlow { searchBarState.progress > 0f }.collect { visibilityChanged(it) }
     }
-    LaunchedEffect(savedDuringTour, editorOpen) {
-        if (savedDuringTour && !editorOpen && searchBarState.progress > 0f) {
-            searchBarState.animateToCollapsed()
+    LaunchedEffect(closeSearchPending, editorOpen) {
+        if (closeSearchPending && !editorOpen) {
+            if (searchBarState.progress > 0f) searchBarState.animateToCollapsed()
+            tour.dispatch(OnboardingViewEvent.SearchClosed)
         }
     }
     LaunchedEffect(editorOpen) {

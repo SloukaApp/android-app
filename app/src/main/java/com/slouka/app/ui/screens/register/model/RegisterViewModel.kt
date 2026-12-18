@@ -38,6 +38,9 @@ class RegisterViewModel @Inject constructor(
             is RegisterViewEvent.PasswordConfirmationChanged -> this.editForm {
                 it.copy(passwordConfirmation = event.password)
             }
+            is RegisterViewEvent.NewPasswordAutofilled -> this.editForm {
+                it.copy(password = event.value, passwordConfirmation = event.value)
+            }
             is RegisterViewEvent.ConsentChanged -> this.editForm {
                 it.copy(isConsentActive = event.isConsentActive)
             }

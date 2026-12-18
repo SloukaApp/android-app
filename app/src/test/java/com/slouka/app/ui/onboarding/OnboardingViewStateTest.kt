@@ -40,6 +40,20 @@ class OnboardingViewStateTest {
     }
 
     @Test
+    fun addingCardClosesSearchOnlyOnceAndKeepsFinishMessage() {
+        val saved = OnboardingViewState(step = OnboardingStep.SEARCH).reduce(OnboardingViewEvent.CardSaved)
+        assertTrue(saved.closeSearchPending)
+        val closed = saved.reduce(OnboardingViewEvent.SearchClosed)
+        assertFalse(closed.closeSearchPending)
+        assertTrue(closed.addedCard)
+        assertEquals(closed, closed.reduce(OnboardingViewEvent.CardSaved))
+        assertFalse(saved.reduce(OnboardingViewEvent.Done).closeSearchPending)
+        val finished = closed.copy(step = OnboardingStep.FINISH).reduce(OnboardingViewEvent.Next)
+        assertFalse(finished.addedCard)
+        assertFalse(finished.reduce(OnboardingViewEvent.CardSaved).closeSearchPending)
+    }
+
+    @Test
     fun existingDeckSkipsCreationExceptOnReplay() {
         val state = OnboardingViewState(step = OnboardingStep.DECKS, hasDecks = true)
         val open = OnboardingViewEvent.PageChanged(HomePage.DECKS)

@@ -2,6 +2,7 @@ package com.slouka.app.network
 
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import com.slouka.app.BuildConfig
+import com.slouka.app.diagnostics.RequestJournal
 import com.slouka.app.network.api.AccountApi
 import com.slouka.app.network.api.AuthenticationApi
 import com.slouka.app.network.api.DecksApi
@@ -12,12 +13,12 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
 import kotlinx.serialization.json.Json
 import okhttp3.EventListener
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
-import javax.inject.Singleton
 
 internal const val SloukaApiBaseUrl = "https://api.slouka.csmmark.me/api/v1/"
 
@@ -32,11 +33,13 @@ class NetworkModule {
 
     @Provides
     @Singleton
-    fun provideRetrofit(
+    internal fun provideRetrofit(
+        journal: RequestJournal,
         authenticationInterceptor: AuthenticationInterceptor,
         tokenAuthenticator: TokenAuthenticator
     ): Retrofit {
         val client = OkHttpClient.Builder()
+            .addInterceptor(journal)
             .addInterceptor(authenticationInterceptor)
             .authenticator(tokenAuthenticator)
         if (BuildConfig.AUTH_DIAGNOSTICS || BuildConfig.API_DIAGNOSTICS) {
@@ -54,8 +57,8 @@ class NetworkModule {
 
     @Provides
     @Singleton
-    fun provideAuthenticationApi(): AuthenticationApi {
-        val client = OkHttpClient.Builder()
+    internal fun provideAuthenticationApi(journal: RequestJournal): AuthenticationApi {
+        val client = OkHttpClient.Builder().addInterceptor(journal)
         if (BuildConfig.AUTH_DIAGNOSTICS) {
             client.eventListenerFactory { AuthenticationDiagnostics() }
         }

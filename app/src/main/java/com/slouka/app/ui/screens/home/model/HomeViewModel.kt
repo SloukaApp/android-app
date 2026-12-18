@@ -151,7 +151,7 @@ class HomeViewModel @Inject internal constructor(
                 val updated = summary?.streak ?: statsRepository.getStreak().getOrNull() ?: return@withLock
                 if (updated == previous) return@withLock
                 if (!afterReview && updated.activeToday) reminders.reviewed()
-                val extended = previous != null && acceptedAt != null && updated.isExtensionOf(previous, acceptedAt)
+                val extended = afterReview && previous != null && updated.isExtensionOf(previous, acceptedAt)
                 streakSnapshot = updated
                 mStreak.update { current ->
                     StreakViewState(

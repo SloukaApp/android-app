@@ -10,6 +10,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.School
@@ -49,6 +50,7 @@ import com.slouka.app.ui.views.settings.NotificationSettings
 
 @Composable
 fun AppSettingsScreenRoot(
+    onAbout: () -> Unit,
     onBack: () -> Unit,
     viewModel: AppSettingsViewModel = hiltViewModel()
 ) {
@@ -66,6 +68,7 @@ fun AppSettingsScreenRoot(
             )
         },
         onBack = onBack,
+        onAbout = onAbout,
         onLanguageChange = viewModel::setLanguage,
         onDynamicFlameChange = viewModel::setDynamicFlameEnabled,
         onFlameTransitionsChange = viewModel::setAnimateFlameChanges
@@ -77,6 +80,7 @@ fun AppSettingsScreenRoot(
 private fun AppSettingsScreen(
     settings: AppSettings,
     notificationSettings: @Composable () -> Unit,
+    onAbout: () -> Unit,
     onBack: () -> Unit,
     onLanguageChange: (AppLanguage) -> Unit,
     onDynamicFlameChange: (Boolean) -> Unit,
@@ -129,6 +133,14 @@ private fun AppSettingsScreen(
                         )
                     }
                 }
+            }
+            GroupedList(count = 1) {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.about_title)) },
+                    leadingContent = { Icon(Icons.Rounded.Info, contentDescription = null) },
+                    colors = GroupedListDefaults.itemColors(),
+                    modifier = Modifier.clickable(onClick = onAbout)
+                )
             }
         }
     }
@@ -183,6 +195,7 @@ private fun AppSettingsScreenPreview() {
                 NotificationSettings(ReminderViewState(ReminderSettings(), allowed = true), {}, {}, {}, {})
             },
             onBack = {},
+            onAbout = {},
             onLanguageChange = {},
             onDynamicFlameChange = {},
             onFlameTransitionsChange = {}

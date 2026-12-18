@@ -24,10 +24,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalAutofillManager
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -44,6 +48,7 @@ import com.slouka.app.ui.views.buttons.AnimatedBottomButton
 import com.slouka.app.ui.views.decos.ClubSignatureLine
 import com.slouka.app.ui.views.dividers.TextDivider
 import com.slouka.app.ui.views.fields.PasswordField
+import com.slouka.app.ui.views.fields.newPasswordAutofill
 import com.slouka.app.ui.views.forms.AuthFormLayout
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
@@ -112,6 +117,11 @@ private fun RegistrationFormCard(
     onEvent: (RegisterViewEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val autofill = LocalAutofillManager.current
+    val passwordAutofill = Modifier.newPasswordAutofill(canEdit) {
+        onEvent(RegisterViewEvent.NewPasswordAutofilled(it))
+    }
+
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -145,6 +155,7 @@ private fun RegistrationFormCard(
                 leadingIcon = { Icon(Icons.Rounded.Email, null) },
                 modifier = fieldFeedback(FormField.EMAIL)
                     .keepFieldVisible()
+                    .semantics { contentType = ContentType.NewUsername + ContentType.EmailAddress }
                     .fillMaxWidth()
                     .padding(bottom = 6.dp)
             )
@@ -157,6 +168,7 @@ private fun RegistrationFormCard(
                 enabled = canEdit,
                 imeAction = ImeAction.Next,
                 modifier = fieldFeedback(FormField.PASSWORD)
+                    .then(passwordAutofill)
                     .fillMaxWidth()
                     .padding(bottom = 6.dp)
             )
@@ -168,7 +180,7 @@ private fun RegistrationFormCard(
                 error = errors[FormField.CONFIRMATION]?.let { stringResource(it) },
                 enabled = canEdit,
                 imeAction = ImeAction.Done,
-                modifier = fieldFeedback(FormField.CONFIRMATION).fillMaxWidth()
+                modifier = fieldFeedback(FormField.CONFIRMATION).then(passwordAutofill).fillMaxWidth()
             )
 
             TextDivider(text = stringResource(R.string.register_divider_and), thickness = 4.dp, modifier = Modifier.padding(top = 6.dp))
@@ -210,7 +222,10 @@ private fun RegistrationFormCard(
 
             ClubSignatureLine(
                 showSignature = showSignature,
-                onFinished = { onEvent(RegisterViewEvent.ClubSignatureShown) },
+                onFinished = {
+                    autofill?.commit()
+                    onEvent(RegisterViewEvent.ClubSignatureShown)
+                },
                 modifier = Modifier
                     .align(Alignment.End)
                     .padding(top = 10.dp, end = 8.dp, bottom = 4.dp)

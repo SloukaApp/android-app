@@ -4,7 +4,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,8 +42,7 @@ import kotlin.math.roundToInt
 @Composable
 internal fun LoginClubCard(
     showSuccess: Boolean,
-    shortcutEnabled: Boolean,
-    onHomeShortcut: () -> Unit,
+    titleModifier: Modifier,
     onSuccessFinished: () -> Unit,
     avatarModifier: Modifier,
     content: @Composable () -> Unit
@@ -81,8 +79,7 @@ internal fun LoginClubCard(
                     text = stringResource(R.string.login_card_title),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .combinedClickable(enabled = shortcutEnabled, onClick = {}, onLongClick = onHomeShortcut)
+                    modifier = titleModifier
                         .alpha(0.5f)
                         .padding(bottom = 8.dp)
                 )

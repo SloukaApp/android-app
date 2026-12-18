@@ -1,5 +1,6 @@
 package com.slouka.app.ui.screens.home.parts
 
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
@@ -47,12 +48,14 @@ import androidx.navigation.compose.rememberNavController
 import com.slouka.app.ui.adaptive.currentAppWindowInfo
 import com.slouka.app.ui.animations.PredictiveBackAnimation
 import com.slouka.app.ui.animations.revealContainer
+import com.slouka.app.ui.navigation.AboutRoute
 import com.slouka.app.ui.navigation.AccountRoute
 import com.slouka.app.ui.navigation.AccountSectionRoute
 import com.slouka.app.ui.navigation.AppSettingsRoute
 import com.slouka.app.ui.navigation.PasswordChangeRoute
 import com.slouka.app.ui.navigation.SessionsRoute
 import com.slouka.app.ui.navigation.TimezoneRoute
+import com.slouka.app.ui.screens.about.AboutScreenRoot
 import com.slouka.app.ui.screens.account.AccountPanes
 import com.slouka.app.ui.screens.account.AccountScreenRoot
 import com.slouka.app.ui.screens.account.password.PasswordChangeScreenRoot
@@ -239,7 +242,16 @@ internal fun AccountMenuDestinationDialog(
                             }
                         }
                         composable<AppSettingsRoute> {
-                            AppSettingsScreenRoot(onBack = goBack)
+                            AppSettingsScreenRoot(
+                                onBack = goBack,
+                                onAbout = { navigation.navigate(AboutRoute) { launchSingleTop = true } }
+                            )
+                        }
+                        composable<AboutRoute>(
+                            enterTransition = { slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(350)) },
+                            popExitTransition = { slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(350)) }
+                        ) {
+                            AboutScreenRoot(onBack = goBack)
                         }
                     }
                 }

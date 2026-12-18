@@ -4,6 +4,7 @@ sealed interface RegisterViewEvent {
     data class EmailChanged(val email: String) : RegisterViewEvent
     data class PasswordChanged(val password: String) : RegisterViewEvent
     data class PasswordConfirmationChanged(val password: String) : RegisterViewEvent
+    data class NewPasswordAutofilled(val value: String) : RegisterViewEvent
     data class ConsentChanged(val isConsentActive: Boolean) : RegisterViewEvent
     data object RegisterClicked : RegisterViewEvent
 

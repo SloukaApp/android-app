@@ -36,3 +36,6 @@ data object TimezoneRoute : AccountSectionRoute
 
 @Serializable
 data object AppSettingsRoute
+
+@Serializable
+internal data object AboutRoute

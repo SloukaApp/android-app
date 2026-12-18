@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -89,7 +90,7 @@ fun SharedTransitionScope.LoginScreen(
     visibilityScope: AnimatedVisibilityScope,
     modifier: Modifier = Modifier,
     onForgotPassword: (String) -> Unit = {},
-    onHomeShortcut: () -> Unit = {},
+    onHomeShortcut: (() -> Unit)? = null,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     closePanelsOnEnter: Boolean = false
 ) {
@@ -178,11 +179,12 @@ fun SharedTransitionScope.LoginScreen(
             ) {
                 LoginClubCard(
                     showSuccess = autofillCommitted && state.isLoginSuccessful && !progressIsIndeterminate,
-                    shortcutEnabled = canEdit,
-                    onHomeShortcut = {
-                        autofillManager?.cancel()
-                        onHomeShortcut()
-                    },
+                    titleModifier = if (canEdit && onHomeShortcut != null) {
+                        Modifier.combinedClickable(onClick = {}, onLongClick = {
+                            autofillManager?.cancel()
+                            onHomeShortcut()
+                        })
+                    } else Modifier,
                     onSuccessFinished = { event(LoginViewEvent.SuccessAnimationFinished) },
                     avatarModifier = memberAvatarSharedElement(visibilityScope)
                 ) {
@@ -270,7 +272,7 @@ fun SharedTransitionScope.LoginScreenRoot(
     onNavigateToRegister: () -> Unit,
     onNavigateToPasswordReset: (String) -> Unit,
     onNavigateToHome: () -> Unit,
-    onHomeShortcut: () -> Unit,
+    onHomeShortcut: (() -> Unit)?,
     modifier: Modifier = Modifier,
     closePanelsOnEnter: Boolean = false,
     passwordChanged: Boolean = false,

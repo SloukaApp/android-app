@@ -376,7 +376,7 @@
     </plurals>
 
     <!-- SessionsScreen, SessionCard and SignOutAllDevicesCard -->
-    <string name="sessions_swipe_hint">Swipe this card left or right to sign out on that device.</string>
+    <string name="sessions_swipe_hint">Tap the card for session details. Swipe left or right to sign out on that device.</string>
     <string name="sessions_empty">No other active sessions.</string>
     <string name="sessions_device_current">This Android device</string>
     <string name="sessions_device_with_id">Device %1$s</string>
@@ -424,7 +424,7 @@
     <string name="tour_name">Name your deck</string>
     <string name="tour_name_body">Try “My first words” or choose a topic you like.</string>
     <string name="tour_save_deck">Ready to create?</string>
-    <string name="tour_save_deck_body">Check who can see the deck, then tap Create. You can rename it later.</string>
+    <string name="tour_save_deck_body">Tap “Create deck”. You can change the name and visibility later in the deck menu.</string>
     <string name="tour_search">Find a word</string>
     <string name="tour_search_body">Open search and try “яблык”. You can also look up translations and synonyms.</string>
     <string name="tour_try">Try “%1$s”</string>
@@ -464,4 +464,62 @@
     <string name="hint_calendar_swipe">Swipe the calendar sideways to change months.</string>
     <string name="hint_deck_link">Choose “By link” and save. You can then share a link from the deck menu.</string>
     <string name="hint_finish_practice">Tap the flag to finish early. Your ratings will be saved.</string>
+
+    <!-- About Sloŭka -->
+    <string name="about_title">About</string>
+    <string name="about_version">Version %1$s (%2$d)</string>
+    <string name="about_tagline">Learn Belarusian one card at a time.</string>
+    <string name="about_footer" translatable="false">З любоўю да мовы ♡</string>
+    <string name="about_changes">What’s new</string>
+    <string name="about_changes_body">Explore the app with a guided tour and hints. View account details and check when each session started. On large screens you can browse decks and their cards side by side.</string>
+    <string name="about_terms">Terms of use</string>
+    <string name="about_privacy">Privacy policy</string>
+    <string name="about_unpublished">This document hasn’t been published yet.</string>
+    <string name="about_license">License</string>
+    <string name="about_open_link">Open in browser</string>
+    <string name="about_link_error">Couldn’t open the link. Check that a browser is installed.</string>
+    <!-- Empty URLs keep unpublished documents disabled. -->
+    <string name="about_terms_url" translatable="false"></string>
+    <string name="about_privacy_url" translatable="false"></string>
+    <string name="about_license_url" translatable="false">https://www.apache.org/licenses/LICENSE-2.0.html</string>
+    <string name="about_symbols" translatable="false">Google Material Symbols · Apache 2.0</string>
+
+    <!-- Read-only diagnostics -->
+    <string name="diagnostics_title">Diagnostics</string>
+    <string name="diagnostics_note">This snapshot includes device details and up to 50 recent API errors stored on this device. Copying the report doesn’t send it anywhere.</string>
+    <string name="diagnostics_copy">Copy diagnostic report</string>
+    <string name="diagnostics_unknown">No data</string>
+    <string name="diagnostics_yes">Yes</string>
+    <string name="diagnostics_no">No</string>
+    <string name="diagnostics_build">App and device</string>
+    <string name="diagnostics_app">Build</string>
+    <string name="diagnostics_device">Device</string>
+    <string name="diagnostics_window">Window and density</string>
+    <string name="diagnostics_size" translatable="false">%1$d × %2$d dp · %3$.2f×</string>
+    <string name="diagnostics_network">Network</string>
+    <string name="diagnostics_transport">Connection</string>
+    <string name="diagnostics_last_request">Last API request</string>
+    <string name="diagnostics_offline">Offline</string>
+    <string name="diagnostics_mobile">Mobile data</string>
+    <string name="diagnostics_wifi" translatable="false">Wi-Fi</string>
+    <string name="diagnostics_vpn" translatable="false">VPN</string>
+    <string name="diagnostics_ethernet" translatable="false">Ethernet</string>
+    <string name="diagnostics_other">Other</string>
+    <string name="diagnostics_session">Current session</string>
+    <string name="diagnostics_expiry">Access token expires</string>
+    <string name="diagnostics_refresh">Last token refresh request</string>
+    <string name="diagnostics_storage">Storage</string>
+    <string name="diagnostics_schema">Room schema version</string>
+    <string name="diagnostics_bytes">Database size on device</string>
+    <string name="diagnostics_decks">Cached decks</string>
+    <string name="diagnostics_cards">Cached cards</string>
+    <string name="diagnostics_allowed">Notifications allowed</string>
+    <string name="diagnostics_enabled">Daily reminders enabled</string>
+    <string name="diagnostics_scheduled">Next scheduled run (device time)</string>
+    <string name="diagnostics_unscheduled">Not scheduled</string>
+    <string name="diagnostics_errors">Error log</string>
+    <string name="diagnostics_count">Events stored · %1$d</string>
+    <string name="diagnostics_duration">%1$d ms</string>
+    <string name="diagnostics_empty">No recorded errors</string>
+    <string name="diagnostics_request">Request</string>
 </resources>
