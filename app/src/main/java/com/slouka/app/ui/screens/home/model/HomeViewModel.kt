@@ -126,7 +126,7 @@ class HomeViewModel @Inject internal constructor(
         }
     }
 
-    internal fun openPractice() {
+    internal fun returnToDashboard() {
         if (!this.mAccountMenu.value.isLoggingOut) this.mAccountMenu.value = HomeAccountMenuState()
         this.activityOpen.value = false
         this.onEvent(HomeViewEvent.PageSelected(HomePage.HOME))

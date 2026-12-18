@@ -71,6 +71,12 @@ import com.slouka.app.decks.Deck
 import com.slouka.app.ui.adaptive.currentAppWindowInfo
 import com.slouka.app.ui.animations.PredictiveBackAnimation
 import com.slouka.app.ui.animations.rememberListItemDeparture
+import com.slouka.app.ui.onboarding.HomeOnboarding
+import com.slouka.app.ui.onboarding.LocalOnboarding
+import com.slouka.app.ui.onboarding.OnboardingStep
+import com.slouka.app.ui.onboarding.OnboardingTarget
+import com.slouka.app.ui.onboarding.OnboardingViewEvent
+import com.slouka.app.ui.onboarding.onboardingTarget
 import com.slouka.app.ui.screens.activity.ActivityDialog
 import com.slouka.app.ui.screens.activity.activityLocale
 import com.slouka.app.ui.screens.deckcards.CreateCardAction
@@ -97,10 +103,9 @@ import com.slouka.app.ui.screens.home.parts.DeckPaneSwitch
 import com.slouka.app.ui.screens.home.parts.DeckPanes
 import com.slouka.app.ui.screens.home.parts.DeckReturnMotionMillis
 import com.slouka.app.ui.screens.home.parts.DeckStackMotion
-import com.slouka.app.ui.screens.home.parts.visibleCardRows
 import com.slouka.app.ui.screens.home.parts.DecksPageView
-import com.slouka.app.ui.screens.home.parts.HomeNavigationItem
 import com.slouka.app.ui.screens.home.parts.HomeActivityCard
+import com.slouka.app.ui.screens.home.parts.HomeNavigationItem
 import com.slouka.app.ui.screens.home.parts.HomePageView
 import com.slouka.app.ui.screens.home.parts.HomeScaffold
 import com.slouka.app.ui.screens.home.parts.HomeTabMotionMillis
@@ -112,6 +117,7 @@ import com.slouka.app.ui.screens.home.parts.deckShareIntent
 import com.slouka.app.ui.screens.home.parts.homeTabTransition
 import com.slouka.app.ui.screens.home.parts.rememberCreateDeckAction
 import com.slouka.app.ui.screens.home.parts.rememberHomeWordSearch
+import com.slouka.app.ui.screens.home.parts.visibleCardRows
 import com.slouka.app.ui.screens.practice.PracticeDialog
 import com.slouka.app.ui.screens.practice.PracticeHomeCard
 import com.slouka.app.ui.screens.practice.model.PracticeViewEffect
@@ -296,7 +302,7 @@ private fun HomeScreen(
                         onClick = if (controlsEnabled && canCelebrateStreak && !celebrating &&
                             !state.accountMenu.isOpen && !state.isActivityOpen
                         ) { { event(HomeViewEvent.OpenActivity) } } else null,
-                        modifier = topReveal.padding(start = 12.dp)
+                        modifier = topReveal.padding(start = 12.dp).onboardingTarget(OnboardingTarget.STREAK)
                             .onGloballyPositioned { streakOrigin = it.localToScreen(Offset.Zero) }
                             .drawWithContent {
                                 if (celebrating) {
@@ -380,6 +386,13 @@ private fun HomeScreen(
                 onEvent = event
             )
         }
+        HomeOnboarding(
+            page = state.page,
+            hasDecks = hasDecks,
+            enabled = controlsEnabled && canCelebrateStreak && !celebrating && !state.accountMenu.isOpen &&
+                !finishingPasswordChange && !finishingLogout,
+            onEvent = event
+        )
         if (finishingPasswordChange) {
             Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.background))
         }
@@ -426,6 +439,7 @@ fun HomeScreenRoot(
     onDeckArrivalPositioned: (Rect) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val tour = LocalOnboarding.current
     val homeState by viewModel.state.collectAsStateWithLifecycle()
     val split = currentAppWindowInfo().useDeckPanes
     val state = if (arrivingDeckId != null || split && homeState.page == HomePage.CARDS) {
@@ -492,6 +506,8 @@ fun HomeScreenRoot(
     val hasCardModal = deckCardsState.openedCard != null || deckCardsState.menuCardId != null || deckCardsState.cardDeletion != null
     val hasPageModal = (decksEnabled && hasDeckModal) || (cardsEnabled && hasCardModal) ||
         (homeEnabled && (practicePickerOpen || practiceState.run != null))
+    val listHintsEnabled = !hasPageModal && !state.accountMenu.isOpen && !searchVisible && cardEditorState == null &&
+        paneSwitch == null && deckOpening == null && arrivingDeckId == null && !state.isActivityOpen
     // Remember which pane owns the dialog if the window becomes compact while it is open.
     fun focusPane(page: HomePage) {
         if (split && homeState.page != page) viewModel.onEvent(HomeViewEvent.PageSelected(page))
@@ -519,7 +535,7 @@ fun HomeScreenRoot(
         viewModel.onResume()
     }
     LaunchedEffect(pendingPractice, pageEnabled) {
-        if (pendingPractice && pageEnabled) viewModel.openPractice()
+        if (pendingPractice && pageEnabled) viewModel.returnToDashboard()
     }
     LaunchedEffect(pendingPractice, homeEnabled, practiceState.deck, decksState.failure, decksState.nextOffset) {
         if (pendingPractice && homeEnabled) {
@@ -543,7 +559,10 @@ fun HomeScreenRoot(
     LaunchedEffect(cardEditorViewModel, deckCardsViewModel, decksViewModel) {
         cardEditorViewModel.effects.collect { saved ->
             deckCardsViewModel.onEvent(DeckCardsViewEvent.CardSaved(saved.deckId, saved.details, saved.isNewCard))
-            if (saved.isNewCard) decksViewModel.onEvent(DecksViewEvent.RefreshCardCounts)
+            if (saved.isNewCard) {
+                tour?.dispatch(OnboardingViewEvent.CardSaved)
+                decksViewModel.onEvent(DecksViewEvent.RefreshCardCounts)
+            }
         }
     }
     LaunchedEffect(deckCardsViewModel, decksViewModel) {
@@ -673,6 +692,11 @@ fun HomeScreenRoot(
         }
     }
 
+    LaunchedEffect(decksState.editor?.isSaved) {
+        if (decksState.editor?.let { it.isSaved && !it.isEditing } == true) {
+            tour?.dispatch(OnboardingViewEvent.DeckCreated)
+        }
+    }
     val createDeck = rememberCreateDeckAction(
         editor = decksState.editor.takeIf { decksEnabled },
         listState = decksListState,
@@ -705,8 +729,7 @@ fun HomeScreenRoot(
         isOpeningDeck = deckOpening != null && returningDeck == null,
         isReturningDeck = returningDeck != null,
         isReturningPage = returningTo != null,
-        canCelebrateStreak = !hasPageModal && !searchVisible && cardEditorState == null && paneSwitch == null && deckOpening == null &&
-            arrivingDeckId == null && !state.isActivityOpen,
+        canCelebrateStreak = !pendingPractice && listHintsEnabled,
         pageTransition = pageTransition,
         onPageBack = { goBackFromPage() },
         searchEditorOpen = pageEnabled && cardEditorState?.source == WordCardEditorSource.SEARCH,
@@ -804,6 +827,7 @@ fun HomeScreenRoot(
                     timezone = state.streak.timezone,
                     modifier = modifier,
                     enabled = cardsEnabled && returningTo == null,
+                    hintsEnabled = listHintsEnabled,
                     paneTransition = paneTransition,
                     insertionReady = cardEditorState == null && !searchVisible && !state.accountMenu.isOpen &&
                         pageTransition.currentState == (if (split) HomePage.DECKS else HomePage.CARDS),
@@ -840,6 +864,7 @@ fun HomeScreenRoot(
             openingDeckId = deckOpening?.deck?.id.takeUnless { split },
             returningDeckId = returningDeck?.deck?.id,
             gathering = paneSwitch != null,
+            hintsEnabled = listHintsEnabled,
             onDeckClick = ::selectDeck,
             onMenuOpen = { anchor ->
                 focusPane(HomePage.DECKS)
@@ -877,9 +902,17 @@ fun HomeScreenRoot(
             onRetry = { decksViewModel.onEvent(DecksViewEvent.RetryLoading) }
         )
     }
-    practiceState.run?.takeIf { homeEnabled }?.let { PracticeDialog(it, practiceAnchor, practiceViewModel::onEvent) }
+    practiceState.run?.takeIf { homeEnabled }?.let { run ->
+        PracticeDialog(run, practiceAnchor) { event ->
+            if (event == PracticeViewEvent.Closed) tour?.dispatch(OnboardingViewEvent.PracticeClosed)
+            practiceViewModel.onEvent(event)
+        }
+    }
     if (pageEnabled && state.isActivityOpen) {
-        ActivityDialog(onDismiss = { viewModel.onEvent(HomeViewEvent.DismissActivity) })
+        ActivityDialog(onDismiss = {
+            viewModel.onEvent(HomeViewEvent.DismissActivity)
+            if (tour?.step == OnboardingStep.STREAK) tour.dispatch(OnboardingViewEvent.Next)
+        })
     }
 }
 

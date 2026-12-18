@@ -16,7 +16,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -89,21 +88,15 @@ fun SessionsScreen(state: SessionsViewState, event: (SessionsViewEvent) -> Unit,
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(GroupedListDefaults.itemGap)
             ) {
-                if (otherSessions.isNotEmpty()) {
-                    item {
-                        Text(
-                            stringResource(R.string.sessions_swipe_hint),
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(bottom = 12.dp)
-                        )
-                    }
-                }
                 items(currentSessions, key = { it.id }) { session ->
                     Box(Modifier.padding(bottom = 16.dp - GroupedListDefaults.itemGap)) {
                         SessionCard(
                             session = session,
                             shape = GroupedListDefaults.itemShape(0, 1),
                             terminating = false,
+                            expanded = state.expandedId == session.id,
+                            onToggle = { event(SessionsViewEvent.ToggleDetails(session.id)) },
+                            enabled = state.canSignOutAll,
                             onTerminate = {}
                         )
                     }
@@ -114,6 +107,9 @@ fun SessionsScreen(state: SessionsViewState, event: (SessionsViewEvent) -> Unit,
                             session = session,
                             shape = GroupedListDefaults.animatedItemShape(index, otherSessions.size),
                             terminating = session.id in state.terminatingIds,
+                            expanded = state.expandedId == session.id,
+                            onToggle = { event(SessionsViewEvent.ToggleDetails(session.id)) },
+                            showSwipeHint = index == 0 && state.canSignOutAll && state.expandedId == null,
                             enabled = !state.isSigningOutAll && !state.isSignOutAllConfirmationOpen,
                             onTerminate = { event(SessionsViewEvent.TerminateSession(session.id)) }
                         )

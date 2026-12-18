@@ -1,8 +1,8 @@
 package com.slouka.app.ui.screens.deckcards
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.SharedTransitionScope
 import androidx.annotation.StringRes
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +46,8 @@ import com.slouka.app.decks.DeckCardDetails
 import com.slouka.app.ui.adaptive.centeredWidth
 import com.slouka.app.ui.animations.rememberListItemInsertion
 import com.slouka.app.ui.errors.ErrorViewState
+import com.slouka.app.ui.hints.FeatureHint
+import com.slouka.app.ui.hints.LocalHints
 import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewEvent
 import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewState
 import com.slouka.app.ui.screens.home.parts.DeckStackMotion
@@ -86,6 +88,7 @@ internal fun DeckCardsScreen(
     onOpeningFinished: (DeckStackMotion) -> Unit = {},
     onMenuAnchorChanged: (WordCardAnchor) -> Unit = {},
     onEditCard: (DeckCardDetails, WordCardAnchor?, WordCardEditorSource) -> Unit = { _, _, _ -> },
+    hintsEnabled: Boolean = true,
     cardDetailsEditor: @Composable () -> Unit = {}
 ) {
     val dispatch by rememberUpdatedState(event)
@@ -116,7 +119,9 @@ internal fun DeckCardsScreen(
         detailSource = source
         dispatch(DeckCardsViewEvent.CardOpened(source.cardId))
     }
+    val hints = LocalHints.current
     val openMenu: (String, WordCardAnchor) -> Unit = { id, source ->
+        hints?.discover(FeatureHint.CARD_MENU)
         editSource = source
         onMenuAnchorChanged(source)
         dispatch(DeckCardsViewEvent.OpenCardMenu(id))
@@ -204,6 +209,7 @@ internal fun DeckCardsScreen(
                         loadingEditor = editRequest?.let { it.card.id == card.id && it.loadError == null } == true,
                         onOpen = showDetails.takeIf { listInteractive },
                         onMenuOpen = openMenu,
+                        showMenuHint = hintsEnabled && listInteractive && index == 0 && !listState.isScrollInProgress,
                         paneTransition = paneTransition,
                         modifier = itemMotion
                     ) {

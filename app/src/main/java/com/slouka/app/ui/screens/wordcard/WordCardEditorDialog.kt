@@ -86,6 +86,12 @@ import com.slouka.app.ui.adaptive.centeredWidth
 import com.slouka.app.ui.adaptive.compactInputMode
 import com.slouka.app.ui.adaptive.currentAppWindowInfo
 import com.slouka.app.ui.animations.PredictiveBackAnimation
+import com.slouka.app.ui.onboarding.LocalOnboarding
+import com.slouka.app.ui.onboarding.OnboardingOverlay
+import com.slouka.app.ui.onboarding.OnboardingStep
+import com.slouka.app.ui.onboarding.OnboardingTarget
+import com.slouka.app.ui.onboarding.onboardingTarget
+import com.slouka.app.ui.onboarding.trackOnboardingInput
 import com.slouka.app.ui.screens.wordcard.model.WordCardDeck
 import com.slouka.app.ui.screens.wordcard.model.WordCardEditorViewEvent
 import com.slouka.app.ui.screens.wordcard.model.WordCardEditorViewState
@@ -182,7 +188,7 @@ internal fun WordCardEditorDialog(
             containerAlpha = { if (creationMotion != null) 1f else (it * 6f).coerceAtMost(1f) }
         ) {
             Box(
-                Modifier.fillMaxSize()
+                Modifier.fillMaxSize().trackOnboardingInput()
                     .then(if (canInteract) Modifier else Modifier.clearAndSetSemantics { hideFromAccessibility() })
                     .graphicsLayer {
                         val progress = motion.value
@@ -191,6 +197,11 @@ internal fun WordCardEditorDialog(
                     }
             ) {
                 WordCardEditor(state, onEvent, imeReady = imeReady)
+                if (LocalOnboarding.current?.step == OnboardingStep.SEARCH && canInteract && !state.isEditing &&
+                    !state.isSaving && !state.isDeckPickerOpen && state.error == null && state.fieldErrors.isEmpty()
+                ) {
+                    OnboardingOverlay(if (state.deck == null) OnboardingTarget.PICK else OnboardingTarget.SAVE_CARD)
+                }
             }
             if (!canInteract) {
                 Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures {} })
@@ -323,6 +334,7 @@ private fun WordCardEditorActions(
                     onEvent(WordCardEditorViewEvent.OpenDeckPicker)
                 },
                 enabled = !state.isSaving,
+                modifier = Modifier.onboardingTarget(OnboardingTarget.PICK),
                 shape = shape,
                 color = color,
                 content = deckRow
@@ -336,7 +348,7 @@ private fun WordCardEditorActions(
                 focusManager.clearFocus()
                 onEvent(WordCardEditorViewEvent.Save)
             },
-            modifier = modifier,
+            modifier = modifier.onboardingTarget(OnboardingTarget.SAVE_CARD),
             enabled = state.deck != null && !state.isSaving && seconds == 0
         ) {
             if (state.isSaving) {

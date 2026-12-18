@@ -37,6 +37,8 @@ import com.slouka.app.decks.DeckCardCounts
 import com.slouka.app.decks.DeckVisibility
 import com.slouka.app.practice.PracticeMode
 import com.slouka.app.ui.errors.ErrorViewState
+import com.slouka.app.ui.onboarding.OnboardingTarget
+import com.slouka.app.ui.onboarding.onboardingTarget
 import com.slouka.app.ui.screens.practice.model.PracticeViewEvent
 import com.slouka.app.ui.screens.practice.model.PracticeViewState
 import com.slouka.app.ui.theme.SloukaTheme
@@ -65,7 +67,7 @@ internal fun PracticeHomeCard(
     val deck = state.deck
     val color = colors.surfaceContainerHigh
     Surface(
-        modifier = modifier.onGloballyPositioned { onAnchorChanged(it.wordCardAnchor(color, PracticeHomeShape)) },
+        modifier = modifier.onboardingTarget(OnboardingTarget.PRACTICE).onGloballyPositioned { onAnchorChanged(it.wordCardAnchor(color, PracticeHomeShape)) },
         shape = PracticeHomeShape,
         color = color
     ) {

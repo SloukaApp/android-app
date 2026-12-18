@@ -1,5 +1,6 @@
 package com.slouka.app.ui.screens.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -9,6 +10,9 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,6 +35,8 @@ import com.slouka.app.notifications.ReminderSettings
 import com.slouka.app.settings.AppLanguage
 import com.slouka.app.settings.AppSettings
 import com.slouka.app.ui.adaptive.centeredWidth
+import com.slouka.app.ui.hints.LocalHints
+import com.slouka.app.ui.onboarding.LocalOnboarding
 import com.slouka.app.ui.screens.settings.model.AppSettingsViewModel
 import com.slouka.app.ui.screens.settings.model.ReminderViewState
 import com.slouka.app.ui.theme.SloukaTheme
@@ -97,6 +103,33 @@ private fun AppSettingsScreen(
             LanguageSettings(settings.language, onLanguageChange)
             notificationSettings()
             FlameSettingsGroup(settings, onDynamicFlameChange, onFlameTransitionsChange)
+            LocalOnboarding.current?.let { tour ->
+                val hints = LocalHints.current ?: return@let
+                val state by hints.state.collectAsStateWithLifecycle()
+                GroupedList(count = 3) { index ->
+                    when (index) {
+                        0 -> ListItem(
+                            headlineContent = { Text(stringResource(R.string.tour_replay)) },
+                            leadingContent = { Icon(Icons.Rounded.School, contentDescription = null) },
+                            colors = GroupedListDefaults.itemColors(),
+                            modifier = Modifier.clickable(onClick = tour.replay)
+                        )
+                        1 -> ListItem(
+                            headlineContent = { Text(stringResource(R.string.hints_enabled)) },
+                            leadingContent = { Icon(Icons.Rounded.Lightbulb, contentDescription = null) },
+                            trailingContent = { Switch(checked = state.enabled, onCheckedChange = null) },
+                            colors = GroupedListDefaults.itemColors(),
+                            modifier = Modifier.toggleable(state.enabled, role = Role.Switch, onValueChange = hints::setEnabled)
+                        )
+                        else -> ListItem(
+                            headlineContent = { Text(stringResource(R.string.hints_reset)) },
+                            leadingContent = { Icon(Icons.Rounded.RestartAlt, contentDescription = null) },
+                            colors = GroupedListDefaults.itemColors(),
+                            modifier = Modifier.clickable(enabled = state.seen.isNotEmpty(), onClick = hints::reset)
+                        )
+                    }
+                }
+            }
         }
     }
 }

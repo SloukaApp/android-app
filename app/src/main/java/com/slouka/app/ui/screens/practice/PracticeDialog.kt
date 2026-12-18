@@ -14,6 +14,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -29,6 +30,11 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.slouka.app.ui.animations.PredictiveBackAnimation
 import com.slouka.app.ui.animations.revealContainer
+import com.slouka.app.ui.onboarding.LocalOnboarding
+import com.slouka.app.ui.onboarding.OnboardingOverlay
+import com.slouka.app.ui.onboarding.OnboardingStep
+import com.slouka.app.ui.onboarding.OnboardingTarget
+import com.slouka.app.ui.onboarding.trackOnboardingInput
 import com.slouka.app.ui.screens.practice.model.PracticeRunViewState
 import com.slouka.app.ui.screens.practice.model.PracticeViewEvent
 import com.slouka.app.ui.views.cards.WordCardAnchor
@@ -94,7 +100,7 @@ internal fun PracticeDialog(
                 progress = { motion.value }
             )
         }
-        Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.localToScreen(Offset.Zero) }.then(reveal)) {
+        Box(Modifier.fillMaxSize().trackOnboardingInput().onGloballyPositioned { origin = it.localToScreen(Offset.Zero) }.then(reveal)) {
             val enabled = fullyOpen && !state.isClosing && state.finishConfirmation == null
             PracticeScreen(
                 state,
@@ -104,6 +110,12 @@ internal fun PracticeDialog(
                     .then(if (enabled) Modifier else Modifier.clearAndSetSemantics { hideFromAccessibility() })
                     .graphicsLayer { alpha = ((motion.value - 0.35f) / 0.65f).coerceIn(0f, 1f) }
             )
+            if (LocalOnboarding.current?.step == OnboardingStep.PRACTICE && state.cardId != null) {
+                val firstCard = rememberSaveable(state.session?.id) { state.cardId }
+                if (enabled && state.cardId == firstCard && !state.isAnswerVisible && state.error == null) {
+                    OnboardingOverlay(if (state.grade == null) OnboardingTarget.RATE else OnboardingTarget.ANSWER)
+                }
+            }
         }
         state.finishConfirmation?.let { confirmation ->
             PracticeFinishDialog(confirmation, onEvent = dispatch)

@@ -51,6 +51,11 @@ import com.slouka.app.practice.PracticeMode
 import com.slouka.app.practice.PracticeSession
 import com.slouka.app.practice.PracticeSessionCard
 import com.slouka.app.practice.ReviewGrade
+import com.slouka.app.ui.hints.FeatureHint
+import com.slouka.app.ui.hints.HintAnchor
+import com.slouka.app.ui.hints.LocalHints
+import com.slouka.app.ui.onboarding.OnboardingTarget
+import com.slouka.app.ui.onboarding.onboardingTarget
 import com.slouka.app.ui.screens.practice.model.PracticeRunViewState
 import com.slouka.app.ui.screens.practice.model.PracticeViewEvent
 import com.slouka.app.ui.theme.SloukaTheme
@@ -68,6 +73,7 @@ internal fun PracticeScreen(
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
+    val hints = LocalHints.current
     val total = state.session?.cards?.size ?: 0
     val answered = state.session?.answered ?: 0
     val progress by animateFloatAsState((answered.toFloat() / total.coerceAtLeast(1)).coerceIn(0f, 1f), label = "practice_progress")
@@ -92,8 +98,15 @@ internal fun PracticeScreen(
                             )
                         }
                         if (state.session?.isFinished == false) {
-                            IconButton(onClick = { onEvent(PracticeViewEvent.RequestFinish) }, enabled = enabled && state.canFinish) {
-                                Icon(Icons.Rounded.Flag, contentDescription = stringResource(R.string.practice_finish_early))
+                            Box {
+                                val canFinish = enabled && state.canFinish
+                                IconButton(onClick = {
+                                    hints?.discover(FeatureHint.FINISH_PRACTICE)
+                                    onEvent(PracticeViewEvent.RequestFinish)
+                                }, enabled = canFinish) {
+                                    Icon(Icons.Rounded.Flag, contentDescription = stringResource(R.string.practice_finish_early))
+                                }
+                                if (canFinish && state.error == null) HintAnchor(FeatureHint.FINISH_PRACTICE)
                             }
                         }
                     }
@@ -128,7 +141,7 @@ private fun PracticeControls(
 ) {
     val button = Modifier.fillMaxWidth().heightIn(min = 56.dp)
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().onboardingTarget(OnboardingTarget.RATE),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
     ) {
@@ -158,7 +171,7 @@ private fun PracticeControls(
             FilledTonalButton(
                 onClick = { onEvent(PracticeViewEvent.ShowAnswer) },
                 enabled = enabled && !state.isAnswerVisible,
-                modifier = button
+                modifier = button.onboardingTarget(OnboardingTarget.ANSWER)
             ) {
                 Text(stringResource(R.string.practice_show_answer), textAlign = TextAlign.Center)
             }

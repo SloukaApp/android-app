@@ -39,6 +39,8 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.slouka.app.ui.hints.FeatureHint
+import com.slouka.app.ui.hints.LocalHints
 import com.slouka.app.ui.screens.home.model.WordSearchViewState
 import com.slouka.app.ui.views.cards.WordCardAnchor
 import com.slouka.app.words.WordSearchResult
@@ -59,6 +61,7 @@ internal fun WordSearchSelection(
     onAdd: (WordSearchResult, WordCardAnchor?) -> Unit,
     results: @Composable (indicatorPosition: State<Float>) -> Unit
 ) {
+    val hints = LocalHints.current
     val selection = updateTransition(search.selectedIndex, label = "dictionary_card")
     val animatedIndex by selection.animateFloat(
         transitionSpec = { tween(SearchCardMotionMillis, easing = SearchCardEasing) },
@@ -123,6 +126,7 @@ internal fun WordSearchSelection(
                     onDragEnd = {
                         val adjacent = adjacentWordIndex(search.selectedIndex, dragOffset < 0f, isLtr)
                         if (abs(dragOffset) >= threshold && adjacent in search.results.indices) {
+                            hints?.discover(FeatureHint.SEARCH_SWIPE)
                             dispatchSelection(adjacent)
                         } else {
                             returnToCenter()
@@ -162,6 +166,7 @@ internal fun WordSearchSelection(
             val result = search.results[index]
             WordSearchCard(
                 result = result,
+                showSwipeHint = index == search.selectedIndex && search.results.size > 1 && canDrag && !search.isLoading,
                 maxHeight = maxCardHeight,
                 onAdd = if (index == search.selectedIndex && canDrag) {
                     { anchor -> if (dragOffset == 0f) onAdd(result, anchor) }

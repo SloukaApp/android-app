@@ -19,6 +19,9 @@ internal interface AccountApi {
     @GET("users/me")
     suspend fun getProfile(@Tag session: SessionTokens): AccountProfileResponse
 
+    @POST("users/me/onboarding")
+    suspend fun completeOnboarding(@Tag session: SessionTokens): AccountProfileResponse
+
     @PATCH("users/me")
     suspend fun updateReminderTime(
         @Body request: UpdateReminderTimeRequest,

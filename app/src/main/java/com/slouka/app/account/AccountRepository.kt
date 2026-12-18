@@ -17,6 +17,7 @@ import com.slouka.app.network.api.requests.RegisterRequest
 import com.slouka.app.network.api.requests.ResendCodeRequest
 import com.slouka.app.network.api.requests.UpdateTimezoneRequest
 import com.slouka.app.network.api.requests.VerificationRequest
+import com.slouka.app.network.api.responses.AccountProfileResponse
 import com.slouka.app.network.api.responses.DeviceResponse
 import com.slouka.app.network.api.responses.TokenResponse
 import com.slouka.app.notifications.ReminderScheduler
@@ -25,7 +26,6 @@ import java.io.IOException
 import java.net.HttpURLConnection.HTTP_NOT_FOUND
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -49,11 +49,20 @@ class AccountRepository @Inject internal constructor(
     private val mTimezoneRevision = MutableStateFlow(0)
     internal val timezoneRevision = this.mTimezoneRevision.asStateFlow()
 
-    internal suspend fun getTimezone(): Result<String> = this.request("read profile timezone") {
+    private suspend fun readProfile(): AccountProfileResponse {
         val session = checkNotNull(this.sessionManager.getTokens())
         val profile = this.accountApi.getProfile(session)
-        check(this.sessionManager.isCurrentSession(session))
-        profile.timezone ?: "UTC"
+        this.requests.checkSession(session)
+        this.requests.accountId.value?.let { check(profile.id == it) }
+        return profile
+    }
+
+    internal suspend fun getAccountDetails(): Result<AccountDetails> = this.request("read account details") {
+        AccountDetails.from(this.readProfile())
+    }
+
+    internal suspend fun getTimezone(): Result<String> = this.request("read profile timezone") {
+        this.readProfile().timezone ?: "UTC"
     }
 
     internal suspend fun updateTimezone(timezone: String): Result<String> = this.request("update profile timezone") {
@@ -130,7 +139,7 @@ class AccountRepository @Inject internal constructor(
         check(current.sessionId === session.sessionId)
         val currentDeviceId = checkNotNull(current.deviceId)
         devices.values.filter { it.active }.map { device ->
-            AccountSession(device.id, Instant.parse(device.lastAuthorizedAt), device.id == currentDeviceId)
+            AccountSession.from(device, currentDeviceId)
         }
     }
 

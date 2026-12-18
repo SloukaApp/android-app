@@ -19,6 +19,10 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import com.slouka.app.R
+import com.slouka.app.ui.hints.FeatureHint
+import com.slouka.app.ui.hints.HintAnchor
+import com.slouka.app.ui.onboarding.OnboardingTarget
+import com.slouka.app.ui.onboarding.onboardingTarget
 import com.slouka.app.ui.views.cards.WordCard
 import com.slouka.app.ui.views.cards.WordCardAnchor
 import com.slouka.app.ui.views.cards.wordCardAnchor
@@ -29,7 +33,8 @@ internal fun WordSearchCard(
     result: WordSearchResult,
     maxHeight: Dp,
     onAdd: ((WordCardAnchor?) -> Unit)?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showSwipeHint: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
     val container = lerp(colors.surfaceContainerHigh, colors.onSurface, 0.16f)
@@ -48,6 +53,7 @@ internal fun WordSearchCard(
             FilledTonalIconButton(
                 onClick = { onAdd?.invoke(coordinates?.wordCardAnchor(container)) },
                 enabled = onAdd != null,
+                modifier = if (onAdd != null) Modifier.onboardingTarget(OnboardingTarget.ADD) else Modifier,
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
                     containerColor = colors.primaryContainer,
                     contentColor = colors.onPrimaryContainer
@@ -56,5 +62,6 @@ internal fun WordSearchCard(
                 Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.home_search_add_word))
             }
         }
+        if (showSwipeHint) HintAnchor(FeatureHint.SEARCH_SWIPE, above = true)
     }
 }

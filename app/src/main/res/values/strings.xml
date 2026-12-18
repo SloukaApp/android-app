@@ -110,8 +110,20 @@
     <string name="activity_summary_error">Could not load activity.</string>
     <string name="activity_calendar_error">Could not load the calendar.</string>
 
-    <!-- Account time zone -->
+    <!-- Account and session details -->
+    <string name="details_show">Show details</string>
+    <string name="details_hide">Hide details</string>
+    <string name="account_details">Account details</string>
+    <string name="account_details_error">Could not load account details.</string>
+    <string name="account_id">Account ID</string>
+    <string name="account_email_status">Email status</string>
+    <string name="account_email_confirmed">Verified</string>
+    <string name="account_email_unconfirmed">Not verified</string>
+    <string name="account_consent_accepted">Consent to use email given on</string>
+    <string name="account_consent_version">Consent version</string>
     <string name="account_profile">Profile</string>
+
+    <!-- Account time zone -->
     <string name="timezone_title">Time zone</string>
     <string name="timezone_search">Search time zones</string>
     <string name="timezone_sort">Sort time zones</string>
@@ -364,10 +376,12 @@
     </plurals>
 
     <!-- SessionsScreen, SessionCard and SignOutAllDevicesCard -->
-    <string name="sessions_swipe_hint">Swipe a session to end it.</string>
+    <string name="sessions_swipe_hint">Swipe this card left or right to sign out on that device.</string>
     <string name="sessions_empty">No other active sessions.</string>
     <string name="sessions_device_current">This Android device</string>
     <string name="sessions_device_with_id">Device %1$s</string>
+    <string name="sessions_created_at">Session started</string>
+    <string name="sessions_device_id">Device ID</string>
     <string name="sessions_last_authorized">Last authorized %1$s</string>
     <string name="sessions_current_last_authorized">Current session · Last authorized %1$s</string>
     <string name="sessions_end_on_device">End session on %1$s</string>
@@ -393,4 +407,61 @@
     <string name="preview_search_red_sided_forms" translatable="false">-ая, -ае.</string>
     <string name="preview_search_red_sided_meaning" translatable="false">З чырвоным бокам.</string>
     <string name="preview_top_bar_title">Title</string>
+
+    <!-- Guided tour -->
+    <string name="tour_example" translatable="false">яблык</string>
+    <string name="tour_welcome">Welcome to Sloŭka</string>
+    <string name="tour_welcome_body">Try the app with a real word, from finding it to your first review. Tap a highlighted control or choose Next to skip a step.</string>
+    <string name="tour_start">Show me around</string>
+    <string name="tour_skip">Skip tour</string>
+    <string name="tour_replay">Take the tour again</string>
+    <string name="tour_next">Next</string>
+    <string name="tour_progress">Step %1$d of %2$d</string>
+    <string name="tour_decks">Your decks</string>
+    <string name="tour_decks_body">Open Decks to see your collection. Keep words together by topic, book or lesson.</string>
+    <string name="tour_create">Create a deck</string>
+    <string name="tour_create_body">Tap the plus to make a home for the words you want to learn.</string>
+    <string name="tour_name">Name your deck</string>
+    <string name="tour_name_body">Try “My first words” or choose a topic you like.</string>
+    <string name="tour_save_deck">Ready to create?</string>
+    <string name="tour_save_deck_body">Check who can see the deck, then tap Create. You can rename it later.</string>
+    <string name="tour_search">Find a word</string>
+    <string name="tour_search_body">Open search and try “яблык”. You can also look up translations and synonyms.</string>
+    <string name="tour_try">Try “%1$s”</string>
+    <string name="tour_add">Keep this word</string>
+    <string name="tour_add_body">Swipe to browse the results. Tap the plus to open a card with the meanings filled in.</string>
+    <string name="tour_pick">Choose a deck</string>
+    <string name="tour_pick_body">Tap here to choose where to save this word. If you have no decks yet, create one in Decks first.</string>
+    <string name="tour_save_card">Add the card</string>
+    <string name="tour_save_card_body">Check the deck and meanings, then save the card when you are ready.</string>
+    <string name="tour_home">Back to Home</string>
+    <string name="tour_home_body">Open Home to practice the words in your decks.</string>
+    <string name="tour_practice">Practice both ways</string>
+    <string name="tour_practice_body">Choose a deck. Recall the meaning from the word or the word from its meaning. Start when you are ready.</string>
+    <string name="tour_practice_empty">Add a word to a deck to practice here. You can recall the word or its meaning.</string>
+    <string name="tour_rate">How well did you remember?</string>
+    <string name="tour_rate_body">Recall the answer, then choose one of four ratings. It affects when you see this card again.</string>
+    <string name="tour_answer">Check your answer</string>
+    <string name="tour_answer_body">Flip the card to check, or move straight to the next one.</string>
+    <string name="tour_streak">Keep the flame going</string>
+    <string name="tour_streak_body">Review a word each day to grow your streak. Tap the flame to see your activity calendar.</string>
+    <string name="tour_finish">You’re ready!</string>
+    <string name="tour_finish_body">You can set a daily reminder or replay the tour in App settings.</string>
+    <string name="tour_created">Your deck is ready. Find words in search and add them whenever you like.</string>
+    <string name="tour_added">Your new card is in the deck. A daily reminder can help you keep practicing.</string>
+    <string name="tour_done">Done</string>
+    <string name="tour_reminders">Set up reminders</string>
+
+    <!-- Contextual hints and App settings -->
+    <string name="hints_enabled">Show tips</string>
+    <string name="hints_reset">Reset tips</string>
+    <string name="hint_got_it">Got it</string>
+    <string name="hint_deck_menu">Touch and hold a deck to open its menu.</string>
+    <string name="hint_card_menu">Touch and hold a card to edit or delete it.</string>
+    <string name="hint_search_swipe">Swipe the card left or right to browse the results.</string>
+    <string name="hint_search_completion">Tap the arrow to complete the word and search for it.</string>
+    <string name="hint_card_progress">Expand learning progress to see your next review and how many answers you got right in a row.</string>
+    <string name="hint_calendar_swipe">Swipe the calendar sideways to change months.</string>
+    <string name="hint_deck_link">Choose “By link” and save. You can then share a link from the deck menu.</string>
+    <string name="hint_finish_practice">Tap the flag to finish early. Your ratings will be saved.</string>
 </resources>

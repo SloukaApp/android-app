@@ -1,37 +1,26 @@
 package com.slouka.app.ui.screens.sessions
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.res.stringResource
-import kotlinx.coroutines.coroutineScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Smartphone
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,26 +32,31 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.os.ConfigurationCompat
+import androidx.compose.ui.zIndex
 import com.slouka.app.R
 import com.slouka.app.account.session.AccountSession
+import com.slouka.app.ui.hints.FeatureHint
+import com.slouka.app.ui.hints.HintAnchor
+import com.slouka.app.ui.hints.LocalHints
+import com.slouka.app.ui.views.settings.DetailValue
+import com.slouka.app.ui.views.settings.ExpandableDetails
 import com.slouka.app.ui.views.settings.GroupedListDefaults
-import java.text.DateFormat
-import java.util.Date
-import java.util.Locale
+import com.slouka.app.ui.views.settings.localDateTime
 import kotlin.math.abs
 import kotlin.math.sign
 import kotlin.random.Random
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 @Composable
@@ -70,9 +64,13 @@ internal fun SessionCard(
     session: AccountSession,
     terminating: Boolean,
     shape: Shape,
+    expanded: Boolean,
+    onToggle: () -> Unit,
     enabled: Boolean = true,
+    showSwipeHint: Boolean = false,
     onTerminate: () -> Unit
 ) {
+    val hints = LocalHints.current
     var useHeel by remember { mutableStateOf(false) }
     var width by remember { mutableIntStateOf(1) }
     var offset by remember { mutableFloatStateOf(0f) }
@@ -86,15 +84,13 @@ internal fun SessionCard(
     val footVisibility = remember { Animatable(1f) }
     val device = if (session.isCurrent) stringResource(R.string.sessions_device_current)
         else stringResource(R.string.sessions_device_with_id, session.id.takeLast(8))
-    val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.getDefault()
-    val lastAuthorized = remember(session.lastAuthorizedAt, locale) {
-        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale)
-            .format(Date(session.lastAuthorizedAt.toEpochMilliseconds()))
-    }
+    val lastAuthorized = localDateTime(session.lastAuthorizedAt)
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     val density = LocalDensity.current
     val footSize = 36.dp
+    val interactive = enabled && !preparing && !kicking && !terminating
+    val canDismiss = interactive && !session.isCurrent
 
     fun selectShoe() {
         useHeel = Random.nextInt(5) == 0
@@ -113,6 +109,7 @@ internal fun SessionCard(
 
     suspend fun dismiss(direction: Float, prepare: Boolean = false) {
         if (!enabled || preparing || kicking || terminating) return
+        hints?.discover(FeatureHint.SESSION_SWIPE)
         if (prepare) selectShoe()
         footVisibility.snapTo(1f)
         if (prepare) {
@@ -209,13 +206,24 @@ internal fun SessionCard(
                     translationY = -size.height * 2.5f * flight * (2f - flight)
                     rotationZ = -offset.sign * 12f * flight
                 }
-                .draggable(
+        ) {
+            ExpandableDetails(
+                title = device,
+                subtitle = stringResource(
+                    if (session.isCurrent) R.string.sessions_current_last_authorized else R.string.sessions_last_authorized,
+                    lastAuthorized
+                ),
+                icon = if (session.isCurrent) Icons.Rounded.Smartphone else Icons.Rounded.Devices,
+                expanded = expanded,
+                enabled = interactive,
+                onToggle = onToggle,
+                headerModifier = Modifier.draggable(
                     state = rememberDraggableState {
                         dragDistance = (dragDistance + it).coerceIn(-width.toFloat(), width.toFloat())
                         offset = dragDistance * 0.22f
                     },
                     orientation = Orientation.Horizontal,
-                    enabled = enabled && !session.isCurrent && !preparing && !kicking && !terminating,
+                    enabled = canDismiss,
                     onDragStarted = {
                         selectShoe()
                         dragDistance = offset / 0.22f
@@ -227,47 +235,24 @@ internal fun SessionCard(
                             dragDistance = 0f
                         }
                     }
-                )
-        ) {
-            Row(
-                Modifier.heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Icon(
-                    if (session.isCurrent) Icons.Rounded.Smartphone else Icons.Rounded.Devices,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp)
-                )
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        device,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        stringResource(
-                            if (session.isCurrent) R.string.sessions_current_last_authorized else R.string.sessions_last_authorized,
-                            lastAuthorized
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                if (!session.isCurrent) {
-                    IconButton(
-                        enabled = enabled && !preparing && !kicking && !terminating,
-                        onClick = { scope.launch { dismiss(-1f, prepare = true) } }
-                    ) {
-                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.sessions_end_on_device, device))
+                ),
+                action = {
+                    if (!session.isCurrent) {
+                        IconButton(
+                            enabled = canDismiss,
+                            onClick = { scope.launch { dismiss(-1f, prepare = true) } }
+                        ) {
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.sessions_end_on_device, device))
+                        }
                     }
                 }
+            ) {
+                session.createdAt?.let { DetailValue(R.string.sessions_created_at, localDateTime(it)) }
+                DetailValue(R.string.sessions_device_id, session.id, selectable = true)
             }
         }
-
+        if (showSwipeHint && canDismiss && offset == 0f) {
+            HintAnchor(FeatureHint.SESSION_SWIPE, above = true)
+        }
     }
 }

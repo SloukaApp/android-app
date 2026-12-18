@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,6 +49,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.os.ConfigurationCompat
 import com.slouka.app.R
+import com.slouka.app.ui.hints.FeatureHint
+import com.slouka.app.ui.hints.HintAnchor
+import com.slouka.app.ui.hints.LocalHints
 import com.slouka.app.ui.screens.deckcards.model.CardLearningProgress
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.theme.tabular
@@ -75,20 +79,27 @@ internal fun CardLearningProgressSection(
 
     Column(Modifier.fillMaxWidth().bringIntoViewRequester(requester)) {
         HorizontalDivider(color = colors.outlineVariant)
-        Row(
-            modifier = Modifier.fillMaxWidth()
-                .clickable(
-                    role = Role.Button,
-                    onClickLabel = stringResource(if (expanded) R.string.deck_progress_hide else R.string.deck_progress_show),
-                    onClick = onToggle
-                )
-                .heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Icon(Icons.Rounded.Insights, contentDescription = null, modifier = Modifier.size(20.dp), tint = colors.primary)
-            Text(stringResource(R.string.deck_progress_title), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, modifier = Modifier.rotate(rotation))
+        val hints = LocalHints.current
+        Box {
+            Row(
+                modifier = Modifier.fillMaxWidth()
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = stringResource(if (expanded) R.string.deck_progress_hide else R.string.deck_progress_show),
+                        onClick = {
+                            hints?.discover(FeatureHint.CARD_PROGRESS)
+                            onToggle()
+                        }
+                    )
+                    .heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(Icons.Rounded.Insights, contentDescription = null, modifier = Modifier.size(20.dp), tint = colors.primary)
+                Text(stringResource(R.string.deck_progress_title), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, modifier = Modifier.rotate(rotation))
+            }
+            if (!expanded && !progress.isNew) HintAnchor(FeatureHint.CARD_PROGRESS, above = true)
         }
         AnimatedVisibility(
             visibleState = visibility,

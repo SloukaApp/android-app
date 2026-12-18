@@ -39,6 +39,7 @@ import com.slouka.app.ui.navigation.PasswordChangeRoute
 import com.slouka.app.ui.navigation.SessionsRoute
 import com.slouka.app.ui.navigation.TimezoneRoute
 import com.slouka.app.ui.screens.account.model.AccountViewModel
+import com.slouka.app.ui.screens.account.model.AccountViewState
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.views.settings.GroupedList
 import com.slouka.app.ui.views.settings.GroupedListDefaults
@@ -55,8 +56,12 @@ fun AccountScreenRoot(
     viewModel: AccountViewModel = hiltViewModel()
 ) {
     val email by viewModel.accountEmail.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     AccountScreen(
-        email = email,
+        email = state.details?.email ?: email,
+        state = state,
+        onToggle = viewModel::toggleDetails,
+        onRetry = viewModel::loadDetails,
         onBack = onBack,
         onSessionsClick = onSessionsClick,
         onPasswordChangeClick = onPasswordChangeClick,
@@ -77,7 +82,10 @@ internal fun AccountScreen(
     onTimezoneClick: () -> Unit,
     selectedSection: AccountSectionRoute? = null,
     settingModifier: (route: AccountSectionRoute, shape: RoundedCornerShape) -> Modifier = { _, _ -> Modifier },
-    isInteractive: Boolean = true
+    isInteractive: Boolean = true,
+    state: AccountViewState = AccountViewState(),
+    onToggle: () -> Unit = {},
+    onRetry: () -> Unit = {}
 ) {
     Scaffold(topBar = {
         TopAppBar(
@@ -96,13 +104,8 @@ internal fun AccountScreen(
                 .verticalScroll(rememberScrollState(), enabled = isInteractive)
                 .padding(horizontal = 16.dp, vertical = 16.dp)
         ) {
-            if (email != null) {
-                Text(
-                    text = email,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 16.dp)
-                )
+            GroupedList(count = 1, modifier = Modifier.padding(bottom = 16.dp)) {
+                AccountDetailsItem(email, state, isInteractive, onToggle, onRetry)
             }
             GroupedList(
                 count = 1,

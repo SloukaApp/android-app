@@ -21,6 +21,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.slouka.app.ui.adaptive.AppWindowInfo
+import com.slouka.app.ui.onboarding.OnboardingTarget
+import com.slouka.app.ui.onboarding.onboardingTarget
 import com.slouka.app.ui.screens.home.model.HomePage
 import com.slouka.app.ui.theme.selectionLabel
 import com.slouka.app.ui.views.bars.AnimatedNavigationIcon
@@ -49,7 +51,9 @@ internal fun HomeNavigation(
                         selected = selected,
                         onClick = { onSelected(item.page) },
                         enabled = enabled,
-                        modifier = if (window.compactHeight) Modifier.semantics { contentDescription = label } else Modifier,
+                        modifier = Modifier.pageTarget(item.page).then(
+                            if (window.compactHeight) Modifier.semantics { contentDescription = label } else Modifier
+                        ),
                         icon = { AnimatedNavigationIcon(item.outlined, item.filled, selected) },
                         label = if (window.compactHeight) null else { { NavigationLabel(label, selected) } }
                     )
@@ -61,6 +65,7 @@ internal fun HomeNavigation(
             HomeNavigationItem.entries.forEach { item ->
                 val selected = page == item.page
                 NavigationBarItem(
+                    modifier = Modifier.pageTarget(item.page),
                     selected = selected,
                     onClick = { onSelected(item.page) },
                     enabled = enabled,
@@ -70,6 +75,13 @@ internal fun HomeNavigation(
             }
         }
     }
+}
+
+@Composable
+private fun Modifier.pageTarget(page: HomePage): Modifier = when (page) {
+    HomePage.HOME -> this.onboardingTarget(OnboardingTarget.HOME)
+    HomePage.DECKS -> this.onboardingTarget(OnboardingTarget.DECKS)
+    else -> this
 }
 
 @Composable

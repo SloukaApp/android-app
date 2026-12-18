@@ -38,6 +38,8 @@ import com.slouka.app.R
 import com.slouka.app.ui.adaptive.DeckCreationPlacement
 import com.slouka.app.ui.adaptive.currentAppWindowInfo
 import com.slouka.app.ui.animations.visibleBoundsOnScreen
+import com.slouka.app.ui.onboarding.OnboardingTarget
+import com.slouka.app.ui.onboarding.onboardingTarget
 import com.slouka.app.ui.screens.home.model.DeckEditorViewState
 import com.slouka.app.ui.screens.home.model.DecksViewEvent
 import com.slouka.app.ui.views.buttons.CreationFab
@@ -66,7 +68,7 @@ internal fun rememberCreateDeckAction(
     if (draft != null) DeckEditorDialog(draft, bounds, shape, onEvent, creationMotion = motion)
 
     return { enabled ->
-        val source = Modifier.onGloballyPositioned { coordinates ->
+        val source = Modifier.onboardingTarget(OnboardingTarget.CREATE).onGloballyPositioned { coordinates ->
             bounds = coordinates.visibleBoundsOnScreen()
         }
         val open = { onEvent(DecksViewEvent.OpenCreation) }

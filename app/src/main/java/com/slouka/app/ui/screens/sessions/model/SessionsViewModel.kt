@@ -31,6 +31,7 @@ class SessionsViewModel @Inject constructor(
 
     fun onEvent(event: SessionsViewEvent) {
         when (event) {
+            is SessionsViewEvent.ToggleDetails -> this.mViewState.update { it.toggleDetails(event.id) }
             SessionsViewEvent.RetryLoading -> if (this.state.value.loadError?.isWaiting == false) this.loadSessions()
             is SessionsViewEvent.TerminateSession -> this.terminateSession(event.id)
             SessionsViewEvent.SignOutAllClicked -> this.mViewState.update {
@@ -69,7 +70,7 @@ class SessionsViewModel @Inject constructor(
             try {
                 accountRepository.revokeSession(id).fold(
                     onSuccess = {
-                        mViewState.update { it.copy(sessions = it.sessions.filterNot { session -> session.id == id }) }
+                        mViewState.update { it.withoutSession(id) }
                     },
                     onFailure = { failure ->
                         mViewEffect.send(SessionsViewEffect.ShowError(failure.accountErrorMessage(R.string.sessions_error_end)))

@@ -90,6 +90,7 @@ internal fun DecksPageView(
     lift: State<Float>? = null,
     selectedDeckId: String? = null,
     gathering: Boolean = false,
+    hintsEnabled: Boolean = true,
     openingDeckId: String? = null,
     returningDeckId: String? = null,
     onDeckClick: (Deck, DeckCardAnchor?, DeckCardAnchor?) -> Unit = { _, _, _ -> },
@@ -267,6 +268,7 @@ internal fun DecksPageView(
                             if (deck.id == openingDeckId || isArriving) Modifier.drawWithContent {} else Modifier
                         ),
                         menuOpen = menuOpen,
+                        showMenuHint = hintsEnabled && deck.id == firstDeckId && !listState.isScrollInProgress,
                         selected = deck.id == selectedDeckId,
                         enabled = enabled && state.editor == null && state.menuDeckId == null &&
                             insertedId == null && !state.isRefreshing && !state.hasDeletion,

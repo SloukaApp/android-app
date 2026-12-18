@@ -49,6 +49,9 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.slouka.app.R
+import com.slouka.app.ui.hints.FeatureHint
+import com.slouka.app.ui.hints.HintAnchor
+import com.slouka.app.ui.hints.LocalHints
 import com.slouka.app.ui.screens.activity.model.ActivityViewEvent
 import com.slouka.app.ui.screens.activity.model.ActivityViewState
 import java.util.Locale
@@ -62,6 +65,7 @@ private val CalendarCardShape = RoundedCornerShape(20.dp)
 @Composable
 internal fun ActivityCalendarSheet(state: ActivityViewState, locale: Locale, onEvent: (ActivityViewEvent) -> Unit) {
     val month = state.month ?: return
+    val hints = LocalHints.current
     val latest by rememberUpdatedState(state)
     val preview = LocalInspectionMode.current
     var settled by remember { mutableStateOf(if (preview) state else null) }
@@ -127,6 +131,7 @@ internal fun ActivityCalendarSheet(state: ActivityViewState, locale: Locale, onE
                 enabled = interactive,
                 onDragStopped = { velocity ->
                     val committed = abs(slide) >= 0.2f || (abs(slide) >= 0.04f && velocity * dragStep > distance * 1.5f)
+                    if (committed) hints?.discover(FeatureHint.CALENDAR_SWIPE)
                     when {
                         committed && slide > 0f -> onEvent(ActivityViewEvent.PREVIOUS_MONTH)
                         committed && slide < 0f -> onEvent(ActivityViewEvent.NEXT_MONTH)
@@ -174,7 +179,8 @@ internal fun ActivityCalendarSheet(state: ActivityViewState, locale: Locale, onE
                     rotationZ = direction * 3f * fraction
                     shape = CalendarCardShape
                     shadowElevation = 6.dp.toPx() * lift
-                }
+                },
+                showHint = interactive && state.calendar != null && state.error == null
             ) { event ->
                 if (interactive && slide == 0f) onEvent(event)
             }
@@ -204,6 +210,7 @@ private fun CalendarCard(
     locale: Locale,
     reveal: Animatable<Float, AnimationVector1D>?,
     modifier: Modifier,
+    showHint: Boolean = false,
     onEvent: (ActivityViewEvent) -> Unit
 ) {
     val month = state.month ?: return
@@ -223,6 +230,7 @@ private fun CalendarCard(
                     onPrevious = { onEvent(ActivityViewEvent.PREVIOUS_MONTH) },
                     onNext = { onEvent(ActivityViewEvent.NEXT_MONTH) }
                 )
+                if (showHint) HintAnchor(FeatureHint.CALENDAR_SWIPE)
             }
             Box(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) {
                 if (state.error != null) {

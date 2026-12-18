@@ -56,6 +56,9 @@ import com.slouka.app.decks.Deck
 import com.slouka.app.decks.DeckCardCounts
 import com.slouka.app.decks.DeckVisibility
 import com.slouka.app.ui.animations.visibleBoundsOnScreen
+import com.slouka.app.ui.hints.FeatureHint
+import com.slouka.app.ui.hints.HintAnchor
+import com.slouka.app.ui.hints.LocalHints
 import com.slouka.app.ui.views.buttons.DeleteMenuItem
 
 private const val DeckCardsPerLayer = 10
@@ -106,6 +109,7 @@ internal fun DeckStackCard(
     onDelete: () -> Unit = {},
     onShare: () -> Unit = {},
     selected: Boolean = false,
+    showMenuHint: Boolean = false,
     anchorSpace: LayoutCoordinates? = null
 ) {
     val counts = deck.cardCounts
@@ -128,7 +132,13 @@ internal fun DeckStackCard(
         val stack = stackBounds ?: return null
         return DeckCardAnchor(deck.id, front, stack)
     }
-    val openMenu: () -> Unit = { currentAnchor()?.let(onMenuOpen) }
+    val hints = LocalHints.current
+    val openMenu: () -> Unit = {
+        currentAnchor()?.let {
+            hints?.discover(FeatureHint.DECK_MENU)
+            onMenuOpen(it)
+        }
+    }
 
     DeckStack(counts.total, modifier.onGloballyPositioned {
         stackBounds = anchorBounds(it)
@@ -164,6 +174,7 @@ internal fun DeckStackCard(
                     trailingContent = { Spacer(Modifier.width(48.dp)) },
                     colors = ListItemDefaults.colors(containerColor = container)
                 )
+                if (showMenuHint && enabled) HintAnchor(FeatureHint.DECK_MENU)
                 Box(Modifier.align(Alignment.CenterEnd).padding(end = 16.dp)) {
                     IconButton(onClick = openMenu, enabled = enabled || menuOpen) {
                         Icon(Icons.Rounded.MoreVert, contentDescription = menuLabel)

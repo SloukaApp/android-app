@@ -1,5 +1,8 @@
 package com.slouka.app.ui.navigation
 
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -7,48 +10,46 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.withResumed
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
-import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.toRoute
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.layout.onGloballyPositioned
-import com.slouka.app.ui.screens.account.AccountScreenRoot
-import com.slouka.app.ui.screens.account.timezone.TimezoneScreenRoot
-import com.slouka.app.ui.screens.account.password.PasswordChangeScreenRoot
-import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewEvent
-import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewModel
-import com.slouka.app.ui.screens.home.HomeScreenRoot
-import com.slouka.app.ui.screens.home.model.HomeViewEvent
-import com.slouka.app.ui.screens.home.model.HomeViewModel
-import com.slouka.app.ui.screens.home.model.HomePage
-import com.slouka.app.ui.screens.home.parts.DeckCopyFlight
-import com.slouka.app.ui.screens.home.parts.DeckCopyOverlay
-import com.slouka.app.ui.screens.sessions.SessionsScreenRoot
-import com.slouka.app.ui.screens.settings.AppSettingsScreenRoot
-import com.slouka.app.ui.screens.login.LoginScreenRoot
-import com.slouka.app.ui.screens.passwordreset.PasswordResetScreen
-import com.slouka.app.ui.screens.register.RegisterScreenRoot
-import com.slouka.app.ui.screens.shareddeck.SharedDeckScreenRoot
-import com.slouka.app.ui.animations.AuthPanelTransitionMillis
-import com.slouka.app.ui.animations.PasswordResetTransitionMillis
-import com.slouka.app.ui.views.decos.memberAvatarSharedElement
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.withResumed
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import com.slouka.app.ui.animations.AuthPanelTransitionMillis
+import com.slouka.app.ui.animations.PasswordResetTransitionMillis
+import com.slouka.app.ui.onboarding.OnboardingHost
+import com.slouka.app.ui.screens.account.AccountScreenRoot
+import com.slouka.app.ui.screens.account.password.PasswordChangeScreenRoot
+import com.slouka.app.ui.screens.account.timezone.TimezoneScreenRoot
+import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewEvent
+import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewModel
+import com.slouka.app.ui.screens.home.HomeScreenRoot
+import com.slouka.app.ui.screens.home.model.HomePage
+import com.slouka.app.ui.screens.home.model.HomeViewEvent
+import com.slouka.app.ui.screens.home.model.HomeViewModel
+import com.slouka.app.ui.screens.home.parts.DeckCopyFlight
+import com.slouka.app.ui.screens.home.parts.DeckCopyOverlay
+import com.slouka.app.ui.screens.login.LoginScreenRoot
+import com.slouka.app.ui.screens.passwordreset.PasswordResetScreen
+import com.slouka.app.ui.screens.register.RegisterScreenRoot
+import com.slouka.app.ui.screens.sessions.SessionsScreenRoot
+import com.slouka.app.ui.screens.settings.AppSettingsScreenRoot
+import com.slouka.app.ui.screens.shareddeck.SharedDeckScreenRoot
+import com.slouka.app.ui.views.decos.memberAvatarSharedElement
 
 private const val OpenDecksAfterClone = "open_decks_after_clone"
 
@@ -250,20 +251,22 @@ fun SloukaNavigation(
                             revealHomeOnEnter = false
                         }
                     }
-                    HomeScreenRoot(
-                        viewModel = viewModel,
-                        pendingPractice = pendingPractice,
-                        onPracticeOpened = onPracticeOpened,
-                        avatarModifier = memberAvatarSharedElement(this),
-                        showPageContent = !animateOnEnter || finished,
-                        isInteractive = homeAllowed.value && transition.targetState == EnterExitState.Visible,
-                        finishingLogout = finishingLogout,
-                        finishingPasswordChange = passwordChangePending,
-                        animateOnEnter = animateOnEnter,
-                        keepAvatarInPlace = keepAvatarInPlace,
-                        arrivingDeckId = deckCopyFlight?.deck?.id,
-                        onDeckArrivalPositioned = { bounds -> deckCopyFlight?.target = bounds }
-                    )
+                    OnboardingHost(viewModel) {
+                        HomeScreenRoot(
+                            viewModel = viewModel,
+                            pendingPractice = pendingPractice,
+                            onPracticeOpened = onPracticeOpened,
+                            avatarModifier = memberAvatarSharedElement(this),
+                            showPageContent = !animateOnEnter || finished,
+                            isInteractive = homeAllowed.value && transition.targetState == EnterExitState.Visible,
+                            finishingLogout = finishingLogout,
+                            finishingPasswordChange = passwordChangePending,
+                            animateOnEnter = animateOnEnter,
+                            keepAvatarInPlace = keepAvatarInPlace,
+                            arrivingDeckId = deckCopyFlight?.deck?.id,
+                            onDeckArrivalPositioned = { bounds -> deckCopyFlight?.target = bounds }
+                        )
+                    }
                 }
             }
 
