@@ -69,6 +69,7 @@ internal fun <T> DeckPickerSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetMaxWidth = 560.dp,
         sheetState = sheet
     ) {
         Text(

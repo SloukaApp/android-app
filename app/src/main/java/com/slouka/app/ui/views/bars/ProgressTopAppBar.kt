@@ -1,16 +1,29 @@
 package com.slouka.app.ui.views.bars
 
 import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Lock
@@ -19,6 +32,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -37,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -53,14 +68,16 @@ import androidx.compose.ui.util.lerp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.slouka.app.R
+import com.slouka.app.ui.adaptive.compactInputMode
+import com.slouka.app.ui.adaptive.currentAppWindowInfo
 import com.slouka.app.ui.views.backgrounds.IconBackgroundVisibility
 import com.slouka.app.ui.views.backgrounds.IconMotionMode
 import com.slouka.app.ui.views.backgrounds.IconSelectionMode
 import com.slouka.app.ui.views.backgrounds.TopBarIconBackground
 import com.slouka.app.ui.views.backgrounds.iconBackgroundFadeSpec
-import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,6 +86,7 @@ fun ProgressTopAppBar(
     steps: IntArray,
     scrollBehavior: TopAppBarScrollBehavior,
     modifier: Modifier = Modifier,
+    paneDescription: String? = null,
     showProgress: Boolean = true,
     backgroundIconSize: Dp = 48.dp,
     backgroundIcons: List<ImageVector> = listOf(Icons.Rounded.Key, Icons.Rounded.Lock, Icons.Rounded.Person),
@@ -105,10 +123,15 @@ fun ProgressTopAppBar(
         transitionSpec = { iconBackgroundFadeSpec(durationMillis = 500) },
         label = "navigation_icon_background"
     ) { state -> if (state == EnterExitState.PostExit) 0f else 1f }
-    val backgroundVisible = backgroundReady && showBackground && expanded &&
+    val window = currentAppWindowInfo()
+    val sidePane = window.useAuthPanes && paneDescription != null
+    val compact = window.compactHeight
+    val typing = compactInputMode()
+    val backgroundVisible = (sidePane || (!compact && !typing && expanded)) && backgroundReady && showBackground &&
         (screenTransition != null || lifecycleState.isAtLeast(Lifecycle.State.STARTED))
     val visibilityFraction = {
-        (1f - scrollBehavior.state.collapsedFraction) * (navigationAppearance?.value ?: 1f)
+        val expansion = if (sidePane) 1f else 1f - scrollBehavior.state.collapsedFraction
+        expansion * (navigationAppearance?.value ?: 1f)
     }
 
     Box(
@@ -164,36 +187,89 @@ fun ProgressTopAppBar(
             )
         }
 
-        LargeTopAppBar(
-            title = {},
-            scrollBehavior = scrollBehavior,
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = Color.Transparent,
-                scrolledContainerColor = Color.Transparent
-            ),
-            navigationIcon = {
-                Box(Modifier.onSizeChanged { navigationIconWidth = it.width }) {
-                    navigationIcon()
+        val paneInsets = if (sidePane) Modifier.windowInsetsPadding(
+            WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)
+        ).imePadding() else Modifier
+        if (sidePane && !typing) {
+            AuthPaneTitle(title, paneDescription, navigationIcon, Modifier.fillMaxSize().then(paneInsets))
+        } else if (typing && !sidePane) {
+            Box(Modifier.windowInsetsPadding(TopAppBarDefaults.windowInsets).height(4.dp))
+        } else if (compact) {
+            TopAppBar(
+                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                navigationIcon = navigationIcon,
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+            )
+        } else {
+            LargeTopAppBar(
+                title = {},
+                scrollBehavior = scrollBehavior,
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                    scrolledContainerColor = Color.Transparent
+                ),
+                navigationIcon = {
+                    Box(Modifier.onSizeChanged { navigationIconWidth = it.width }) {
+                        navigationIcon()
+                    }
                 }
-            }
-        )
+            )
 
-        CollapsingTopBarTitle(
-            title = title,
-            scrollBehavior = scrollBehavior,
-            navigationIconWidth = { navigationIconWidth },
-            modifier = Modifier.matchParentSize().windowInsetsPadding(TopAppBarDefaults.windowInsets)
-        )
+            CollapsingTopBarTitle(
+                title = title,
+                scrollBehavior = scrollBehavior,
+                navigationIconWidth = { navigationIconWidth },
+                modifier = Modifier.matchParentSize().windowInsetsPadding(TopAppBarDefaults.windowInsets)
+            )
+        }
 
         AdvancedLinearProgressBar(
             steps = steps,
             isVisible = showProgress,
             onIndeterminateChanged = onProgressIndeterminateChanged,
-            modifier = Modifier
+            modifier = paneInsets
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp)
+                .padding(horizontal = if (sidePane) 24.dp else 4.dp, vertical = if (sidePane) 16.dp else 0.dp)
                 .align(Alignment.BottomCenter)
         )
+    }
+}
+
+@Composable
+private fun AuthPaneTitle(
+    title: String,
+    description: String,
+    navigationIcon: @Composable () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val compact = currentAppWindowInfo().compactHeight
+    Column(modifier) {
+        Box(Modifier.padding(start = 8.dp, top = 8.dp)) { navigationIcon() }
+        Box(
+            modifier = Modifier.weight(1f).fillMaxWidth()
+                .padding(horizontal = if (compact) 24.dp else 32.dp, vertical = 12.dp)
+                .padding(bottom = 32.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Crossfade(targetState = title to description, label = "auth_pane_title") { (headline, subtitle) ->
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = headline,
+                        style = if (compact) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.displaySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.semantics { heading() }
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -265,4 +341,13 @@ fun ProgressTopAppBarPreview() {
         showProgress = true,
         scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun Modifier.progressTopBarScroll(behavior: TopAppBarScrollBehavior): Modifier {
+    // A compact bar has no collapse range and must not consume the form's scroll.
+    val window = currentAppWindowInfo()
+    if (window.compactHeight || window.useAuthPanes) return this
+    return this.nestedScroll(behavior.nestedScrollConnection)
 }

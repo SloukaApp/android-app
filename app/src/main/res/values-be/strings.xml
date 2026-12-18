@@ -60,6 +60,7 @@
 
     <!-- RegisterScreen and RegisterFormPart -->
     <string name="register_title">Стварыць уліковы запіс</string>
+    <string name="register_pane_description">Стварыце ўліковы запіс за два крокі.</string>
     <string name="register_description">Стварыце ўліковы запіс за два крокі.</string>
     <string name="register_form_title">Анкета</string>
     <string name="register_confirm_password">Паўтарыце пароль</string>
@@ -114,8 +115,10 @@
     <string name="account_profile">Профіль</string>
     <string name="timezone_title">Часавы пояс</string>
     <string name="timezone_search">Пошук часавых паясоў</string>
-    <string name="timezone_selected">Абраны часавы пояс · %1$s</string>
-    <string name="timezone_use_device">Часавы пояс прылады (%1$s)</string>
+    <string name="timezone_sort">Сартаваць часавыя паясы</string>
+    <string name="timezone_sort_offset">Паводле зрушэння ад UTC</string>
+    <string name="timezone_sort_name">Паводле алфавіта</string>
+    <string name="timezone_device">Часавы пояс прылады</string>
     <string name="timezone_no_results">Часавыя паясы не знойдзеныя</string>
     <string name="timezone_load_error">Не ўдалося загрузіць ваш часавы пояс.</string>
     <string name="timezone_save_error">Не ўдалося захаваць ваш часавы пояс.</string>
@@ -187,6 +190,7 @@
     <string name="shared_deck_verification_required">Пацвердзіце адрас пошты, каб адкрываць агульныя калоды.</string>
     <string name="shared_deck_load_error">Не атрымалася загрузіць агульную калоду.</string>
     <string name="shared_deck_copy">Скапіяваць калоду</string>
+    <string name="shared_deck_copy_hint">Скапіюйце калоду, каб паўтараць і рэдагаваць карткі ў сваёй калекцыі.</string>
     <string name="shared_deck_copy_description">Абярыце назву копіі, якая з’явіцца ў вашым спісе калод.</string>
     <string name="shared_deck_name_conflict">Калода з такой назвай ужо ёсць. Абярыце іншую назву.</string>
     <string name="shared_deck_copy_error">Не атрымалася скапіяваць калоду. Паспрабуйце яшчэ раз.</string>

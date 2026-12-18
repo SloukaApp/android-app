@@ -112,6 +112,7 @@ internal class SharedDeckViewModel @Inject constructor(
             mState.update {
                 it.copy(
                     cards = (it.cards + page.cards).distinctBy(SharedDeckCard::id),
+                    totalCards = page.total,
                     nextOffset = next.takeIf { page.cards.isNotEmpty() && it > offset && it < page.total },
                     isLoading = false
                 )
@@ -129,8 +130,11 @@ internal class SharedDeckViewModel @Inject constructor(
         if (unavailable) this.cardDetailsJob?.cancel()
         this.mState.update {
             if (unavailable) {
-                it.copy(deck = null, cards = emptyList(), openedCard = null, nextOffset = 0L, isLoading = false, loadError = message,
-                    copyName = null, nameError = null, copyError = null)
+                it.copy(
+                    deck = null, cards = emptyList(), totalCards = null, openedCard = null,
+                    nextOffset = 0L, isLoading = false, loadError = message,
+                    copyName = null, nameError = null, copyError = null
+                )
             } else it.copy(isLoading = false, loadError = message)
         }
     }

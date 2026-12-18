@@ -1,6 +1,7 @@
 package com.slouka.app.ui.screens.deckcards
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.SharedTransitionScope
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,17 +43,20 @@ import androidx.compose.ui.unit.dp
 import com.slouka.app.R
 import com.slouka.app.decks.DeckCard
 import com.slouka.app.decks.DeckCardDetails
+import com.slouka.app.ui.adaptive.centeredWidth
 import com.slouka.app.ui.animations.rememberListItemInsertion
 import com.slouka.app.ui.errors.ErrorViewState
 import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewEvent
 import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewState
 import com.slouka.app.ui.screens.home.parts.DeckStackMotion
+import com.slouka.app.ui.screens.home.parts.visibleCardRows
 import com.slouka.app.ui.screens.wordcard.model.WordCardEditorSource
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.views.buttons.CreationFabListBottomPadding
 import com.slouka.app.ui.views.cards.DeckCardDetailsDialog
 import com.slouka.app.ui.views.cards.DeckWordAnchor
 import com.slouka.app.ui.views.cards.DeckWordRow
+import com.slouka.app.ui.views.cards.KeepDeckWordVisible
 import com.slouka.app.ui.views.cards.WordCardAnchor
 import com.slouka.app.ui.views.dialogs.DeleteConfirmationDialog
 import com.slouka.app.ui.views.errors.ErrorNotice
@@ -78,6 +82,7 @@ internal fun DeckCardsScreen(
     listState: LazyListState = rememberLazyListState(),
     departure: Modifier = Modifier,
     opening: DeckStackMotion? = null,
+    paneTransition: SharedTransitionScope? = null,
     onOpeningFinished: (DeckStackMotion) -> Unit = {},
     onMenuAnchorChanged: (WordCardAnchor) -> Unit = {},
     onEditCard: (DeckCardDetails, WordCardAnchor?, WordCardEditorSource) -> Unit = { _, _, _ -> },
@@ -93,7 +98,9 @@ internal fun DeckCardsScreen(
     var detailSource by remember(state.deckId) { mutableStateOf<DeckWordAnchor?>(null) }
     var editSource by remember(state.deckId) { mutableStateOf<WordCardAnchor?>(null) }
     var dialogReady by remember(selected?.card?.id) { mutableStateOf(false) }
-    val selectedSource = detailSource?.takeIf { it.cardId == selected?.card?.id }
+    val detailId = selected?.card?.id?.takeIf { editRequest == null }
+    val selectedSource = detailSource?.takeIf { it.cardId == detailId }
+    KeepDeckWordVisible(listState, detailId?.let { id -> state.cards.indexOfFirst { it.id == id } } ?: -1)
     val departingId = state.departingCardId
     val listEnabled = enabled && opening == null && selected == null && state.menuCardId == null &&
         state.cardDeletion == null && departingId == null
@@ -141,10 +148,8 @@ internal fun DeckCardsScreen(
         if (opening != null && !isReturning) {
             val rows = snapshotFlow {
                 when {
-                    cardsState.cards.isNotEmpty() -> {
-                        val visible = listState.layoutInfo.visibleItemsInfo.filter { it.index in cardsState.cards.indices }
-                        visible.firstOrNull()?.let { it.index..visible.last().index }
-                    }
+                    cardsState.cards.isNotEmpty() -> listState.visibleCardRows(cardsState.cards.indices)
+                        .takeUnless { it.isEmpty() }
                     cardsState.loadError != null || cardsState.nextOffset == null -> IntRange.EMPTY
                     else -> null
                 }
@@ -165,7 +170,7 @@ internal fun DeckCardsScreen(
             modifier = modifier.graphicsLayer { alpha = opening?.cardsVisibility ?: 1f }
         )
     } else {
-        Column(modifier.fillMaxSize()) {
+        Column(modifier.fillMaxSize().centeredWidth()) {
             if (loadError != null && state.nextOffset == 0L) {
                 RetryErrorBanner(
                     loadError, retry, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
@@ -194,10 +199,12 @@ internal fun DeckCardsScreen(
                         shape = GroupedListDefaults.animatedItemShape(index, state.cards.size),
                         index = index,
                         opening = opening,
-                        covered = dialogReady && selectedSource?.cardId == card.id,
+                        covered = dialogReady && detailId == card.id,
+                        onCoveredPositioned = { detailSource = it },
                         loadingEditor = editRequest?.let { it.card.id == card.id && it.loadError == null } == true,
                         onOpen = showDetails.takeIf { listInteractive },
                         onMenuOpen = openMenu,
+                        paneTransition = paneTransition,
                         modifier = itemMotion
                     ) {
                         DeckWordMenu(

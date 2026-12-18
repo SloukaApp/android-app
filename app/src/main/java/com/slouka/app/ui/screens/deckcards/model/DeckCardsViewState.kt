@@ -1,5 +1,6 @@
 package com.slouka.app.ui.screens.deckcards.model
 
+import com.slouka.app.decks.Deck
 import com.slouka.app.decks.DeckCard
 import com.slouka.app.ui.errors.ErrorViewState
 import com.slouka.app.ui.views.dialogs.ItemDeletionViewState
@@ -20,4 +21,10 @@ internal data class DeckCardsViewState(
     val canLoadMore: Boolean
         get() = cards.isNotEmpty() && nextOffset != null && !isLoading && loadError == null &&
             cardDeletion == null && departingCardId == null
+
+    fun selectedDeck(decks: List<Deck>, complete: Boolean): Deck? {
+        val selected = decks.firstOrNull { it.id == this.deckId }
+        if (selected != null || (this.deckId != null && !complete)) return selected
+        return decks.firstOrNull()
+    }
 }

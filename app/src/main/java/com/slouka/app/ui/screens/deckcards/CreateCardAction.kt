@@ -3,6 +3,7 @@ package com.slouka.app.ui.screens.deckcards
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,6 +20,7 @@ import com.slouka.app.ui.views.cards.wordCardAnchor
 internal fun CreateCardAction(
     listState: LazyListState,
     enabled: Boolean,
+    reveal: State<Float>?,
     onClick: (WordCardAnchor?) -> Unit
 ) {
     val color = MaterialTheme.colorScheme.primaryContainer
@@ -28,6 +30,7 @@ internal fun CreateCardAction(
         label = R.string.word_card_editor_add,
         listState = listState,
         enabled = enabled,
+        reveal = reveal,
         onClick = { onClick(anchor) },
         modifier = Modifier.onGloballyPositioned { anchor = it.wordCardAnchor(color, CreationFabShape) }
     )

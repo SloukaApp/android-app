@@ -29,10 +29,7 @@ import androidx.compose.material.icons.rounded.LockReset
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalAutofillManager
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
@@ -65,7 +61,9 @@ import com.slouka.app.ui.screens.passwordreset.model.PasswordResetViewStep
 import com.slouka.app.ui.screens.passwordreset.parts.PasswordResetCodePart
 import com.slouka.app.ui.screens.passwordreset.parts.PasswordResetEmailPart
 import com.slouka.app.ui.views.bars.ProgressTopAppBar
+import com.slouka.app.ui.views.forms.AuthScaffold
 import com.slouka.app.ui.views.snackbars.SlidingSnackbarHost
+import com.slouka.app.ui.views.forms.authFormAlignment
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -86,7 +84,6 @@ internal fun SharedTransitionScope.PasswordResetScreen(
     val codeRequested = state.phase == PasswordResetPhase.CODE_READY || isCodeStep
     val visible = visibilityScope.transition.targetState == EnterExitState.Visible
     val backgroundIcons = remember { listOf(Icons.Rounded.Email, Icons.Rounded.LockReset, Icons.Rounded.Key) }
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     var progressIsIndeterminate by remember { mutableStateOf(state.isLoading) }
     val onEvent = viewModel::onEvent
     val changeEmail = {
@@ -105,12 +102,14 @@ internal fun SharedTransitionScope.PasswordResetScreen(
         if (state.canEdit) goBack()
     }
 
-    Scaffold(
+    AuthScaffold(
         modifier = Modifier.fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection)
             .then(passwordResetBounds(visibilityScope)),
-        topBar = {
+        header = { headerModifier, scrollBehavior ->
             ProgressTopAppBar(
+                modifier = headerModifier,
+                paneDescription = if (isCodeStep) stringResource(R.string.verification_enter_code_for_email, state.email)
+                else stringResource(R.string.password_reset_request_description),
                 title = stringResource(
                     if (isCodeStep) R.string.password_reset_code_title else R.string.password_reset_request_title
                 ),
@@ -137,7 +136,7 @@ internal fun SharedTransitionScope.PasswordResetScreen(
             )
         },
         snackbarHost = { SlidingSnackbarHost(snackbarHostState) }
-    ) { padding ->
+    ) { padding, _ ->
         AnimatedContent(
             targetState = state.step,
             modifier = Modifier
@@ -156,6 +155,7 @@ internal fun SharedTransitionScope.PasswordResetScreen(
         ) { step ->
             Column(
                 modifier = Modifier.fillMaxSize()
+                    .authFormAlignment()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally

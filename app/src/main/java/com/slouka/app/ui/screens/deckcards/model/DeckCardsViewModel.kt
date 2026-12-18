@@ -4,7 +4,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.slouka.app.R
-import com.slouka.app.decks.Deck
 import com.slouka.app.decks.DeckCard
 import com.slouka.app.decks.DecksRepository
 import com.slouka.app.ui.animations.retainDepartingItem
@@ -53,7 +52,7 @@ internal class DeckCardsViewModel @Inject constructor(
     fun onEvent(event: DeckCardsViewEvent) {
         val current = this.state.value
         when (event) {
-            is DeckCardsViewEvent.Opened -> this.openSelectedDeck(event.decks)
+            is DeckCardsViewEvent.Opened -> this.openSelectedDeck(event)
             is DeckCardsViewEvent.DeckSelected -> this.selectDeck(event.id, event.name)
             is DeckCardsViewEvent.DeckDeleted -> if (event.id == current.deckId) this.selectDeck(null)
             DeckCardsViewEvent.LoadMore -> if (current.canLoadMore) this.loadPage()
@@ -160,11 +159,14 @@ internal class DeckCardsViewModel @Inject constructor(
         if (this.cardToLocate != null || current.nextOffset == 0L) this.loadPage()
     }
 
-    private fun openSelectedDeck(decks: List<Deck>) {
+    private fun openSelectedDeck(event: DeckCardsViewEvent.Opened) {
         val current = this.state.value
-        val deck = if (current.deckId == null) decks.firstOrNull() else decks.firstOrNull { it.id == current.deckId }
-        if (deck != null) this.selectDeck(deck.id, deck.name)
-        else if (current.nextOffset == 0L && current.loadError == null) this.loadPage()
+        val deck = current.selectedDeck(event.decks, event.complete)
+        when {
+            deck != null -> this.selectDeck(deck.id, deck.name)
+            event.complete -> this.selectDeck(null)
+            current.nextOffset == 0L && current.loadError == null -> this.loadPage()
+        }
     }
 
     private fun selectDeck(id: String?, name: String = "") {

@@ -27,8 +27,9 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
+import com.slouka.app.ui.adaptive.keepFieldVisible
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 
 @Composable
 fun OtpCodeField(
@@ -49,6 +50,7 @@ fun OtpCodeField(
 
     BasicTextField(
         modifier = modifier
+            .keepFieldVisible()
             .onFocusChanged { focusState ->
                 isTextFieldFocused = focusState.isFocused
             },

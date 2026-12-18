@@ -3,6 +3,8 @@ package com.slouka.app.ui.screens.practice
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material3.AlertDialog
@@ -44,7 +46,7 @@ internal fun PracticeFinishDialog(state: PracticeFinishViewState, onEvent: (Prac
         },
         title = { Text(stringResource(R.string.practice_finish_title), textAlign = TextAlign.Center) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.practice_finish_message))
                 state.error?.let { ErrorNotice(it) }
             }

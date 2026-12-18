@@ -48,6 +48,16 @@ internal object GroupedListDefaults {
 }
 
 @Composable
+internal fun GroupedListTitle(title: String, modifier: Modifier = Modifier) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = modifier.padding(start = 8.dp, bottom = 8.dp).semantics { heading() }
+    )
+}
+
+@Composable
 internal fun GroupedList(
     count: Int,
     modifier: Modifier = Modifier,
@@ -58,14 +68,7 @@ internal fun GroupedList(
     content: @Composable (index: Int) -> Unit
 ) {
     Column(modifier) {
-        if (title != null) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 8.dp, bottom = 8.dp).semantics { heading() }
-            )
-        }
+        if (title != null) GroupedListTitle(title)
         Column(verticalArrangement = Arrangement.spacedBy(GroupedListDefaults.itemGap)) {
             repeat(count) { index ->
                 Surface(

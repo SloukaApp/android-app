@@ -21,6 +21,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import com.slouka.app.R
+import com.slouka.app.ui.adaptive.keepFieldVisible
 
 @Composable
 fun PasswordField(
@@ -58,6 +59,6 @@ fun PasswordField(
                 )
             }
         },
-        modifier = modifier
+        modifier = modifier.keepFieldVisible()
     )
 }

@@ -30,6 +30,7 @@ import com.slouka.app.R
 import com.slouka.app.notifications.ReminderSettings
 import com.slouka.app.settings.AppLanguage
 import com.slouka.app.settings.AppSettings
+import com.slouka.app.ui.adaptive.centeredWidth
 import com.slouka.app.ui.screens.settings.model.AppSettingsViewModel
 import com.slouka.app.ui.screens.settings.model.ReminderViewState
 import com.slouka.app.ui.theme.SloukaTheme
@@ -88,6 +89,7 @@ private fun AppSettingsScreen(
         Column(
             modifier = Modifier
                 .padding(innerPadding)
+                .centeredWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp)

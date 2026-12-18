@@ -25,6 +25,12 @@ class AppSettingsRepository @Inject constructor(@ApplicationContext private val 
     val settings = this.mSettings.asStateFlow()
     internal val lastCardDeckId: String?
         get() = this.local.getString(LAST_CARD_DECK_ID, null)
+    internal val timezoneSortKey: String?
+        get() = this.local.getString(TIMEZONE_SORT, null)
+
+    internal fun rememberTimezoneSort(key: String) {
+        this.local.edit { putString(TIMEZONE_SORT, key) }
+    }
 
     internal fun rememberCardDeck(id: String) {
         this.local.edit { putString(LAST_CARD_DECK_ID, id) }
@@ -56,5 +62,6 @@ class AppSettingsRepository @Inject constructor(@ApplicationContext private val 
 
     private companion object {
         const val LAST_CARD_DECK_ID = "last_card_deck_id"
+        const val TIMEZONE_SORT = "timezone_sort"
     }
 }

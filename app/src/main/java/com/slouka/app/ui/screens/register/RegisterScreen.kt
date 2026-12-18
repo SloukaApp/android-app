@@ -21,10 +21,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -46,7 +42,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.slouka.app.R
-import com.slouka.app.ui.animations.authPanel
 import com.slouka.app.ui.animations.authPanelProgress
 import com.slouka.app.ui.screens.register.model.RegisterViewEffect
 import com.slouka.app.ui.screens.register.model.RegisterViewEvent
@@ -57,10 +52,11 @@ import com.slouka.app.ui.screens.register.parts.RegisterFormPart
 import com.slouka.app.ui.screens.register.parts.RegisterVerificationPart
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.views.bars.ProgressTopAppBar
+import com.slouka.app.ui.views.forms.AuthScaffold
 import com.slouka.app.ui.views.snackbars.SlidingSnackbarHost
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,7 +68,6 @@ fun SharedTransitionScope.RegisterScreen(
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     var progressIsIndeterminate by remember { mutableStateOf(false) }
     var showTopBarIcons by rememberSaveable { mutableStateOf(false) }
     val panelProgress = visibilityScope.authPanelProgress(openOnExit = state.isEmailVerified)
@@ -95,10 +90,10 @@ fun SharedTransitionScope.RegisterScreen(
         showTopBarIcons = true
     }
 
-    Scaffold(
+    AuthScaffold(
+        panelProgress = panelProgress,
         modifier = modifier
             .fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection)
             .sharedBounds(
                 sharedContentState = rememberSharedContentState(key = "register_container"),
                 animatedVisibilityScope = visibilityScope,
@@ -111,9 +106,13 @@ fun SharedTransitionScope.RegisterScreen(
         snackbarHost = {
             SlidingSnackbarHost(snackbarHostState)
         },
-        topBar = {
+        header = { headerModifier, scrollBehavior ->
             ProgressTopAppBar(
-                modifier = authPanel(panelProgress, upward = true),
+                modifier = headerModifier,
+                paneDescription = stringResource(
+                    if (state.step == RegisterViewStep.VERIFICATION) R.string.verification_title
+                    else R.string.register_pane_description
+                ),
                 showBackground = showTopBarIcons,
                 visibilityScope = visibilityScope,
                 backgroundEnterDelayMillis = 800,
@@ -137,7 +136,7 @@ fun SharedTransitionScope.RegisterScreen(
                 }
             )
         }
-    ) { innerPadding ->
+    ) { innerPadding, formModifier ->
         AnimatedContent(
             targetState = state.step,
             label = "register_steps_animation",
@@ -162,7 +161,7 @@ fun SharedTransitionScope.RegisterScreen(
                         showStamp = state.isEmailVerified && !progressIsIndeterminate,
                         event = event,
                         innerPadding = innerPadding,
-                        modifier = authPanel(panelProgress, upward = false)
+                        modifier = formModifier
                             .drawBehind {
                                 val tint = ((panelProgress?.value ?: 0f) * 3f).coerceAtMost(0.65f)
                                 drawRect(lerp(background, panelColor, tint))
@@ -211,6 +210,8 @@ fun SharedTransitionScope.RegisterScreenRoot(
 }
 
 @Preview(showBackground = true)
+@Preview(name = "Landscape", widthDp = 900, heightDp = 420, showBackground = true)
+@Preview(name = "Tablet", widthDp = 1100, heightDp = 720, showBackground = true)
 @Composable
 fun RegisterScreenPreview() {
     SloukaTheme {

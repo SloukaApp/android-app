@@ -1,6 +1,8 @@
 package com.slouka.app.ui.views.dialogs
 
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ExitToApp
 import androidx.compose.material.icons.rounded.Devices
@@ -41,7 +43,12 @@ internal fun SignOutConfirmationDialog(
                 textAlign = TextAlign.Center
             )
         },
-        text = { Text(stringResource(if (allDevices) R.string.sign_out_all_message else R.string.sign_out_message)) },
+        text = {
+            Text(
+                stringResource(if (allDevices) R.string.sign_out_all_message else R.string.sign_out_message),
+                modifier = Modifier.verticalScroll(rememberScrollState())
+            )
+        },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
         },

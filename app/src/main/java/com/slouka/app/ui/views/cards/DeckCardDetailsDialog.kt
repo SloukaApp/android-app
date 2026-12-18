@@ -62,6 +62,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.slouka.app.R
+import com.slouka.app.ui.adaptive.currentAppWindowInfo
 import com.slouka.app.ui.animations.PredictiveBackAnimation
 import com.slouka.app.ui.errors.ErrorViewState
 import com.slouka.app.ui.screens.home.parts.centerOnScreen
@@ -148,8 +149,8 @@ internal fun DeckCardDetailsDialog(
                     .pointerInput(Unit) { detectTapGestures { dismiss() } }
             )
             BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(DialogHorizontalMargin)) {
-                val cardWidth = maxWidth
-                val cardHeight = maxHeight * 0.80f
+                val cardWidth = maxWidth.coerceAtMost(560.dp)
+                val cardHeight = if (currentAppWindowInfo().compactHeight) maxHeight else (maxHeight * 0.80f).coerceAtMost(720.dp)
                 Box(
                     Modifier.fillMaxSize().onGloballyPositioned { targetCenter = it.centerOnScreen() },
                     contentAlignment = Alignment.Center

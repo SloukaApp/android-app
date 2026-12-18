@@ -7,16 +7,21 @@ import com.slouka.app.R
 import com.slouka.app.account.AccountRepository
 import com.slouka.app.notifications.ReminderRepository
 import com.slouka.app.settings.AppSettingsRepository
+import com.slouka.app.stats.ActivityMonth
 import com.slouka.app.stats.StatsRepository
+import com.slouka.app.stats.StatsSummary
 import com.slouka.app.stats.StreakSnapshot
 import com.slouka.app.ui.UiText
 import com.slouka.app.ui.accountErrorState
 import com.slouka.app.ui.errors.ErrorViewState
 import com.slouka.app.ui.errors.errorState
+import com.slouka.app.ui.screens.activity.model.ActivityDayState
 import com.slouka.app.words.WordSearchMode
 import com.slouka.app.words.WordSearchRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.text.Normalizer
+import java.util.Calendar
+import java.util.Locale
 import javax.inject.Inject
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
@@ -60,6 +65,10 @@ class HomeViewModel @Inject internal constructor(
     private var isSearchDebounced = false
     private val mAccountMenu = MutableStateFlow(HomeAccountMenuState())
     private val mStreak = MutableStateFlow(StreakViewState())
+    private val mActivity = MutableStateFlow(HomeActivityViewState())
+    private var weekLocale: Locale? = null
+    private var weekJob: Job? = null
+    internal val activity = this.mActivity.asStateFlow()
     private val streakMutex = Mutex()
     private var streakSnapshot: StreakSnapshot? = null
     val accountMenu = this.mAccountMenu.asStateFlow()
@@ -101,8 +110,17 @@ class HomeViewModel @Inject internal constructor(
         this.syncStreak(afterReview = false)
     }
 
-    internal fun onResume() {
+    internal fun loadStats(locale: Locale?) {
+        this.weekLocale = locale
         this.loadStreak()
+    }
+
+    internal fun hideActivityWeek() {
+        this.weekLocale = null
+        this.weekJob?.cancel()
+    }
+
+    internal fun onResume() {
         if (this.reminderSync?.isActive != true) {
             this.reminderSync = this.viewModelScope.launch { reminders.resume() }
         }
@@ -123,10 +141,14 @@ class HomeViewModel @Inject internal constructor(
         this.viewModelScope.launch {
             streakMutex.withLock {
                 val previous = streakSnapshot
-                if (afterReview && previous?.activeToday == true && previous.isCurrentDay(acceptedAt ?: Clock.System.now())) {
+                val locale = weekLocale
+                if (afterReview && locale == null && previous?.activeToday == true &&
+                    previous.isCurrentDay(acceptedAt ?: Clock.System.now())
+                ) {
                     return@withLock
                 }
-                val updated = statsRepository.getStreak().getOrNull() ?: return@withLock
+                val summary = locale?.let { loadSummary(it) }
+                val updated = summary?.streak ?: statsRepository.getStreak().getOrNull() ?: return@withLock
                 if (updated == previous) return@withLock
                 if (!afterReview && updated.activeToday) reminders.reviewed()
                 val extended = previous != null && acceptedAt != null && updated.isExtensionOf(previous, acceptedAt)
@@ -140,6 +162,43 @@ class HomeViewModel @Inject internal constructor(
                     )
                 }
             }
+        }
+    }
+
+    private suspend fun loadSummary(locale: Locale): StatsSummary? {
+        val result = this.statsRepository.getSummary()
+        if (this.weekLocale == locale) {
+            result.onSuccess { loadWeek(it, locale) }.onFailure { failure ->
+                mActivity.value = HomeActivityViewState(error = failure.errorState(R.string.activity_summary_error))
+            }
+        }
+        return result.getOrNull()
+    }
+
+    private fun loadWeek(summary: StatsSummary, locale: Locale) {
+        this.weekJob?.cancel()
+        this.mActivity.update {
+            if (it.summary == summary && it.error == null) it else HomeActivityViewState(summary)
+        }
+        this.weekJob = this.viewModelScope.launch {
+            val today = summary.streak.today
+            val month = ActivityMonth.fromDate(today)
+            val start = ActivityDayState.weekStart(today, locale)
+            val first = ActivityMonth(start.get(Calendar.YEAR), start.get(Calendar.MONTH) + 1)
+            val result = statsRepository.getCalendar(month).mapCatching { current ->
+                val calendar = if (first == month) current else {
+                    val previous = statsRepository.getCalendar(first).getOrThrow()
+                    check(current.timezone == previous.timezone)
+                    current.copy(activeDates = current.activeDates + previous.activeDates)
+                }
+                ActivityDayState.week(start, calendar, locale)
+            }
+            ensureActive()
+            mActivity.value = HomeActivityViewState(
+                summary = summary,
+                week = result.getOrNull().orEmpty(),
+                error = result.exceptionOrNull()?.errorState(R.string.activity_calendar_error)
+            )
         }
     }
 

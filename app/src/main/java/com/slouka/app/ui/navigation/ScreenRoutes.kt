@@ -23,14 +23,16 @@ internal data class SharedDeckRoute(val deckId: String)
 @Serializable
 data object AccountRoute
 
-@Serializable
-data object SessionsRoute
+sealed interface AccountSectionRoute
 
 @Serializable
-data object PasswordChangeRoute
+data object SessionsRoute : AccountSectionRoute
 
 @Serializable
-data object TimezoneRoute
+data object PasswordChangeRoute : AccountSectionRoute
+
+@Serializable
+data object TimezoneRoute : AccountSectionRoute
 
 @Serializable
 data object AppSettingsRoute

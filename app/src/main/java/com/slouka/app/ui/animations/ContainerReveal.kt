@@ -15,6 +15,8 @@ import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 
 internal fun Modifier.revealContainer(
@@ -23,28 +25,34 @@ internal fun Modifier.revealContainer(
     container: Color,
     background: Color,
     progress: () -> Float,
-    containerAlpha: (Float) -> Float = { 1f }
+    containerAlpha: (Float) -> Float = { 1f },
+    targetRadius: Dp = 0.dp
 ): Modifier = drawWithCache {
     val outline = Path()
     onDrawWithContent {
         val fraction = progress()
-        if (fraction == 1f) {
+        if (fraction == 1f && targetRadius == 0.dp) {
             drawRect(background)
             drawContent()
         } else if (fraction > 0f) {
-            val start = anchor() ?: return@onDrawWithContent
+            val start = if (fraction == 1f) Rect(Offset.Zero, size) else anchor() ?: return@onDrawWithContent
             val frame = Rect(
                 left = lerp(start.left, 0f, fraction),
                 top = lerp(start.top, 0f, fraction),
                 right = lerp(start.right, size.width, fraction),
                 bottom = lerp(start.bottom, size.height, fraction)
             )
-            val top = CornerRadius(shape.topStart.toPx(start.size, this) * (1f - fraction))
-            val bottom = CornerRadius(shape.bottomStart.toPx(start.size, this) * (1f - fraction))
+            val top = CornerRadius(lerp(shape.topStart.toPx(start.size, this), targetRadius.toPx(), fraction))
+            val bottom = CornerRadius(lerp(shape.bottomStart.toPx(start.size, this), targetRadius.toPx(), fraction))
             outline.reset()
             outline.addRoundRect(RoundRect(frame, top, top, bottom, bottom))
             clipPath(outline) {
-                drawRect(lerpColor(container, background, fraction), alpha = containerAlpha(fraction))
+                drawRect(
+                    color = lerpColor(container, background, fraction),
+                    topLeft = frame.topLeft,
+                    size = frame.size,
+                    alpha = containerAlpha(fraction)
+                )
                 this@onDrawWithContent.drawContent()
             }
         }

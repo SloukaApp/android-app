@@ -4,6 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -15,25 +17,17 @@ import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -53,13 +47,11 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.isSpecified
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -72,12 +64,15 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.slouka.app.R
 import com.slouka.app.decks.Deck
+import com.slouka.app.ui.adaptive.currentAppWindowInfo
 import com.slouka.app.ui.animations.PredictiveBackAnimation
 import com.slouka.app.ui.animations.rememberListItemDeparture
 import com.slouka.app.ui.screens.activity.ActivityDialog
+import com.slouka.app.ui.screens.activity.activityLocale
 import com.slouka.app.ui.screens.deckcards.CreateCardAction
 import com.slouka.app.ui.screens.deckcards.DeckCardsPlaceholder
 import com.slouka.app.ui.screens.deckcards.DeckCardsScreen
@@ -95,22 +90,28 @@ import com.slouka.app.ui.screens.home.model.HomeViewModel
 import com.slouka.app.ui.screens.home.model.HomeViewState
 import com.slouka.app.ui.screens.home.model.StreakViewState
 import com.slouka.app.ui.screens.home.parts.AccountQuickMenu
-import com.slouka.app.ui.screens.home.parts.CreateDeckAction
 import com.slouka.app.ui.screens.home.parts.DeckCardAnchor
 import com.slouka.app.ui.screens.home.parts.DeckManagementOverlay
 import com.slouka.app.ui.screens.home.parts.DeckMotionCover
+import com.slouka.app.ui.screens.home.parts.DeckPaneSwitch
+import com.slouka.app.ui.screens.home.parts.DeckPanes
 import com.slouka.app.ui.screens.home.parts.DeckReturnMotionMillis
 import com.slouka.app.ui.screens.home.parts.DeckStackMotion
+import com.slouka.app.ui.screens.home.parts.visibleCardRows
 import com.slouka.app.ui.screens.home.parts.DecksPageView
+import com.slouka.app.ui.screens.home.parts.HomeNavigationItem
+import com.slouka.app.ui.screens.home.parts.HomeActivityCard
 import com.slouka.app.ui.screens.home.parts.HomePageView
+import com.slouka.app.ui.screens.home.parts.HomeScaffold
 import com.slouka.app.ui.screens.home.parts.HomeTabMotionMillis
-import com.slouka.app.ui.screens.home.parts.HomeWordSearch
 import com.slouka.app.ui.screens.home.parts.StreakCelebration
 import com.slouka.app.ui.screens.home.parts.StreakCelebrationMotion
 import com.slouka.app.ui.screens.home.parts.StreakIndicator
 import com.slouka.app.ui.screens.home.parts.centerOnScreen
 import com.slouka.app.ui.screens.home.parts.deckShareIntent
 import com.slouka.app.ui.screens.home.parts.homeTabTransition
+import com.slouka.app.ui.screens.home.parts.rememberCreateDeckAction
+import com.slouka.app.ui.screens.home.parts.rememberHomeWordSearch
 import com.slouka.app.ui.screens.practice.PracticeDialog
 import com.slouka.app.ui.screens.practice.PracticeHomeCard
 import com.slouka.app.ui.screens.practice.model.PracticeViewEffect
@@ -122,8 +123,7 @@ import com.slouka.app.ui.screens.wordcard.model.WordCardEditorSource
 import com.slouka.app.ui.screens.wordcard.model.WordCardEditorViewEvent
 import com.slouka.app.ui.screens.wordcard.model.WordCardEditorViewModel
 import com.slouka.app.ui.theme.SloukaTheme
-import com.slouka.app.ui.theme.selectionLabel
-import com.slouka.app.ui.views.bars.AnimatedNavigationIcon
+import com.slouka.app.ui.views.buttons.rememberCreationMotion
 import com.slouka.app.ui.views.cards.DeckPickerSheet
 import com.slouka.app.ui.views.cards.WordCardAnchor
 import com.slouka.app.ui.views.decos.FlameMode
@@ -131,7 +131,7 @@ import com.slouka.app.ui.views.decos.MemberAvatar
 import com.slouka.app.words.WordSearchResult
 import kotlin.math.roundToInt
 
-private val HomeNavigationPages = listOf(HomePage.HOME, HomePage.DECKS, HomePage.CARDS)
+private val HomeNavigationPages = HomeNavigationItem.entries.map { it.page }
 
 private fun AnimatedContentTransitionScope<HomePage>.homePageTransition(
     isOpeningDeck: Boolean,
@@ -160,6 +160,7 @@ private fun HomeScreen(
     animateOnEnter: Boolean = false,
     keepAvatarInPlace: Boolean = false,
     cardsDeckTitle: String? = null,
+    hasDecks: Boolean = false,
     isOpeningDeck: Boolean = false,
     isReturningDeck: Boolean = false,
     isReturningPage: Boolean = false,
@@ -172,12 +173,13 @@ private fun HomeScreen(
     onSearchVisibilityChanged: (Boolean) -> Unit = {},
     predictivePageBack: @Composable (Boolean) -> Unit = {},
     practiceContent: @Composable (Boolean) -> Unit = {},
+    activityContent: @Composable (Boolean) -> Unit = {},
     decksAction: @Composable (Boolean) -> Unit = {},
     cardsAction: @Composable (Boolean) -> Unit = {},
     decksOverlay: @Composable () -> Unit = {},
     cardsOverlay: @Composable () -> Unit = {},
     deckOpeningOverlay: @Composable BoxScope.() -> Unit = {},
-    cardsContent: @Composable (Modifier) -> Unit = {},
+    cardsContent: @Composable (Modifier, SharedTransitionScope?) -> Unit = { _, _ -> },
     decksContent: @Composable (Modifier, Offset) -> Unit = { modifier, _ ->
         DecksPageView(state = DecksViewState(nextOffset = null), onEvent = {}, modifier = modifier)
     }
@@ -217,166 +219,121 @@ private fun HomeScreen(
     predictivePageBack(backEnabled)
     BackHandler(enabled = celebrating) {}
 
+    val window = currentAppWindowInfo()
+    val split = window.useDeckPanes && hasDecks
+    val topReveal = Modifier.revealHomeContent(appearance, contentVisible, startOffset = (-32).dp)
+    val search = rememberHomeWordSearch(
+        search = state.search,
+        onQueryChange = { event(HomeViewEvent.QueryChanged(it)) },
+        onSearchSubmit = { event(HomeViewEvent.SearchSubmitted(it)) },
+        onModeSelected = { event(HomeViewEvent.SearchModeSelected(it)) },
+        onResultSelected = { event(HomeViewEvent.SearchResultSelected(it)) },
+        onLoadMore = { event(HomeViewEvent.LoadMoreSearchResults) },
+        onAdd = onAddWord,
+        enabled = controlsEnabled,
+        onVisibilityChanged = onSearchVisibilityChanged,
+        editorOpen = searchEditorOpen,
+        editor = searchEditor
+    )
+
     Box(Modifier.fillMaxSize().onGloballyPositioned { rootOrigin = it.localToScreen(Offset.Zero) }) {
-        Scaffold(
+        HomeScaffold(
+            window = window,
+            page = state.page,
+            navigationEnabled = controlsEnabled && !celebrating,
+            onPageSelected = { event(HomeViewEvent.PageSelected(it)) },
             modifier = if (celebrating) Modifier.clearAndSetSemantics { hideFromAccessibility() } else Modifier,
-            topBar = {
-                val colors = TopAppBarDefaults.topAppBarColors()
-                val reveal = Modifier.revealHomeContent(appearance, contentVisible, startOffset = (-32).dp)
-                var navigationWidth by remember { mutableIntStateOf(0) }
-                var actionsWidth by remember { mutableIntStateOf(0) }
-                val density = LocalDensity.current
-                Box {
-                    Box(Modifier.matchParentSize().then(reveal).background(colors.containerColor))
-                    CenterAlignedTopAppBar(
-                        colors = colors.copy(containerColor = Color.Transparent),
-                        title = {
-                            pageTransition.AnimatedContent(
-                                modifier = Modifier.fillMaxWidth().then(reveal).clipToBounds().padding(
-                                    start = with(density) { (actionsWidth - navigationWidth).coerceAtLeast(0).toDp() },
-                                    end = with(density) { (navigationWidth - actionsWidth).coerceAtLeast(0).toDp() }
-                                ),
-                                contentAlignment = Alignment.Center,
-                                transitionSpec = {
-                                    homePageTransition(isOpeningDeck, isReturningDeck, isReturningPage, titleTravel = pageWidth)
-                                }
-                            ) { page ->
-                                val title = when (page) {
-                                    HomePage.DECKS -> stringResource(R.string.home_page_decks)
-                                    HomePage.CARDS -> cardsDeckTitle ?: stringResource(R.string.home_page_cards)
-                                    HomePage.HOME, HomePage.DICTIONARY, HomePage.ACCOUNT -> stringResource(R.string.home_page_dashboard)
-                                }
-                                Text(
-                                    title,
-                                    modifier = if (page == state.page) Modifier
-                                    else Modifier.clearAndSetSemantics { hideFromAccessibility() },
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        },
-                        navigationIcon = {
-                            Box(Modifier.onSizeChanged { navigationWidth = it.width }) {
-                                if (!showsStreak) {
-                                    IconButton(
-                                        onClick = onPageBack,
-                                        modifier = reveal,
-                                        enabled = controlsEnabled
-                                    ) {
-                                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.common_back))
-                                    }
-                                } else {
-                                    val mode = when {
-                                        !streakBurning -> FlameMode.REST
-                                        state.dynamicFlameEnabled -> FlameMode.BURNING
-                                        else -> FlameMode.BURNING_STATIC
-                                    }
-                                    StreakIndicator(
-                                        days = streakDays,
-                                        mode = mode,
-                                        animateStateChanges = state.animateFlameChanges,
-                                        ignite = streakIgnited,
-                                        onClick = if (controlsEnabled && canCelebrateStreak && !celebrating &&
-                                            !state.accountMenu.isOpen && !state.isActivityOpen
-                                        ) { { event(HomeViewEvent.OpenActivity) } } else null,
-                                        modifier = reveal.padding(start = 12.dp)
-                                            .onGloballyPositioned { streakOrigin = it.localToScreen(Offset.Zero) }
-                                            .drawWithContent {
-                                                if (celebrating) {
-                                                    streakLayer.record { this@drawWithContent.drawContent() }
-                                                } else drawContent()
-                                            },
-                                        labelModifier = Modifier.onGloballyPositioned {
-                                            streakLabelCenter = it.centerOnScreen()
-                                        }
-                                    )
-                                }
-                            }
-                        },
-                        actions = {
-                            // Keep the landing point fixed while the rest of the bar slides in.
-                            IconButton(
-                                modifier = Modifier.onSizeChanged { actionsWidth = it.width }
-                                    .then(if (keepAvatarInPlace) Modifier else reveal),
-                                enabled = controlsEnabled && !state.accountMenu.isLoggingOut,
-                                onClick = {
-                                    focusManager.clearFocus()
-                                    event(HomeViewEvent.OpenAccountMenu)
-                                }
-                            ) {
-                                MemberAvatar(
-                                    contentDescription = stringResource(R.string.account_menu_open),
-                                    modifier = avatarModifier
-                                        .onGloballyPositioned { accountAvatarOrigin = it.centerOnScreen() }
-                                        .graphicsLayer {
-                                            alpha = if (showAccountMenu && accountMenuMotion.value > 0f) 0f else 1f
-                                        }
-                                )
-                            }
-                        }
-                    )
-                }
-            },
-            floatingActionButtonPosition = FabPosition.End,
-            floatingActionButton = {
-                if (state.page == HomePage.DECKS || state.page == HomePage.CARDS) {
-                    Box(Modifier.revealHomeContent(appearance, contentVisible, startOffset = 32.dp)) {
-                        if (state.page == HomePage.DECKS) decksAction(controlsEnabled)
-                        else cardsAction(controlsEnabled)
+            topReveal = topReveal,
+            navigationReveal = Modifier.revealHomeContent(appearance, contentVisible, startOffset = 32.dp),
+            search = search,
+            title = {
+                pageTransition.AnimatedContent(
+                    modifier = Modifier.fillMaxWidth().clipToBounds(),
+                    contentAlignment = if (window.useNavigationRail) Alignment.CenterStart else Alignment.Center,
+                    transitionSpec = {
+                        homePageTransition(isOpeningDeck, isReturningDeck, isReturningPage, titleTravel = pageWidth)
+                    }
+                ) { page ->
+                    val title = when (page) {
+                        HomePage.DECKS -> cardsDeckTitle?.takeIf { split } ?: stringResource(R.string.home_page_decks)
+                        HomePage.CARDS -> cardsDeckTitle ?: stringResource(R.string.home_page_cards)
+                        HomePage.HOME, HomePage.DICTIONARY, HomePage.ACCOUNT -> stringResource(R.string.home_page_dashboard)
+                    }
+                    Crossfade(title, animationSpec = tween(180), label = "home_title") { label ->
+                        Text(
+                            label,
+                            modifier = Modifier.fillMaxWidth().then(
+                                if (page == state.page) Modifier
+                                else Modifier.clearAndSetSemantics { hideFromAccessibility() }
+                            ),
+                            textAlign = if (window.useNavigationRail) TextAlign.Start else TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             },
-            bottomBar = {
-                Column(
-                    Modifier
-                        .revealHomeContent(appearance, contentVisible, startOffset = 32.dp)
-                        .imePadding()
-                ) {
-                    HomeWordSearch(
-                        search = state.search,
-                        onQueryChange = { event(HomeViewEvent.QueryChanged(it)) },
-                        onSearchSubmit = { event(HomeViewEvent.SearchSubmitted(it)) },
-                        onModeSelected = { event(HomeViewEvent.SearchModeSelected(it)) },
-                        onResultSelected = { event(HomeViewEvent.SearchResultSelected(it)) },
-                        onLoadMore = { event(HomeViewEvent.LoadMoreSearchResults) },
-                        onAdd = onAddWord,
-                        enabled = controlsEnabled,
-                        modifier = Modifier.padding(bottom = 8.dp),
-                        onVisibilityChanged = onSearchVisibilityChanged,
-                        editorOpen = searchEditorOpen,
-                        editor = searchEditor
-                    )
-                    NavigationBar {
-                        HomeNavigationPages.forEach { page ->
-                            val (outlined, filled, label) = when (page) {
-                                HomePage.DECKS -> Triple(
-                                    R.drawable.ic_nav_decks_rounded_outline,
-                                    R.drawable.ic_nav_decks_rounded_filled,
-                                    R.string.home_page_decks
-                                )
-                                HomePage.CARDS -> Triple(
-                                    R.drawable.ic_nav_cards_rounded_outline,
-                                    R.drawable.ic_nav_cards_rounded_filled,
-                                    R.string.home_page_cards
-                                )
-                                HomePage.HOME, HomePage.DICTIONARY, HomePage.ACCOUNT -> Triple(
-                                    R.drawable.ic_nav_home_rounded_outline,
-                                    R.drawable.ic_nav_home_rounded_filled,
-                                    R.string.home_page_home
-                                )
-                            }
-                            val selected = state.page == page
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { event(HomeViewEvent.PageSelected(page)) },
-                                enabled = contentVisible && !isReturningPage,
-                                icon = { AnimatedNavigationIcon(outlined, filled, selected) },
-                                label = {
-                                    Text(stringResource(label), style = MaterialTheme.typography.labelMedium.selectionLabel(selected))
-                                }
-                            )
+            leading = {
+                if (!showsStreak) {
+                    IconButton(
+                        onClick = onPageBack,
+                        modifier = topReveal,
+                        enabled = controlsEnabled
+                    ) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.common_back))
+                    }
+                } else {
+                    val mode = when {
+                        !streakBurning -> FlameMode.REST
+                        state.dynamicFlameEnabled -> FlameMode.BURNING
+                        else -> FlameMode.BURNING_STATIC
+                    }
+                    StreakIndicator(
+                        days = streakDays,
+                        mode = mode,
+                        animateStateChanges = state.animateFlameChanges,
+                        ignite = streakIgnited,
+                        onClick = if (controlsEnabled && canCelebrateStreak && !celebrating &&
+                            !state.accountMenu.isOpen && !state.isActivityOpen
+                        ) { { event(HomeViewEvent.OpenActivity) } } else null,
+                        modifier = topReveal.padding(start = 12.dp)
+                            .onGloballyPositioned { streakOrigin = it.localToScreen(Offset.Zero) }
+                            .drawWithContent {
+                                if (celebrating) {
+                                    streakLayer.record { this@drawWithContent.drawContent() }
+                                } else drawContent()
+                            },
+                        labelModifier = Modifier.onGloballyPositioned {
+                            streakLabelCenter = it.centerOnScreen()
                         }
+                    )
+                }
+            },
+            avatar = {
+                // Keep the landing point fixed while the rest of the bar slides in.
+                IconButton(
+                    modifier = if (keepAvatarInPlace) Modifier else topReveal,
+                    enabled = controlsEnabled && !state.accountMenu.isLoggingOut,
+                    onClick = {
+                        focusManager.clearFocus()
+                        event(HomeViewEvent.OpenAccountMenu)
+                    }
+                ) {
+                    MemberAvatar(
+                        contentDescription = stringResource(R.string.account_menu_open),
+                        modifier = avatarModifier
+                            .onGloballyPositioned { accountAvatarOrigin = it.centerOnScreen() }
+                            .graphicsLayer {
+                                alpha = if (showAccountMenu && accountMenuMotion.value > 0f) 0f else 1f
+                            }
+                    )
+                }
+            },
+            floatingActionButton = {
+                if (!window.useDeckPanes && (state.page == HomePage.DECKS || state.page == HomePage.CARDS)) {
+                    Box(Modifier.revealHomeContent(appearance, contentVisible, startOffset = 32.dp)) {
+                        if (state.page == HomePage.DECKS) decksAction(controlsEnabled)
+                        else cardsAction(controlsEnabled)
                     }
                 }
             }
@@ -392,11 +349,18 @@ private fun HomeScreen(
                     when (page) {
                         HomePage.HOME, HomePage.DICTIONARY, HomePage.ACCOUNT -> HomePageView(
                             practice = practiceContent,
+                            activity = activityContent,
                             enabled = contentVisible && !isReturningPage,
                             modifier = Modifier.fillMaxSize()
                         )
-                        HomePage.DECKS -> decksContent(Modifier.fillMaxSize(), pageOrigin)
-                        HomePage.CARDS -> cardsContent(Modifier.fillMaxSize())
+                        HomePage.DECKS -> if (split) {
+                            DeckPanes(
+                                decks = { decksContent(it, pageOrigin) },
+                                cards = cardsContent,
+                                cardsAction = { cardsAction(controlsEnabled && state.page == page) }
+                            )
+                        } else decksContent(Modifier.fillMaxSize(), pageOrigin)
+                        HomePage.CARDS -> cardsContent(Modifier.fillMaxSize(), null)
                     }
                 }
                 deckOpeningOverlay()
@@ -404,7 +368,7 @@ private fun HomeScreen(
         }
 
         if (isInteractive && state.page == HomePage.DECKS) decksOverlay()
-        if (isInteractive && state.page == HomePage.CARDS) cardsOverlay()
+        if (isInteractive && (state.page == HomePage.CARDS || split && state.page == HomePage.DECKS)) cardsOverlay()
 
         if (showAccountMenu) {
             AccountQuickMenu(
@@ -463,7 +427,10 @@ fun HomeScreenRoot(
 ) {
     val context = LocalContext.current
     val homeState by viewModel.state.collectAsStateWithLifecycle()
-    val state = if (arrivingDeckId == null) homeState else homeState.copy(page = HomePage.DECKS, cardsReturnDeckId = null)
+    val split = currentAppWindowInfo().useDeckPanes
+    val state = if (arrivingDeckId != null || split && homeState.page == HomePage.CARDS) {
+        homeState.copy(page = HomePage.DECKS, cardsReturnDeckId = null)
+    } else homeState
     val decksViewModel: DecksViewModel = hiltViewModel()
     val decksState by decksViewModel.state.collectAsStateWithLifecycle()
     val practiceViewModel: PracticeViewModel = hiltViewModel()
@@ -475,25 +442,32 @@ fun HomeScreenRoot(
     val cardEditorViewModel: WordCardEditorViewModel = hiltViewModel()
     val cardEditorState by cardEditorViewModel.state.collectAsStateWithLifecycle()
     var cardEditorAnchor by remember { mutableStateOf<WordCardAnchor?>(null) }
+    val cardCreationMotion = rememberCreationMotion(
+        active = cardEditorState?.let { it.source == WordCardEditorSource.CARD_LIST && !it.isEditing } == true,
+        hasAnchor = cardEditorAnchor != null
+    )
     var searchVisible by rememberSaveable { mutableStateOf(false) }
     var cardMenuAnchor by remember(deckCardsState.deckId) { mutableStateOf<WordCardAnchor?>(null) }
     val decksListState = rememberLazyListState()
     val deckCardsListState = key(deckCardsState.deckId) { rememberLazyListState() }
-    val pagePlayback = remember { SeekableTransitionState(state.page) }
+    val pagePlayback = remember(split) { SeekableTransitionState(state.page) }
     val pageTransition = rememberTransition(pagePlayback, label = "home_page")
     val deckLift = remember { Animatable(0f) }
     val deckLiftProgress = deckLift.asState()
-    val pageReturnProgress = remember { Animatable(1f) }
+    val pageReturnProgress = remember(split) { Animatable(1f) }
     var deckMenuAnchor by remember { mutableStateOf<DeckCardAnchor?>(null) }
-    var deckOpening by remember { mutableStateOf<DeckStackMotion?>(null) }
-    var pageReturnTarget by remember { mutableStateOf<HomePage?>(null) }
-    var pageReturnCommitted by remember { mutableStateOf(false) }
-    var cardsSourceAnchor by remember { mutableStateOf<DeckCardAnchor?>(null) }
+    var deckOpening by remember(split) { mutableStateOf<DeckStackMotion?>(null) }
+    var pageReturnTarget by remember(split) { mutableStateOf<HomePage?>(null) }
+    var pageReturnCommitted by remember(split) { mutableStateOf(false) }
+    var cardsSourceAnchor by remember(split) { mutableStateOf<DeckCardAnchor?>(null) }
     val returningTo = pageReturnTarget
-    val returningDeck = deckOpening?.takeIf { it.isReturning }
+    val returningDeck = deckOpening?.takeIf { !split && it.isReturning }
     val pageEnabled = showPageContent && isInteractive
     val decksEnabled = pageEnabled && state.page == HomePage.DECKS
-    val cardsEnabled = pageEnabled && state.page == HomePage.CARDS
+    val cardsEnabled = (pageEnabled && state.page == HomePage.CARDS) || (split && decksEnabled)
+    var paneSwitch by remember(split, decksEnabled, deckCardsState.deckId, returningTo) {
+        mutableStateOf<DeckPaneSwitch?>(null)
+    }
     val deckDeparture = rememberListItemDeparture(
         decksListState, decksState.departingDeckId, decksEnabled && returningTo == null
     ) { id ->
@@ -514,15 +488,19 @@ fun HomeScreenRoot(
     val returnAnchor = cardsSourceAnchor?.takeIf { it.id == state.cardsReturnDeckId && it.id == deckCardsState.deckId }
     val returnDeck = returnAnchor?.let { anchor -> decksState.decks.firstOrNull { it.id == anchor.id } }
     val currentCardsDeck = deckCardsState.deckId?.let { WordCardDeck(it, deckCardsState.deckName) }
-    val hasPageModal = when (state.page) {
-        HomePage.DECKS -> decksState.editor != null || decksState.menuDeckId != null || decksState.hasDeletion
-        HomePage.CARDS -> deckCardsState.openedCard != null || deckCardsState.menuCardId != null || deckCardsState.cardDeletion != null
-        else -> practicePickerOpen || practiceState.run != null
+    val hasDeckModal = decksState.editor != null || decksState.menuDeckId != null || decksState.hasDeletion
+    val hasCardModal = deckCardsState.openedCard != null || deckCardsState.menuCardId != null || deckCardsState.cardDeletion != null
+    val hasPageModal = (decksEnabled && hasDeckModal) || (cardsEnabled && hasCardModal) ||
+        (homeEnabled && (practicePickerOpen || practiceState.run != null))
+    // Remember which pane owns the dialog if the window becomes compact while it is open.
+    fun focusPane(page: HomePage) {
+        if (split && homeState.page != page) viewModel.onEvent(HomeViewEvent.PageSelected(page))
     }
+
     val editorFor: @Composable (WordCardEditorSource) -> Unit = { source ->
         val editor = cardEditorState
         if (pageEnabled && editor?.source == source) {
-            WordCardEditorDialog(editor, cardEditorAnchor) { event ->
+            WordCardEditorDialog(editor, cardEditorAnchor, cardCreationMotion) { event ->
                 if (event == WordCardEditorViewEvent.Closed) cardEditorAnchor = null
                 cardEditorViewModel.onEvent(event)
             }
@@ -531,6 +509,11 @@ fun HomeScreenRoot(
 
     LaunchedEffect(practiceViewModel, decksState.decks, decksState.nextOffset) {
         practiceViewModel.onEvent(PracticeViewEvent.DecksChanged(decksState.decks, decksState.nextOffset != null))
+    }
+    val weekLocale = if (homeEnabled && practiceState.run == null) activityLocale() else null
+    LifecycleResumeEffect(viewModel, weekLocale) {
+        viewModel.loadStats(weekLocale)
+        onPauseOrDispose { viewModel.hideActivityWeek() }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.onResume()
@@ -579,13 +562,58 @@ fun HomeScreenRoot(
         }
     }
 
+    fun openDeck(deck: Deck, anchor: DeckCardAnchor?) {
+        cardsSourceAnchor = anchor.takeUnless { split }
+        deckOpening = anchor?.let { DeckStackMotion(deck, it) }
+        deckCardsViewModel.onEvent(DeckCardsViewEvent.DeckSelected(deck.id, deck.name))
+        viewModel.onEvent(HomeViewEvent.DeckOpened(deck.id))
+    }
+
+    fun selectDeck(deck: Deck, anchor: DeckCardAnchor?, previous: DeckCardAnchor?) {
+        if (!decksEnabled || pageReturnTarget != null) return
+        if (!split) {
+            if (deckOpening == null) openDeck(deck, anchor)
+            return
+        }
+
+        val switching = paneSwitch
+        if (switching != null) {
+            if (anchor != null) switching.destination = anchor
+            return
+        }
+        if (deck.id == deckCardsState.deckId) return
+        val current = decksState.decks.firstOrNull { it.id == previous?.id }
+        val rows = deckCardsListState.visibleCardRows(deckCardsState.cards.indices)
+        if (anchor == null || previous == null || current == null || rows.isEmpty()) {
+            openDeck(deck, anchor)
+            return
+        }
+
+        val motion = deckOpening?.takeIf { it.deck.id == current.id }
+            ?: DeckStackMotion(current, previous, returningRows = rows)
+        motion.anchor = previous
+        paneSwitch = DeckPaneSwitch(motion, anchor)
+    }
+
+    LaunchedEffect(paneSwitch) {
+        val switching = paneSwitch ?: return@LaunchedEffect
+        switching.gathering.gather()
+        val target = switching.destination
+        val deck = decksViewModel.state.value.decks.firstOrNull { it.id == target.id }
+        if (deck != null) openDeck(deck, target)
+        // Keep the old rows hidden until the selected deck reaches the UI.
+        if (deck == null || deck.id == switching.gathering.deck.id) {
+            paneSwitch = null
+            if (deck == null) deckOpening = null
+        }
+    }
+
     fun startPageReturn(target: HomePage, fromGesture: Boolean = false) {
         if (pageReturnTarget != null) return
         pageReturnTarget = target
         if (returnAnchor == null || returnDeck == null) return
         val motion = deckOpening?.takeIf { it.deck.id == returnDeck.id } ?: run {
-            val visible = deckCardsListState.layoutInfo.visibleItemsInfo.filter { it.index in deckCardsState.cards.indices }
-            val rows = visible.firstOrNull()?.let { it.index..visible.last().index } ?: IntRange.EMPTY
+            val rows = deckCardsListState.visibleCardRows(deckCardsState.cards.indices)
             DeckStackMotion(returnDeck, returnAnchor, returningRows = rows)
         }
         motion.startReturn(pageReturnProgress.asState(), fromGesture)
@@ -608,13 +636,14 @@ fun HomeScreenRoot(
     LaunchedEffect(decksViewModel, shouldLoadDecks) {
         if (shouldLoadDecks) decksViewModel.onEvent(DecksViewEvent.Opened)
     }
-    LaunchedEffect(deckCardsViewModel, cardsEnabled, decksState.decks, deckCardsState.deckId) {
-        if (cardsEnabled) {
-            val decks = decksViewModel.state.value
-            if (decks.departingDeckId == null) deckCardsViewModel.onEvent(DeckCardsViewEvent.Opened(decks.decks))
+    val decksComplete = decksState.nextOffset == null && decksState.failure == null
+    LaunchedEffect(cardsEnabled, decksState.decks, decksComplete, decksState.departingDeckId, deckCardsState.deckId) {
+        if (cardsEnabled && decksState.departingDeckId == null) {
+            deckCardsViewModel.onEvent(DeckCardsViewEvent.Opened(decksState.decks, decksComplete))
+            if (split && deckOpening?.deck?.id != deckCardsViewModel.state.value.deckId) deckOpening = null
         }
     }
-    LaunchedEffect(state.page, returningTo, arrivingDeckId) {
+    LaunchedEffect(pagePlayback, state.page, returningTo, arrivingDeckId) {
         when {
             arrivingDeckId != null && state.page == HomePage.DECKS -> pagePlayback.snapTo(state.page)
             returningTo != null && state.page != returningTo -> {
@@ -644,6 +673,14 @@ fun HomeScreenRoot(
         }
     }
 
+    val createDeck = rememberCreateDeckAction(
+        editor = decksState.editor.takeIf { decksEnabled },
+        listState = decksListState,
+        onEvent = { event ->
+            if (event == DecksViewEvent.OpenCreation) focusPane(HomePage.DECKS)
+            decksViewModel.onEvent(event)
+        }
+    )
     HomeScreen(
         state = state,
         event = { event ->
@@ -664,10 +701,11 @@ fun HomeScreenRoot(
         animateOnEnter = animateOnEnter,
         keepAvatarInPlace = keepAvatarInPlace,
         cardsDeckTitle = deckCardsState.deckName.takeIf { it.isNotEmpty() },
+        hasDecks = decksState.decks.isNotEmpty(),
         isOpeningDeck = deckOpening != null && returningDeck == null,
         isReturningDeck = returningDeck != null,
         isReturningPage = returningTo != null,
-        canCelebrateStreak = !hasPageModal && !searchVisible && cardEditorState == null && deckOpening == null &&
+        canCelebrateStreak = !hasPageModal && !searchVisible && cardEditorState == null && paneSwitch == null && deckOpening == null &&
             arrivingDeckId == null && !state.isActivityOpen,
         pageTransition = pageTransition,
         onPageBack = { goBackFromPage() },
@@ -677,7 +715,7 @@ fun HomeScreenRoot(
         onAddWord = { result, anchor ->
             if (cardEditorState == null) {
                 cardEditorAnchor = anchor
-                val deck = currentCardsDeck.takeIf { state.page == HomePage.CARDS }
+                val deck = currentCardsDeck.takeIf { cardsEnabled }
                 cardEditorViewModel.onEvent(WordCardEditorViewEvent.AddFromSearch(result, deck))
             }
         },
@@ -697,6 +735,16 @@ fun HomeScreenRoot(
                 }
             )
         },
+        activityContent = { enabled ->
+            val activity by viewModel.activity.collectAsStateWithLifecycle()
+            HomeActivityCard(
+                state = activity,
+                enabled = enabled && homeEnabled && !hasPageModal && !searchVisible && !state.isActivityOpen &&
+                    state.streak.previousDays == null && !state.accountMenu.isOpen,
+                onClick = { viewModel.onEvent(HomeViewEvent.OpenActivity) },
+                onRetry = viewModel::loadStreak
+            )
+        },
         practiceContent = { enabled ->
             PracticeHomeCard(
                 state = practiceState,
@@ -710,20 +758,14 @@ fun HomeScreenRoot(
                 enabled = enabled && homeEnabled && !searchVisible
             )
         },
-        decksAction = { enabled ->
-            CreateDeckAction(
-                editor = decksState.editor,
-                listState = decksListState,
-                enabled = enabled && !decksState.isRefreshing && !decksState.hasDeletion,
-                onEvent = decksViewModel::onEvent
-            )
-        },
+        decksAction = { enabled -> createDeck(enabled && !decksState.isRefreshing && !decksState.hasDeletion) },
         cardsAction = { enabled ->
             if (currentCardsDeck != null) {
-                val canCreate = enabled && deckOpening == null && cardEditorState == null &&
+                val canCreate = enabled && paneSwitch == null && deckOpening == null && cardEditorState == null &&
                     deckCardsState.openedCard == null && deckCardsState.menuCardId == null && deckCardsState.cardDeletion == null &&
                     deckCardsState.insertedCardId == null && deckCardsState.departingCardId == null
-                CreateCardAction(deckCardsListState, enabled = canCreate) { anchor ->
+                CreateCardAction(deckCardsListState, enabled = canCreate, reveal = cardCreationMotion?.asState()) { anchor ->
+                    focusPane(HomePage.CARDS)
                     cardEditorAnchor = anchor
                     cardEditorViewModel.onEvent(WordCardEditorViewEvent.AddCard(currentCardsDeck))
                 }
@@ -739,8 +781,8 @@ fun HomeScreenRoot(
                 onDismiss = { deckCardsViewModel.onEvent(DeckCardsViewEvent.DismissCardMenu) }
             )
         },
-        deckOpeningOverlay = { DeckMotionCover(deckOpening, Modifier.matchParentSize()) },
-        cardsContent = { modifier ->
+        deckOpeningOverlay = { if (!split) DeckMotionCover(deckOpening, Modifier.matchParentSize()) },
+        cardsContent = { modifier, paneTransition ->
             if (deckCardsState.deckId == null) {
                 DeckCardsPlaceholder(
                     isLoading = decksState.failure == null && (decksState.isLoading || decksState.nextOffset != null ||
@@ -753,15 +795,22 @@ fun HomeScreenRoot(
             } else {
                 DeckCardsScreen(
                     state = deckCardsState,
-                    event = deckCardsViewModel::onEvent,
+                    event = { event ->
+                        if (event is DeckCardsViewEvent.CardOpened || event is DeckCardsViewEvent.OpenCardMenu) {
+                            focusPane(HomePage.CARDS)
+                        }
+                        deckCardsViewModel.onEvent(event)
+                    },
                     timezone = state.streak.timezone,
                     modifier = modifier,
                     enabled = cardsEnabled && returningTo == null,
+                    paneTransition = paneTransition,
                     insertionReady = cardEditorState == null && !searchVisible && !state.accountMenu.isOpen &&
-                        pageTransition.currentState == HomePage.CARDS,
+                        pageTransition.currentState == (if (split) HomePage.DECKS else HomePage.CARDS),
                     listState = deckCardsListState,
                     departure = cardDeparture,
-                    opening = deckOpening?.takeIf { it.deck.id == deckCardsState.deckId && (cardsEnabled || it.isReturning) },
+                    opening = paneSwitch?.gathering?.takeIf { it.isReturning }
+                        ?: deckOpening?.takeIf { it.deck.id == deckCardsState.deckId && (cardsEnabled || it.isReturning) },
                     onOpeningFinished = { opening -> if (deckOpening === opening && !opening.isReturning) deckOpening = null },
                     onMenuAnchorChanged = { anchor -> cardMenuAnchor = anchor },
                     onEditCard = { details, anchor, source ->
@@ -781,21 +830,19 @@ fun HomeScreenRoot(
             state = decksState,
             onEvent = decksViewModel::onEvent,
             modifier = modifier,
-            enabled = decksEnabled && returningTo == null && arrivingDeckId == null,
+            enabled = decksEnabled && returningTo == null && arrivingDeckId == null &&
+                (!split || deckCardsState.departingCardId == null),
             listState = decksListState,
+            createDeck = createDeck,
             departure = deckDeparture,
             lift = deckLiftProgress,
-            openingDeckId = deckOpening?.deck?.id,
+            selectedDeckId = deckCardsState.deckId.takeIf { split },
+            openingDeckId = deckOpening?.deck?.id.takeUnless { split },
             returningDeckId = returningDeck?.deck?.id,
-            onDeckClick = { deck, anchor ->
-                if (decksEnabled && pageReturnTarget == null && deckOpening == null) {
-                    cardsSourceAnchor = anchor
-                    deckOpening = anchor?.let { DeckStackMotion(deck, it) }
-                    deckCardsViewModel.onEvent(DeckCardsViewEvent.DeckSelected(deck.id, deck.name))
-                    viewModel.onEvent(HomeViewEvent.DeckOpened(deck.id))
-                }
-            },
+            gathering = paneSwitch != null,
+            onDeckClick = ::selectDeck,
             onMenuOpen = { anchor ->
+                focusPane(HomePage.DECKS)
                 deckMenuAnchor = anchor
                 decksViewModel.onEvent(DecksViewEvent.OpenMenu(anchor.id))
             },
@@ -837,6 +884,8 @@ fun HomeScreenRoot(
 }
 
 @Preview(name = "Home tab", showBackground = true)
+@Preview(name = "Home landscape", widthDp = 880, heightDp = 380)
+@Preview(name = "Home tablet", widthDp = 1280, heightDp = 800)
 @Composable
 private fun HomeScreenPreview() {
     SloukaTheme {

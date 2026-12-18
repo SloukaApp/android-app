@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adapted from Google Material Symbols Rounded "Style" (Apache-2.0).
+     Modified card spacing and punch hole, added a custom Ў cutout. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1536"
+    android:viewportHeight="1536">
+    <group
+        android:pivotX="487"
+        android:pivotY="484"
+        android:scaleX="0.85"
+        android:scaleY="0.85"
+        android:translateX="281"
+        android:translateY="284">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M164 403L80 602Q49 675 122 706L164 724Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M222 360V758Q222 838 302 838H370Q362 824 357 810Z" />
+        <group
+            android:pivotX="246"
+            android:pivotY="337"
+            android:rotation="-20"
+            android:translateX="319"
+            android:translateY="153">
+            <path
+                android:fillColor="#FFFFFF"
+                android:fillType="evenOdd"
+                android:pathData="M78 0H414Q492 0 492 78V596Q492 674 414 674H78Q0 674 0 596V78Q0 0 78 0Z M94 54A40 40 0 1 0 94 134A40 40 0 1 0 94 54Z M186 159.4H216.4C219.6 180.2 228.4 189.8 246.8 189.8C264.4 189.8 274 180.2 277.2 159.4H307.6C306 201.8 282.8 222.6 246.8 222.6C210.8 222.6 187.6 201.8 186 159.4Z M114 247.4H246.8V271.4L223.6 276.2L274.8 377L319.6 276.2L293.2 271.4V247.4H380.4V271.4L358.8 276.2L266 474.6C250 510.6 227.6 526.6 191.6 526.6C160.4 526.6 136.4 508.2 136.4 484.2C136.4 463.4 149.2 451.4 167.6 451.4C185.2 451.4 197.2 466.6 196.4 485L196.4 493C213.2 495.4 222.8 483.4 233.2 461.8L238.8 449L143.6 276.2L114 271.4Z" />
+        </group>
+    </group>
+</vector>

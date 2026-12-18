@@ -1,6 +1,8 @@
 package com.slouka.app.ui.views.buttons
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -10,10 +12,12 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -28,12 +32,24 @@ internal val CreationFabShape = RoundedCornerShape(16.dp)
 internal val CreationFabListBottomPadding = 88.dp
 
 @Composable
+internal fun rememberCreationMotion(active: Boolean, hasAnchor: Boolean): Animatable<Float, AnimationVector1D>? {
+    if (!active) return null
+    return remember { Animatable(if (hasAnchor) 0f else 1f) }
+}
+
+internal fun Modifier.creationSource(reveal: State<Float>?): Modifier = this.graphicsLayer {
+    // Keep the return bounds measured while the dialog draws the moving container.
+    alpha = if (reveal != null && reveal.value > 0f) 0f else 1f
+}
+
+@Composable
 internal fun CreationFab(
     @StringRes label: Int,
     listState: LazyListState,
     enabled: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    reveal: State<Float>? = null
 ) {
     val expanded by remember(listState) {
         derivedStateOf { !listState.canScrollBackward || !listState.lastScrolledForward }
@@ -49,7 +65,7 @@ internal fun CreationFab(
         shape = CreationFabShape,
         containerColor = colors.primaryContainer,
         contentColor = colors.onPrimaryContainer,
-        modifier = modifier.semantics {
+        modifier = modifier.creationSource(reveal).semantics {
             contentDescription = text
             if (!enabled) disabled()
         }

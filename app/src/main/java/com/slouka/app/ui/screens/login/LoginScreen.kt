@@ -25,12 +25,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,7 +40,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalAutofillManager
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
@@ -61,7 +57,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.slouka.app.R
 import com.slouka.app.account.validation.FormField
-import com.slouka.app.ui.animations.authPanel
+import com.slouka.app.ui.adaptive.keepFieldVisible
 import com.slouka.app.ui.animations.authPanelProgress
 import com.slouka.app.ui.animations.passwordResetBounds
 import com.slouka.app.ui.animations.rememberInvalidInputFeedback
@@ -77,11 +73,12 @@ import com.slouka.app.ui.views.decos.memberAvatarSharedElement
 import com.slouka.app.ui.views.dividers.TextDivider
 import com.slouka.app.ui.views.fields.PasswordField
 import com.slouka.app.ui.views.forms.AuthFormLayout
+import com.slouka.app.ui.views.forms.AuthScaffold
 import com.slouka.app.ui.views.snackbars.SlidingSnackbarHost
 import com.slouka.app.ui.views.snackbars.SuccessSnackbarVisuals
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -115,8 +112,6 @@ fun SharedTransitionScope.LoginScreen(
     var progressIsIndeterminate by remember { mutableStateOf(state.isLoading) }
     var autofillCommitted by rememberSaveable { mutableStateOf(false) }
 
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
-
     LaunchedEffect(state.isLoginSuccessful, autofillManager) {
         if (state.isLoginSuccessful && !autofillCommitted) {
             autofillManager?.commit()
@@ -134,16 +129,17 @@ fun SharedTransitionScope.LoginScreen(
         loginButtonVisibility = true
     }
 
-    Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+    AuthScaffold(
+        panelProgress = panelProgress,
+        modifier = modifier,
         containerColor = if (closingPanels) Color.Transparent else MaterialTheme.colorScheme.background,
-        contentColor = MaterialTheme.colorScheme.onBackground,
         snackbarHost = {
             if (!state.isLoginSuccessful) SlidingSnackbarHost(snackbarHostState)
         },
-        topBar = {
+        header = { headerModifier, scrollBehavior ->
             ProgressTopAppBar(
-                modifier = authPanel(panelProgress, upward = true),
+                modifier = headerModifier,
+                paneDescription = stringResource(R.string.login_description),
                 showBackground = showTopBarBackground,
                 visibilityScope = visibilityScope,
                 backgroundEnterDelayMillis = if (skipIntro) 0 else 800,
@@ -155,11 +151,11 @@ fun SharedTransitionScope.LoginScreen(
                 scrollBehavior = scrollBehavior,
             )
         }
-    ) { innerPadding ->
+    ) { innerPadding, formModifier ->
         AuthFormLayout(
             contentPadding = innerPadding,
             description = stringResource(R.string.login_description),
-            modifier = authPanel(panelProgress, upward = false)
+            modifier = formModifier
                 .background(MaterialTheme.colorScheme.background),
             bottomAction = {
                 AnimatedBottomButton(
@@ -204,6 +200,7 @@ fun SharedTransitionScope.LoginScreen(
                         isError = emailError != null,
                         supportingText = emailError?.let { message -> { Text(stringResource(message)) } },
                         modifier = emailFeedback
+                            .keepFieldVisible()
                             .semantics { contentType = ContentType.Username }
                             .fillMaxWidth()
                             .padding(bottom = 6.dp)
@@ -334,6 +331,8 @@ fun SharedTransitionScope.LoginScreenRoot(
 }
 
 @Preview(showBackground = true)
+@Preview(name = "Landscape", widthDp = 900, heightDp = 420, showBackground = true)
+@Preview(name = "Tablet", widthDp = 1100, heightDp = 720, showBackground = true)
 @Composable
 fun LoginScreenPreview() {
     SloukaTheme {

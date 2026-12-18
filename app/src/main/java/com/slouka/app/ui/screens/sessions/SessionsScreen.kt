@@ -1,6 +1,5 @@
 package com.slouka.app.ui.screens.sessions
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,6 +39,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.slouka.app.R
+import com.slouka.app.ui.adaptive.centeredWidth
+import com.slouka.app.ui.screens.account.AccountNavigationGuard
 import com.slouka.app.ui.screens.sessions.model.SessionsViewEffect
 import com.slouka.app.ui.screens.sessions.model.SessionsViewEvent
 import com.slouka.app.ui.screens.sessions.model.SessionsViewModel
@@ -52,17 +53,16 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SessionsScreen(state: SessionsViewState, event: (SessionsViewEvent) -> Unit, onBack: () -> Unit,
+fun SessionsScreen(state: SessionsViewState, event: (SessionsViewEvent) -> Unit, onBack: (() -> Unit)?,
                    snackbarHostState: SnackbarHostState) {
     val (currentSessions, otherSessions) = remember(state.sessions) { state.sessions.partition { it.isCurrent } }
     var positioned by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = state.isSigningOutAll) {}
     Scaffold(
         modifier = Modifier.onGloballyPositioned { positioned = true },
         topBar = {
             TopAppBar(title = { Text(stringResource(R.string.account_sessions)) }, navigationIcon = {
-                IconButton(onClick = onBack, enabled = !state.isSigningOutAll) {
+                if (onBack != null) IconButton(onClick = onBack, enabled = !state.isSigningOutAll) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.common_back))
                 }
             })
@@ -70,7 +70,7 @@ fun SessionsScreen(state: SessionsViewState, event: (SessionsViewEvent) -> Unit,
         snackbarHost = { SlidingSnackbarHost(snackbarHostState) }
     ) { padding ->
         val loadError = state.loadError
-        val contentModifier = Modifier.fillMaxSize().padding(padding)
+        val contentModifier = Modifier.fillMaxSize().padding(padding).centeredWidth()
         if (state.isLoading) {
             Box(contentModifier, contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
@@ -143,7 +143,11 @@ fun SessionsScreen(state: SessionsViewState, event: (SessionsViewEvent) -> Unit,
 }
 
 @Composable
-fun SessionsScreenRoot(onBack: () -> Unit, viewModel: SessionsViewModel = hiltViewModel()) {
+fun SessionsScreenRoot(
+    onBack: (() -> Unit)?,
+    onNavigationBlocked: (Boolean) -> Unit = {},
+    viewModel: SessionsViewModel = hiltViewModel()
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val hostState = remember { SnackbarHostState() }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -161,5 +165,6 @@ fun SessionsScreenRoot(onBack: () -> Unit, viewModel: SessionsViewModel = hiltVi
             }
         }
     }
+    AccountNavigationGuard(state.isSigningOutAll || state.terminatingIds.isNotEmpty(), onNavigationBlocked)
     SessionsScreen(state, viewModel::onEvent, onBack, hostState)
 }

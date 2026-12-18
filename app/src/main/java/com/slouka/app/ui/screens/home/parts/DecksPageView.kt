@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -45,6 +46,9 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -52,7 +56,11 @@ import com.slouka.app.R
 import com.slouka.app.decks.Deck
 import com.slouka.app.decks.DeckCardCounts
 import com.slouka.app.decks.DeckVisibility
+import com.slouka.app.ui.adaptive.DeckCreationPlacement
+import com.slouka.app.ui.adaptive.centeredWidth
+import com.slouka.app.ui.adaptive.currentAppWindowInfo
 import com.slouka.app.ui.animations.rememberListItemInsertion
+import com.slouka.app.ui.animations.visibleBoundsOnScreen
 import com.slouka.app.ui.screens.home.model.DeckRefreshErrorDurationMillis
 import com.slouka.app.ui.screens.home.model.DecksViewEvent
 import com.slouka.app.ui.screens.home.model.DecksViewState
@@ -77,11 +85,14 @@ internal fun DecksPageView(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     listState: LazyListState = rememberLazyListState(),
+    createDeck: @Composable (Boolean) -> Unit = rememberCreateDeckAction(state.editor, listState, onEvent),
     departure: Modifier = Modifier,
     lift: State<Float>? = null,
+    selectedDeckId: String? = null,
+    gathering: Boolean = false,
     openingDeckId: String? = null,
     returningDeckId: String? = null,
-    onDeckClick: (Deck, DeckCardAnchor?) -> Unit = { _, _ -> },
+    onDeckClick: (Deck, DeckCardAnchor?, DeckCardAnchor?) -> Unit = { _, _, _ -> },
     onMenuOpen: (DeckCardAnchor) -> Unit = {},
     onAnchorChanged: (DeckCardAnchor) -> Unit = {},
     onReturnAnchorChanged: (DeckCardAnchor) -> Unit = {},
@@ -92,9 +103,30 @@ internal fun DecksPageView(
     val refresh = { onEvent(DecksViewEvent.Refresh) }
     val refreshGesture = rememberPullToRefreshState()
     val seconds = rememberRetrySeconds(state.failure)
-    val canRefresh = enabled && state.canRefresh && seconds == 0
+    val canRefresh = enabled && !gathering && state.canRefresh && seconds == 0
     val empty = state.decks.isEmpty()
+    val placement = currentAppWindowInfo().deckCreation
+    val canCreate = enabled && !gathering && !state.isRefreshing && !state.hasDeletion && state.insertedDeckId == null
+    val inList = placement == DeckCreationPlacement.LIST
+    val bottomPadding = if (placement == DeckCreationPlacement.FAB) CreationFabListBottomPadding else 16.dp
     var pageCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+
+    var listCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+
+    fun listIndex(id: String?): Int = placement.listIndex(state.decks.indexOfFirst { it.id == id })
+
+    fun previousAnchor(target: DeckCardAnchor?): DeckCardAnchor? {
+        if (selectedDeckId == null || target == null) return null
+        val viewport = listCoordinates?.visibleBoundsOnScreen() ?: return null
+        val layout = listState.layoutInfo
+        val row = layout.visibleItemsInfo.firstOrNull { it.key == selectedDeckId }
+        return deckGatherAnchor(
+            selectedDeckId, viewport, target,
+            rowTop = row?.let { it.offset - layout.viewportStartOffset },
+            rowHeight = row?.size,
+            above = listIndex(selectedDeckId) < listState.firstVisibleItemIndex
+        )
+    }
 
     val dispatch by rememberUpdatedState(onEvent)
     val positionArrival by rememberUpdatedState(onArrivalPositioned)
@@ -109,8 +141,8 @@ internal fun DecksPageView(
             previousFirstDeckId = firstDeckId
         }
     }
-    val insertedIndex = state.decks.indexOfFirst { it.id == insertedId }
-    val arrivingIndex = state.decks.indexOfFirst { it.id == arrivingDeckId }
+    val insertedIndex = listIndex(insertedId)
+    val arrivingIndex = listIndex(arrivingDeckId)
     var arrivalAnchor by remember(arrivingDeckId) { mutableStateOf<DeckCardAnchor?>(null) }
     LaunchedEffect(listState, arrivingDeckId, arrivingIndex) {
         if (arrivingIndex >= 0) {
@@ -126,7 +158,7 @@ internal fun DecksPageView(
         dispatch(DecksViewEvent.InsertionFinished(it))
     }
     val canLoadMore = enabled && state.canLoadMore
-    val prefetchIndex = (state.decks.lastIndex - DecksPrefetchDistance).coerceAtLeast(0)
+    val prefetchIndex = placement.listIndex((state.decks.lastIndex - DecksPrefetchDistance).coerceAtLeast(0))
     LaunchedEffect(listState, canLoadMore, state.nextOffset, prefetchIndex) {
         if (canLoadMore) {
             snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
@@ -143,7 +175,23 @@ internal fun DecksPageView(
             onRefresh = refresh
         )
     ) {
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxSize().centeredWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (placement == DeckCreationPlacement.HEADER) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.shared_deck_my_decks),
+                        modifier = Modifier.weight(1f).semantics { heading() },
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    createDeck(canCreate)
+                }
+            }
             if (!empty) {
                 AnimatedContent(
                     targetState = state.bannerError?.let { it to state.refreshErrorDeadlineMillis },
@@ -167,14 +215,15 @@ internal fun DecksPageView(
                 }
             }
             LazyColumn(
-                modifier = Modifier.fillMaxSize().clipToBounds()
+                modifier = Modifier.fillMaxSize().clipToBounds().onGloballyPositioned { listCoordinates = it }
                     .fadeScrollEdges(listState, MaterialTheme.colorScheme.background),
                 state = listState,
-                userScrollEnabled = enabled && insertedId == null && arrivingDeckId == null && !state.hasDeletion,
-                contentPadding = if (empty) PaddingValues(0.dp) else
-                    PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = CreationFabListBottomPadding),
-                verticalArrangement = if (empty) Arrangement.Center else Arrangement.spacedBy(10.dp)
+                userScrollEnabled = enabled && !gathering && insertedId == null && arrivingDeckId == null && !state.hasDeletion,
+                contentPadding = if (empty && !inList) PaddingValues(0.dp) else
+                    PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = bottomPadding),
+                verticalArrangement = if (empty && !inList) Arrangement.Center else Arrangement.spacedBy(10.dp)
             ) {
+                if (inList) item(key = "new_deck") { createDeck(canCreate) }
                 if (empty) {
                     item {
                         Box(
@@ -218,10 +267,11 @@ internal fun DecksPageView(
                             if (deck.id == openingDeckId || isArriving) Modifier.drawWithContent {} else Modifier
                         ),
                         menuOpen = menuOpen,
+                        selected = deck.id == selectedDeckId,
                         enabled = enabled && state.editor == null && state.menuDeckId == null &&
                             insertedId == null && !state.isRefreshing && !state.hasDeletion,
                         lift = lift.takeIf { editing },
-                        onOpen = { anchor -> onDeckClick(deck, anchor) },
+                        onOpen = { anchor -> onDeckClick(deck, anchor, previousAnchor(anchor)) },
                         onMenuOpen = onMenuOpen,
                         onAnchorChanged = when {
                             isArriving -> { anchor -> arrivalAnchor = anchor }

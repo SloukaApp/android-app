@@ -9,6 +9,7 @@ import com.slouka.app.ui.errors.ErrorViewState
 internal data class SharedDeckViewState(
     val deck: SharedDeck? = null,
     val cards: List<SharedDeckCard> = emptyList(),
+    val totalCards: Long? = null,
     val openedCard: SharedDeckCardDetailsViewState? = null,
     val nextOffset: Long? = 0L,
     val isLoading: Boolean = false,
