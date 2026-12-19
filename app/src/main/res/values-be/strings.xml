@@ -32,13 +32,13 @@
 
     <!-- LoginScreen and LoginClubCard -->
     <string name="login_title">Увайсці</string>
-    <string name="login_description">Увайдзіце ў Sloŭka, каб вучыць словы.</string>
+    <string name="login_description">Увайдзіце ў Слоўка, каб вучыць словы.</string>
     <string name="login_password_changed">Пароль зменены. Увайдзіце з новым паролем.</string>
     <string name="login_forgot_password">Забылі пароль?</string>
     <string name="login_divider_or">АБО</string>
     <string name="login_create_account">Стварыць уліковы запіс</string>
     <string name="login_card_title">Клубная картка</string>
-    <string name="login_card_club_name">Клуб Sloŭka</string>
+    <string name="login_card_club_name">Клуб Слоўка</string>
     <string name="login_card_member">Удзельнік клуба</string>
     <string name="login_error_invalid_credentials">Няслушны адрас электроннай пошты або пароль.</string>
     <string name="login_error_device_limit">Зашмат актыўных прылад. Выйдзіце з уліковага запісу на адной з іх або скіньце пароль.</string>
@@ -65,7 +65,7 @@
     <string name="register_form_title">Анкета</string>
     <string name="register_confirm_password">Паўтарыце пароль</string>
     <string name="register_divider_and">І</string>
-    <string name="register_consent">Даю згоду на выкарыстанне маёй электроннай пошты для кіравання ўліковым запісам у Sloŭka.</string>
+    <string name="register_consent">Даю згоду на выкарыстанне маёй электроннай пошты для кіравання ўліковым запісам у Слоўка.</string>
     <string name="register_error_consent_required">Каб працягнуць, пацвердзіце сваю згоду.</string>
     <string name="register_error_email_taken">Гэты адрас пошты ўжо зарэгістраваны.</string>
     <string name="register_error_request">Не атрымалася зарэгістравацца. Паспрабуйце яшчэ раз.</string>
@@ -268,6 +268,7 @@
 
     <!-- CreateDeckAction and DeckEditorDialog -->
     <string name="decks_add">Новая калода</string>
+    <string name="decks_editor_close">Закрыць рэдактар калоды</string>
     <string name="decks_edit">Змяніць калоду</string>
     <string name="decks_create_description">Дайце калодзе назву, якая падкажа, якія словы ў ёй сабраны.</string>
     <string name="decks_edit_description">Змяніце назву калоды або абярыце, хто можа яе бачыць.</string>
@@ -314,7 +315,7 @@
     <!-- AccountQuickMenu and AccountScreen -->
     <string name="account_menu_open">Адкрыць меню ўліковага запісу</string>
     <string name="account_menu_close">Закрыць меню профілю</string>
-    <string name="account_menu_title">Уліковы запіс Sloŭka</string>
+    <string name="account_menu_title">Уліковы запіс Слоўка</string>
     <string name="account_menu_signed_in">Вы ўвайшлі</string>
     <string name="account_menu_manage">Кіраванне ўліковым запісам</string>
     <string name="account_menu_logout">Выйсці</string>
@@ -337,15 +338,20 @@
     <string name="sign_out_title">Выйсці на гэтай прыладзе?</string>
     <string name="sign_out_message">Сеанс на гэтай прыладзе скончыцца.</string>
     <string name="sign_out_all_title">Выйсці на ўсіх прыладах, у тым ліку на гэтай?</string>
-    <string name="sign_out_all_message">Каб зноў карыстацца Sloŭka, увайдзіце ва ўліковы запіс.</string>
+    <string name="sign_out_all_message">Каб зноў карыстацца Слоўка, увайдзіце ва ўліковы запіс.</string>
 
     <!-- AppSettingsScreen -->
     <string name="app_settings_title">Налады</string>
+    <string name="app_settings_general">Агульныя</string>
+    <string name="app_settings_tips">Падказкі і навучанне</string>
     <string name="app_settings_language">Мова праграмы</string>
     <string name="app_settings_language_system">Сістэмная мова</string>
-    <string name="app_settings_flame">Агеньчык серыі</string>
-    <string name="app_settings_flame_dynamic">Дынамічныя анімацыі</string>
-    <string name="app_settings_flame_transitions">Анімацыя запальвання і згасання</string>
+    <string name="app_settings_animations">Анімацыі</string>
+    <string name="app_settings_animations_enabled">Анімацыі ў праграме</string>
+    <string name="app_settings_animations_description">Пераходы паміж экранамі, фоны і значкі</string>
+    <string name="app_settings_animations_system">Анімацыі выключаны ў наладах Android</string>
+    <string name="app_settings_flame_dynamic">Рух агеньчыка серыі</string>
+    <string name="app_settings_flame_transitions">Запальванне і згасанне агеньчыка</string>
 
     <!-- NotificationSettings -->
     <string name="app_settings_notifications">Апавяшчэнні</string>
@@ -404,7 +410,7 @@
     <string name="preview_top_bar_title">Загаловак</string>
 
     <!-- Guided tour -->
-    <string name="tour_welcome">Вітаем у Sloŭka!</string>
+    <string name="tour_welcome">Вітаем у Слоўка!</string>
     <string name="tour_welcome_body">Прайдзіце шлях ад пошуку слова да першай практыкі. Націскайце на падсвечаныя элементы або выбірайце «Далей», каб прапусціць крок.</string>
     <string name="tour_start">Пачаць знаёмства</string>
     <string name="tour_skip">Прапусціць знаёмства</string>
@@ -459,7 +465,7 @@
     <string name="hint_deck_link">Выберыце «Па спасылцы» і захавайце змены. Тады ў меню калоды можна будзе падзяліцца спасылкай.</string>
     <string name="hint_finish_practice">Націсніце на сцяжок, каб завяршыць практыку датэрмінова. Вашы ацэнкі захаваюцца.</string>
 
-    <!-- About Sloŭka -->
+    <!-- About Слоўка -->
     <string name="about_title">Пра праграму</string>
     <string name="about_version">Версія %1$s (%2$d)</string>
     <string name="about_tagline">Вывучайце беларускую мову з карткамі.</string>
@@ -471,6 +477,13 @@
     <string name="about_license">Ліцэнзія</string>
     <string name="about_open_link">Адкрыць у браўзеры</string>
     <string name="about_link_error">Не ўдалося адкрыць спасылку. Праверце, ці ўсталяваны браўзер.</string>
+    <string name="about_source">Зыходны код</string>
+
+    <!-- About: developers and contributions -->
+    <string name="about_developers">Распрацоўшчыкі</string>
+    <string name="about_mobile_role">Праграмы для Android і iOS, дызайн інтэрфейсу і анімацыі</string>
+    <string name="about_backend_role">Серверная частка, API і беларуская лакалізацыя</string>
+    <string name="about_tester_role">Тэставанне праграмы</string>
 
     <!-- Read-only diagnostics -->
     <string name="diagnostics_title">Дыягностыка</string>

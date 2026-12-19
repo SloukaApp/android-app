@@ -50,7 +50,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.slouka.app.R
 import com.slouka.app.ui.hints.FeatureHint
-import com.slouka.app.ui.hints.HintAnchor
+import com.slouka.app.ui.hints.InlineHint
 import com.slouka.app.ui.hints.LocalHints
 import com.slouka.app.ui.screens.activity.model.ActivityViewEvent
 import com.slouka.app.ui.screens.activity.model.ActivityViewState
@@ -63,7 +63,12 @@ import kotlin.math.sin
 private val CalendarCardShape = RoundedCornerShape(20.dp)
 
 @Composable
-internal fun ActivityCalendarSheet(state: ActivityViewState, locale: Locale, onEvent: (ActivityViewEvent) -> Unit) {
+internal fun ActivityCalendarSheet(
+    state: ActivityViewState,
+    locale: Locale,
+    onEvent: (ActivityViewEvent) -> Unit,
+    enabled: Boolean
+) {
     val month = state.month ?: return
     val hints = LocalHints.current
     val latest by rememberUpdatedState(state)
@@ -128,7 +133,7 @@ internal fun ActivityCalendarSheet(state: ActivityViewState, locale: Locale, onE
                 state = drag,
                 orientation = Orientation.Horizontal,
                 reverseDirection = rtl,
-                enabled = interactive,
+                enabled = enabled && interactive,
                 onDragStopped = { velocity ->
                     val committed = abs(slide) >= 0.2f || (abs(slide) >= 0.04f && velocity * dragStep > distance * 1.5f)
                     if (committed) hints?.discover(FeatureHint.CALENDAR_SWIPE)
@@ -230,7 +235,6 @@ private fun CalendarCard(
                     onPrevious = { onEvent(ActivityViewEvent.PREVIOUS_MONTH) },
                     onNext = { onEvent(ActivityViewEvent.NEXT_MONTH) }
                 )
-                if (showHint) HintAnchor(FeatureHint.CALENDAR_SWIPE)
             }
             Box(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) {
                 if (state.error != null) {
@@ -238,6 +242,9 @@ private fun CalendarCard(
                 } else {
                     ActivityCalendarView(month, state.calendar, locale, reveal)
                 }
+            }
+            if (showHint) {
+                InlineHint(FeatureHint.CALENDAR_SWIPE, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp))
             }
         }
     }

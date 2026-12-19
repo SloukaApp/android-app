@@ -41,7 +41,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalAutofillManager
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -64,8 +63,7 @@ import com.slouka.app.ui.views.decos.VerificationStamp
 import com.slouka.app.ui.views.fields.OtpCodeField
 import com.slouka.app.ui.views.fields.PasswordField
 import com.slouka.app.ui.views.fields.newPasswordAutofill
-import kotlinx.coroutines.delay
-import kotlin.time.Duration.Companion.milliseconds
+import com.slouka.app.ui.views.fields.rememberPasswordSave
 
 @Composable
 internal fun PasswordResetCodePart(
@@ -78,7 +76,7 @@ internal fun PasswordResetCodePart(
 ) {
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    val autofill = LocalAutofillManager.current
+    val savePassword = rememberPasswordSave()
     val finish by rememberUpdatedState(onPasswordReset)
     val canEdit = state.phase == PasswordResetPhase.CODE
     val accepted = state.phase == PasswordResetPhase.RESET
@@ -94,8 +92,7 @@ internal fun PasswordResetCodePart(
     LaunchedEffect(accepted, progressIsIndeterminate, visible) {
         if (accepted && !progressIsIndeterminate && visible) {
             confirmation.animateTo(1f, tween(230, easing = FastOutSlowInEasing))
-            delay(280.milliseconds)
-            autofill?.commit()
+            savePassword()
             finish(state.email)
         }
     }

@@ -20,6 +20,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.slouka.app.ui.theme.LocalDynamicAnimations
 import com.slouka.app.ui.views.bars.model.TopBarMotionViewModel
 import com.slouka.app.ui.views.bars.model.TopBarMotionViewState
 
@@ -37,8 +38,8 @@ internal fun TopBarIconBackground(
     visibilityFraction: () -> Float = { 1f },
     visible: Boolean = true
 ) {
-    val motion: State<TopBarMotionViewState> = if (LocalInspectionMode.current) {
-        rememberUpdatedState(TopBarMotionViewState(motionMode = motionMode))
+    val motion: State<TopBarMotionViewState> = if (!LocalDynamicAnimations.current || LocalInspectionMode.current) {
+        rememberUpdatedState(TopBarMotionViewState())
     } else {
         val viewModel: TopBarMotionViewModel = hiltViewModel()
         val lifecycleOwner = LocalLifecycleOwner.current

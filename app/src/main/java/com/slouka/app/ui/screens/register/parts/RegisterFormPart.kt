@@ -1,5 +1,6 @@
 package com.slouka.app.ui.screens.register.parts
 
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,16 +18,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalAutofillManager
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -49,9 +46,8 @@ import com.slouka.app.ui.views.decos.ClubSignatureLine
 import com.slouka.app.ui.views.dividers.TextDivider
 import com.slouka.app.ui.views.fields.PasswordField
 import com.slouka.app.ui.views.fields.newPasswordAutofill
+import com.slouka.app.ui.views.fields.rememberPasswordSave
 import com.slouka.app.ui.views.forms.AuthFormLayout
-import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.delay
 
 @Composable
 fun RegisterFormPart(
@@ -64,23 +60,19 @@ fun RegisterFormPart(
     val canEdit = !state.isLoading && !state.isRegistrationAccepted
     val feedback = Modifier.rememberInvalidInputFeedback(state.invalidAttempt)
 
-    var cardVisibility by rememberSaveable { mutableStateOf(false) }
-    var registerButtonVisibility by rememberSaveable { mutableStateOf(false) }
-
-    LaunchedEffect(Unit) {
-        delay(400.milliseconds)
-        cardVisibility = true
-
-        delay(600.milliseconds)
-        registerButtonVisibility = true
-    }
+    val unroll = rememberSaveable(
+        saver = Saver<MutableTransitionState<Boolean>, Boolean>(
+            save = { it.targetState },
+            restore = { MutableTransitionState(it) }
+        )
+    ) { MutableTransitionState(false).apply { targetState = true } }
 
     AuthFormLayout(
         contentPadding = innerPadding,
         description = stringResource(R.string.register_description),
         bottomAction = {
             AnimatedBottomButton(
-                visible = registerButtonVisibility && canEdit,
+                visible = unroll.currentState && canEdit,
                 onClick = {
                     focusManager.clearFocus()
                     event(RegisterViewEvent.RegisterClicked)
@@ -91,7 +83,7 @@ fun RegisterFormPart(
         }
     ) {
         UnrollCardAnimation(
-            visible = cardVisibility,
+            visibleState = unroll,
             modifier = Modifier.fillMaxWidth(),
             rollInset = 10.dp
         ) {
@@ -117,7 +109,7 @@ private fun RegistrationFormCard(
     onEvent: (RegisterViewEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val autofill = LocalAutofillManager.current
+    val savePassword = rememberPasswordSave()
     val passwordAutofill = Modifier.newPasswordAutofill(canEdit) {
         onEvent(RegisterViewEvent.NewPasswordAutofilled(it))
     }
@@ -223,7 +215,7 @@ private fun RegistrationFormCard(
             ClubSignatureLine(
                 showSignature = showSignature,
                 onFinished = {
-                    autofill?.commit()
+                    savePassword()
                     onEvent(RegisterViewEvent.ClubSignatureShown)
                 },
                 modifier = Modifier

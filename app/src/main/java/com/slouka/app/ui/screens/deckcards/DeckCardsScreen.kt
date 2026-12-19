@@ -17,11 +17,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,6 +45,7 @@ import com.slouka.app.ui.adaptive.centeredWidth
 import com.slouka.app.ui.animations.rememberListItemInsertion
 import com.slouka.app.ui.errors.ErrorViewState
 import com.slouka.app.ui.hints.FeatureHint
+import com.slouka.app.ui.hints.InlineHint
 import com.slouka.app.ui.hints.LocalHints
 import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewEvent
 import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewState
@@ -60,12 +59,11 @@ import com.slouka.app.ui.views.cards.DeckWordAnchor
 import com.slouka.app.ui.views.cards.DeckWordRow
 import com.slouka.app.ui.views.cards.KeepDeckWordVisible
 import com.slouka.app.ui.views.cards.WordCardAnchor
+import com.slouka.app.ui.views.decos.DialogHero
 import com.slouka.app.ui.views.dialogs.DeleteConfirmationDialog
-import com.slouka.app.ui.views.errors.ErrorNotice
+import com.slouka.app.ui.views.dialogs.SloukaAlertDialog
 import com.slouka.app.ui.views.errors.ErrorPlaceholder
-import com.slouka.app.ui.views.errors.RetryButton
 import com.slouka.app.ui.views.errors.RetryErrorBanner
-import com.slouka.app.ui.views.errors.rememberRetrySeconds
 import com.slouka.app.ui.views.fadeScrollEdges
 import com.slouka.app.ui.views.settings.GroupedListDefaults
 import kotlinx.coroutines.flow.filterNotNull
@@ -182,6 +180,11 @@ internal fun DeckCardsScreen(
                     enabled = listInteractive, supportingText = stringResource(R.string.deck_cards_cached)
                 )
             }
+            InlineHint(
+                FeatureHint.CARD_MENU,
+                Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                enabled = hintsEnabled && listInteractive && !listState.isScrollInProgress
+            )
             LazyColumn(
                 modifier = Modifier.fillMaxSize().clipToBounds()
                     .fadeScrollEdges(listState, MaterialTheme.colorScheme.background)
@@ -209,7 +212,6 @@ internal fun DeckCardsScreen(
                         loadingEditor = editRequest?.let { it.card.id == card.id && it.loadError == null } == true,
                         onOpen = showDetails.takeIf { listInteractive },
                         onMenuOpen = openMenu,
-                        showMenuHint = hintsEnabled && listInteractive && index == 0 && !listState.isScrollInProgress,
                         paneTransition = paneTransition,
                         modifier = itemMotion
                     ) {
@@ -263,18 +265,13 @@ internal fun DeckCardsScreen(
     }
     val editError = editRequest?.loadError
     if (enabled && editError != null) {
-        AlertDialog(
-            onDismissRequest = cancelEdit,
-            title = { Text(stringResource(R.string.word_card_editor_edit)) },
-            text = { ErrorNotice(editError) },
-            confirmButton = {
-                RetryButton(rememberRetrySeconds(editError), enabled, loading = false) {
-                    dispatch(DeckCardsViewEvent.RetryCardDetails)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = cancelEdit) { Text(stringResource(R.string.common_cancel)) }
-            }
+        SloukaAlertDialog(
+            hero = DialogHero.EDIT,
+            title = R.string.word_card_editor_edit,
+            onDismiss = cancelEdit,
+            confirmLabel = R.string.network_retry,
+            onConfirm = { dispatch(DeckCardsViewEvent.RetryCardDetails) },
+            error = editError
         )
     }
     val deletion = state.cardDeletion

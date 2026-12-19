@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
-import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -49,7 +48,7 @@ internal fun VerificationEnvelope(
 
     LaunchedEffect(open) {
         if (!open) return@LaunchedEffect
-        delay(openDelayMillis.milliseconds)
+        animationDelay(openDelayMillis.milliseconds)
         flap.animateTo(1f, tween(260, easing = FastOutSlowInEasing))
         slide.animateTo(1f, tween(420, easing = FastOutSlowInEasing))
     }

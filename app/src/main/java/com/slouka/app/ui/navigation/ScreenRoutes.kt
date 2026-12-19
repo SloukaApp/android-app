@@ -37,5 +37,16 @@ data object TimezoneRoute : AccountSectionRoute
 @Serializable
 data object AppSettingsRoute
 
+internal sealed interface AppSettingsSectionRoute : AccountSectionRoute
+
 @Serializable
-internal data object AboutRoute
+internal data object GeneralSettingsRoute : AppSettingsSectionRoute
+
+@Serializable
+internal data object AnimationSettingsRoute : AppSettingsSectionRoute
+
+@Serializable
+internal data object TipsSettingsRoute : AppSettingsSectionRoute
+
+@Serializable
+internal data object AboutRoute : AppSettingsSectionRoute

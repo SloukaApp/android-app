@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -34,6 +35,8 @@ import com.slouka.app.ui.screens.activity.activityLocale
 import com.slouka.app.ui.screens.activity.model.ActivityDayState
 import com.slouka.app.ui.screens.home.model.HomeActivityViewState
 import com.slouka.app.ui.theme.SloukaTheme
+import com.slouka.app.ui.views.cards.WordCardAnchor
+import com.slouka.app.ui.views.cards.wordCardAnchor
 import com.slouka.app.ui.views.errors.ErrorPlaceholder
 
 @Composable
@@ -41,14 +44,18 @@ internal fun HomeActivityCard(
     state: HomeActivityViewState,
     enabled: Boolean,
     onClick: () -> Unit,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    onAnchorChanged: (WordCardAnchor?) -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(24.dp)
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.fillMaxSize(),
-        shape = RoundedCornerShape(24.dp),
+        modifier = Modifier.fillMaxSize().onGloballyPositioned {
+            onAnchorChanged(it.wordCardAnchor(colors.surfaceContainerHigh, shape))
+        },
+        shape = shape,
         color = colors.surfaceContainerHigh
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

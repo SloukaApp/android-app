@@ -84,7 +84,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.slouka.app.R
 import com.slouka.app.ui.adaptive.centeredWidth
 import com.slouka.app.ui.hints.FeatureHint
-import com.slouka.app.ui.hints.HintAnchor
+import com.slouka.app.ui.hints.InlineHint
 import com.slouka.app.ui.hints.LocalHints
 import com.slouka.app.ui.onboarding.LocalOnboarding
 import com.slouka.app.ui.onboarding.OnboardingOverlay
@@ -300,19 +300,16 @@ private fun WordSearchInput(
             if (query.isNotEmpty()) {
                 Row {
                     if (suggestion != null) {
-                        Box {
-                            IconButton(enabled = enabled, onClick = {
-                                hints?.discover(FeatureHint.SEARCH_COMPLETION)
-                                onAccept(suggestion)
-                                keyboard?.hide()
-                            }) {
-                                Icon(
-                                    Icons.AutoMirrored.Rounded.CallMade,
-                                    contentDescription = stringResource(R.string.home_search_accept_suggestion, suggestion),
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                            if (enabled && searchBarState.progress == 1f) HintAnchor(FeatureHint.SEARCH_COMPLETION)
+                        IconButton(enabled = enabled, onClick = {
+                            hints?.discover(FeatureHint.SEARCH_COMPLETION)
+                            onAccept(suggestion)
+                            keyboard?.hide()
+                        }) {
+                            Icon(
+                                Icons.AutoMirrored.Rounded.CallMade,
+                                contentDescription = stringResource(R.string.home_search_accept_suggestion, suggestion),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
                         }
                     }
                     IconButton(enabled = enabled, onClick = { textFieldState.clearText() }) {
@@ -379,6 +376,9 @@ private fun WordSearchResults(
                 }
             }
         }
+        val hintModifier = Modifier.centeredWidth(SearchContentMaxWidth).padding(horizontal = 16.dp)
+        if (completion != null) InlineHint(FeatureHint.SEARCH_COMPLETION, hintModifier)
+        if (search.results.size > 1 && !search.isLoading) InlineHint(FeatureHint.SEARCH_SWIPE, hintModifier)
         if (LocalOnboarding.current?.step == OnboardingStep.SEARCH && search.query.isBlank()) {
             val example = stringResource(R.string.tour_example)
             SuggestionChip(

@@ -46,7 +46,7 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.slouka.app.R
-import kotlinx.coroutines.delay
+import com.slouka.app.ui.animations.animationDelay
 import kotlin.time.Duration.Companion.milliseconds
 
 private val TicketShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
@@ -79,7 +79,7 @@ internal fun PasswordChangeTicket(
             fields.animateTo(0f, tween(140))
             tear.animateTo(1f, tween(430, easing = FastOutSlowInEasing))
             confirmation.animateTo(1f, tween(190))
-            delay(160.milliseconds)
+            animationDelay(160.milliseconds)
             finish()
         }
     }

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -20,6 +19,7 @@ import com.slouka.app.ui.screens.home.model.AccountMenuDestination
 import com.slouka.app.ui.screens.home.model.HomePage
 import com.slouka.app.ui.screens.home.model.HomeViewEvent
 import com.slouka.app.ui.screens.home.model.HomeViewModel
+import com.slouka.app.ui.theme.LocalDynamicAnimations
 
 @Composable
 internal fun OnboardingHost(
@@ -29,8 +29,7 @@ internal fun OnboardingHost(
     content: @Composable () -> Unit
 ) {
     val state = viewModel.state.collectAsStateWithLifecycle()
-    val screen by home.state.collectAsStateWithLifecycle()
-    val animated = rememberUpdatedState(screen.dynamicFlameEnabled)
+    val animated = rememberUpdatedState(LocalDynamicAnimations.current)
     val scope = remember(viewModel, home) {
         OnboardingScope(state, animated, viewModel::onEvent) {
             home.returnToDashboard()

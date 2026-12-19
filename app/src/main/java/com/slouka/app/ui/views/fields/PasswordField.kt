@@ -22,6 +22,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import com.slouka.app.R
 import com.slouka.app.ui.adaptive.keepFieldVisible
+import com.slouka.app.ui.views.decos.AnimatedToggleIcon
 
 @Composable
 fun PasswordField(
@@ -53,9 +54,9 @@ fun PasswordField(
         leadingIcon = { Icon(Icons.Rounded.Password, contentDescription = null) },
         trailingIcon = {
             IconButton(enabled = enabled, onClick = { isVisible = !isVisible }) {
-                Icon(
+                AnimatedToggleIcon(
                     imageVector = if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                    contentDescription = stringResource(if (showPassword) R.string.auth_password_hide else R.string.auth_password_show)
+                    description = stringResource(if (showPassword) R.string.auth_password_hide else R.string.auth_password_show)
                 )
             }
         },

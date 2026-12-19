@@ -16,9 +16,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Article
+import androidx.compose.material.icons.automirrored.rounded.FactCheck
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Policy
+import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Source
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -77,7 +81,7 @@ import com.slouka.app.ui.views.snackbars.SlidingSnackbarHost
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun AboutScreenRoot(onBack: () -> Unit, viewModel: AboutViewModel = hiltViewModel()) {
+internal fun AboutScreenRoot(onBack: (() -> Unit)?, viewModel: AboutViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     AboutScreen(state, onBack, viewModel::tapLogo, viewModel::closeDiagnostics) {
         val snapshot by viewModel.snapshot.collectAsStateWithLifecycle()
@@ -89,7 +93,7 @@ internal fun AboutScreenRoot(onBack: () -> Unit, viewModel: AboutViewModel = hil
 @Composable
 private fun AboutScreen(
     state: AboutViewState,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onLogo: () -> Unit,
     onClose: () -> Unit,
     diagnostics: @Composable () -> Unit
@@ -106,7 +110,7 @@ private fun AboutScreen(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val linkError = stringResource(R.string.about_link_error)
-    val openDocument: (String) -> Unit = { url ->
+    val openLink: (String) -> Unit = { url ->
         try {
             uriHandler.openUri(url)
         } catch (_: IllegalArgumentException) {
@@ -117,7 +121,7 @@ private fun AboutScreen(
     }
     val colors = MaterialTheme.colorScheme
 
-    LaunchedEffect(Unit) { intro.animateTo(1f, tween(360, delayMillis = 310)) }
+    LaunchedEffect(Unit) { intro.animateTo(1f, tween(360)) }
     LaunchedEffect(open) {
         if (open) motion.animateTo(1f, tween(720))
         else if (motion.value > 0f) motion.animateTo(0f, tween(620))
@@ -154,10 +158,11 @@ private fun AboutScreen(
                 }
             }
 
-            GroupedList(count = 4, modifier = Modifier.graphicsLayer {
+            val listModifier = Modifier.graphicsLayer {
                 alpha = intro.value
                 translationY = (1f - intro.value) * 18.dp.toPx()
-            }) { index ->
+            }
+            GroupedList(count = 5, modifier = listModifier) { index ->
                 when (index) {
                     0 -> ExpandableDetails(
                         title = stringResource(R.string.about_changes), subtitle = null, icon = Icons.Rounded.History,
@@ -165,18 +170,41 @@ private fun AboutScreen(
                     ) {
                         Text(stringResource(R.string.about_changes_body))
                     }
-                    1 -> DocumentLink(
+                    1 -> AboutLink(
                         title = stringResource(R.string.about_terms), icon = Icons.AutoMirrored.Rounded.Article,
-                        url = stringResource(R.string.about_terms_url), enabled = !showing, onOpen = openDocument
+                        url = stringResource(R.string.about_terms_url), enabled = !showing, onOpen = openLink
                     )
-                    2 -> DocumentLink(
+                    2 -> AboutLink(
                         title = stringResource(R.string.about_privacy), icon = Icons.Rounded.Policy,
-                        url = stringResource(R.string.about_privacy_url), enabled = !showing, onOpen = openDocument
+                        url = stringResource(R.string.about_privacy_url), enabled = !showing, onOpen = openLink
                     )
-                    else -> DocumentLink(
+                    3 -> AboutLink(
                         title = stringResource(R.string.about_license), icon = Icons.Rounded.Source,
-                        url = stringResource(R.string.about_license_url), enabled = !showing, onOpen = openDocument,
+                        url = stringResource(R.string.about_license_url), enabled = !showing, onOpen = openLink,
                         subtitle = stringResource(R.string.about_symbols)
+                    )
+                    else -> AboutLink(
+                        title = stringResource(R.string.about_source), icon = Icons.Rounded.Code,
+                        url = stringResource(R.string.about_source_url), enabled = !showing, onOpen = openLink
+                    )
+                }
+            }
+            GroupedList(count = 3, title = stringResource(R.string.about_developers), modifier = listModifier) { index ->
+                when (index) {
+                    0 -> AboutLink(
+                        title = stringResource(R.string.about_mobile_developer), icon = Icons.Rounded.Smartphone,
+                        url = stringResource(R.string.about_mobile_developer_url), enabled = !showing, onOpen = openLink,
+                        subtitle = stringResource(R.string.about_mobile_role)
+                    )
+                    1 -> AboutLink(
+                        title = stringResource(R.string.about_backend_developer), icon = Icons.Rounded.Dns,
+                        url = stringResource(R.string.about_backend_developer_url), enabled = !showing, onOpen = openLink,
+                        subtitle = stringResource(R.string.about_backend_role)
+                    )
+                    else -> AboutLink(
+                        title = stringResource(R.string.about_tester), icon = Icons.AutoMirrored.Rounded.FactCheck,
+                        url = stringResource(R.string.about_tester_url), enabled = !showing, onOpen = openLink,
+                        subtitle = stringResource(R.string.about_tester_role)
                     )
                 }
             }
@@ -201,7 +229,7 @@ private fun AboutScreen(
 }
 
 @Composable
-private fun DocumentLink(
+private fun AboutLink(
     title: String,
     icon: ImageVector,
     url: String,
@@ -212,9 +240,19 @@ private fun DocumentLink(
     val published = url.isNotBlank()
     val description = if (published) subtitle else stringResource(R.string.about_unpublished)
     ListItem(
-        headlineContent = { Text(title) },
+        headlineContent = {
+            Column(Modifier.padding(vertical = if (description == null) 0.dp else 6.dp)) {
+                Text(title)
+                if (description != null) {
+                    Text(
+                        description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        },
         leadingContent = { Icon(icon, contentDescription = null) },
-        supportingContent = description?.let { { Text(it) } },
         trailingContent = if (published) {
             { Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null) }
         } else null,
@@ -231,7 +269,7 @@ private fun DocumentLink(
 @Composable
 internal fun AboutScaffold(
     title: String,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
     scrollEnabled: Boolean = true,
     actions: @Composable () -> Unit = {},
@@ -242,8 +280,10 @@ internal fun AboutScaffold(
         TopAppBar(
             title = { Text(title) },
             navigationIcon = {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.common_back))
+                if (onBack != null) {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.common_back))
+                    }
                 }
             },
             actions = { actions() }

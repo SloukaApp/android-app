@@ -1,32 +1,24 @@
 package com.slouka.app.ui.screens.account
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -43,6 +35,7 @@ import com.slouka.app.ui.screens.account.model.AccountViewState
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.views.settings.GroupedList
 import com.slouka.app.ui.views.settings.GroupedListDefaults
+import com.slouka.app.ui.views.settings.SettingsNavigationItem
 
 @Composable
 fun AccountScreenRoot(
@@ -113,7 +106,7 @@ internal fun AccountScreen(
                 modifier = Modifier.padding(bottom = 16.dp),
                 itemModifier = { settingModifier(TimezoneRoute, GroupedListDefaults.itemShape(it, 1)) }
             ) {
-                AccountSettingItem(
+                SettingsNavigationItem(
                     title = stringResource(R.string.timezone_title),
                     icon = Icons.Rounded.Schedule,
                     enabled = isInteractive,
@@ -132,7 +125,7 @@ internal fun AccountScreen(
                 val isPasswordItem = settings[index] == PasswordChangeRoute
                 val title = if (isPasswordItem) R.string.password_change_title else R.string.account_sessions
                 val icon = if (isPasswordItem) Icons.Rounded.Lock else Icons.Rounded.Devices
-                AccountSettingItem(
+                SettingsNavigationItem(
                     title = stringResource(title),
                     icon = icon,
                     enabled = isInteractive,
@@ -142,34 +135,6 @@ internal fun AccountScreen(
             }
         }
     }
-}
-
-@Composable
-private fun AccountSettingItem(
-    title: String,
-    icon: ImageVector,
-    enabled: Boolean,
-    selected: Boolean?,
-    onClick: () -> Unit
-) {
-    val modifier = if (selected == null) {
-        Modifier.clickable(enabled = enabled, onClick = onClick)
-    } else {
-        val color by animateColorAsState(
-            if (selected) MaterialTheme.colorScheme.secondaryContainer else GroupedListDefaults.containerColor(),
-            label = "account_section_color"
-        )
-        Modifier.background(color).selectable(selected = selected, enabled = enabled, onClick = onClick)
-    }
-    ListItem(
-        headlineContent = { Text(title) },
-        leadingContent = { Icon(icon, contentDescription = null) },
-        trailingContent = if (selected == null) {
-            { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null) }
-        } else null,
-        colors = GroupedListDefaults.itemColors(),
-        modifier = modifier
-    )
 }
 
 @Preview(showBackground = true)

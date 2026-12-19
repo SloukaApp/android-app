@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.slouka.app.account.session.SessionManager
 import com.slouka.app.account.session.SessionResetReason
+import com.slouka.app.settings.AppSettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
 import java.security.GeneralSecurityException
@@ -27,10 +28,12 @@ private const val PendingPractice = "pending_practice"
 @HiltViewModel
 class StartupViewModel @Inject constructor(
     private val sessionManager: SessionManager,
+    settingsRepository: AppSettingsRepository,
     private val savedState: SavedStateHandle
 ) : ViewModel() {
     private val mState = MutableStateFlow(StartupState.CHECKING)
     val state = mState.asStateFlow()
+    val settings = settingsRepository.settings
     val pendingSharedDeck = this.savedState.getStateFlow<String?>(PendingSharedDeck, null)
     val pendingPractice = this.savedState.getStateFlow(PendingPractice, false)
     var allowHome by mutableStateOf(false)

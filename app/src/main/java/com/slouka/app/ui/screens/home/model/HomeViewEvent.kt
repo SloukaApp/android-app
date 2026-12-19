@@ -10,7 +10,7 @@ sealed interface HomeViewEvent {
     data class SearchModeSelected(val mode: WordSearchMode) : HomeViewEvent
     data class SearchResultSelected(val index: Int) : HomeViewEvent
     data object LoadMoreSearchResults : HomeViewEvent
-    data object OpenActivity : HomeViewEvent
+    data class OpenActivity(val source: ActivitySource) : HomeViewEvent
     data object DismissActivity : HomeViewEvent
     data class StreakCelebrationFinished(val days: Int) : HomeViewEvent
     data object OpenAccountMenu : HomeViewEvent

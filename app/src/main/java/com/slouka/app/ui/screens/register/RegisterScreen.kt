@@ -27,8 +27,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.lerp
@@ -42,7 +42,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.slouka.app.R
+import com.slouka.app.ui.animations.RegistrationTransitionMillis
 import com.slouka.app.ui.animations.authPanelProgress
+import com.slouka.app.ui.animations.registrationBounds
 import com.slouka.app.ui.screens.register.model.RegisterViewEffect
 import com.slouka.app.ui.screens.register.model.RegisterViewEvent
 import com.slouka.app.ui.screens.register.model.RegisterViewModel
@@ -54,8 +56,6 @@ import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.views.bars.ProgressTopAppBar
 import com.slouka.app.ui.views.forms.AuthScaffold
 import com.slouka.app.ui.views.snackbars.SlidingSnackbarHost
-import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,13 +69,12 @@ fun SharedTransitionScope.RegisterScreen(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
     var progressIsIndeterminate by remember { mutableStateOf(false) }
-    var showTopBarIcons by rememberSaveable { mutableStateOf(false) }
     val panelProgress = visibilityScope.authPanelProgress(openOnExit = state.isEmailVerified)
     val background = MaterialTheme.colorScheme.background
     val panelColor = MaterialTheme.colorScheme.surfaceContainer
 
     val cornerRadius by visibilityScope.transition.animateDp(
-        transitionSpec = { tween(500) },
+        transitionSpec = { tween(RegistrationTransitionMillis) },
         label = "corner_radius"
     ) { enterExit ->
         when (enterExit) {
@@ -85,23 +84,16 @@ fun SharedTransitionScope.RegisterScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
-        delay(400.milliseconds)
-        showTopBarIcons = true
-    }
-
     AuthScaffold(
         panelProgress = panelProgress,
         modifier = modifier
             .fillMaxSize()
-            .sharedBounds(
-                sharedContentState = rememberSharedContentState(key = "register_container"),
-                animatedVisibilityScope = visibilityScope,
-                enter = fadeIn(tween(500)),
-                exit = fadeOut(tween(500)),
-                boundsTransform = { _, _ -> tween(500) },
-                resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
-                clipInOverlayDuringTransition = OverlayClip(RoundedCornerShape(cornerRadius))
+            .then(
+                registrationBounds(
+                    visibilityScope = visibilityScope,
+                    shape = RoundedCornerShape(cornerRadius),
+                    resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(alignment = Alignment.TopCenter)
+                )
             ),
         snackbarHost = {
             SlidingSnackbarHost(snackbarHostState)
@@ -113,7 +105,6 @@ fun SharedTransitionScope.RegisterScreen(
                     if (state.step == RegisterViewStep.VERIFICATION) R.string.verification_title
                     else R.string.register_pane_description
                 ),
-                showBackground = showTopBarIcons,
                 visibilityScope = visibilityScope,
                 backgroundEnterDelayMillis = 800,
                 sharedTransitionScope = if (state.isEmailVerified) null else this,

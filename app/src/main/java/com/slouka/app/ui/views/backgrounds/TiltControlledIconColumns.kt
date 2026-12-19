@@ -16,10 +16,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.isActive
+import com.slouka.app.ui.theme.LocalDynamicAnimations
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.sign
+import kotlinx.coroutines.isActive
 
 @Composable
 fun TiltControlledIconColumns(
@@ -45,7 +46,9 @@ fun TiltControlledIconColumns(
         val currentTilt by rememberUpdatedState(tilt)
         var position by remember { mutableStateOf(Offset.Zero) }
 
-        LaunchedEffect(durationMillis, sensitivity, period) {
+        val animated = LocalDynamicAnimations.current
+        LaunchedEffect(durationMillis, sensitivity, period, animated) {
+            if (!animated) return@LaunchedEffect
             val motion = TiltIconMotion(period)
             var previousFrame = withFrameNanos { it }
 

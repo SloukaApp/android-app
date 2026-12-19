@@ -22,8 +22,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
-import kotlin.time.Duration.Companion.milliseconds
 
 private val SignatureOffset = 22.dp
 private val SignatureWidth = 126.dp
@@ -31,7 +29,7 @@ private val SignatureWidth = 126.dp
 @Composable
 internal fun ClubSignatureLine(
     showSignature: Boolean,
-    onFinished: () -> Unit,
+    onFinished: suspend () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val progress = remember { Animatable(0f) }
@@ -44,7 +42,6 @@ internal fun ClubSignatureLine(
         if (showSignature) {
             lineRequester.bringIntoView()
             progress.animateTo(1f, tween(540, easing = LinearEasing))
-            delay(220.milliseconds)
             finish.value()
         } else {
             progress.snapTo(0f)

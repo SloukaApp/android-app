@@ -34,6 +34,7 @@ import androidx.navigation.toRoute
 import com.slouka.app.BuildConfig
 import com.slouka.app.ui.animations.AuthPanelTransitionMillis
 import com.slouka.app.ui.animations.PasswordResetTransitionMillis
+import com.slouka.app.ui.animations.RegistrationTransitionMillis
 import com.slouka.app.ui.onboarding.OnboardingHost
 import com.slouka.app.ui.screens.about.AboutScreenRoot
 import com.slouka.app.ui.screens.account.AccountScreenRoot
@@ -193,16 +194,16 @@ fun SloukaNavigation(
             }
 
             composable<RegisterRoute>(
-                enterTransition = { fadeIn(tween(500)) },
+                enterTransition = { fadeIn(tween(RegistrationTransitionMillis)) },
                 exitTransition = {
                     if (targetState.destination.hasRoute<HomeRoute>()) {
                         ExitTransition.KeepUntilTransitionsFinished
                     } else {
-                        fadeOut(tween(500))
+                        fadeOut(tween(RegistrationTransitionMillis))
                     }
                 },
-                popEnterTransition = { fadeIn(tween(500)) },
-                popExitTransition = { fadeOut(tween(500)) }
+                popEnterTransition = { fadeIn(tween(RegistrationTransitionMillis)) },
+                popExitTransition = { fadeOut(tween(RegistrationTransitionMillis)) }
             ) {
                 val autofill = LocalAutofillManager.current
                 DisposableEffect(controller, autofill) {

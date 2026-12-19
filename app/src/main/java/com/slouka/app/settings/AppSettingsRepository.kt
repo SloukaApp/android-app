@@ -3,6 +3,7 @@ package com.slouka.app.settings
 import android.content.Context
 import androidx.core.content.edit
 import com.slouka.app.settings.AppSettingsPreferences.ANIMATE_FLAME_CHANGES
+import com.slouka.app.settings.AppSettingsPreferences.ANIMATIONS_ENABLED
 import com.slouka.app.settings.AppSettingsPreferences.DYNAMIC_FLAME_ENABLED
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -17,6 +18,7 @@ class AppSettingsRepository @Inject constructor(@ApplicationContext private val 
     private val appearance = AppSettingsPreferences.appearance(context)
     private val mSettings = MutableStateFlow(
         AppSettings(
+            animationsEnabled = appearance.getBoolean(ANIMATIONS_ENABLED, true),
             dynamicFlameEnabled = appearance.getBoolean(DYNAMIC_FLAME_ENABLED, true),
             animateFlameChanges = appearance.getBoolean(ANIMATE_FLAME_CHANGES, true),
             language = AppLanguagePreferences.get(context)
@@ -38,6 +40,11 @@ class AppSettingsRepository @Inject constructor(@ApplicationContext private val 
 
     internal fun forgetCardDeck(id: String) {
         if (this.lastCardDeckId == id) this.local.edit { remove(LAST_CARD_DECK_ID) }
+    }
+
+    fun setAnimationsEnabled(enabled: Boolean) {
+        this.appearance.edit { putBoolean(ANIMATIONS_ENABLED, enabled) }
+        this.mSettings.update { it.copy(animationsEnabled = enabled) }
     }
 
     fun setDynamicFlameEnabled(enabled: Boolean) {

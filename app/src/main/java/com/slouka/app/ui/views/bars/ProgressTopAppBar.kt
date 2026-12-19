@@ -70,6 +70,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.slouka.app.R
 import com.slouka.app.ui.adaptive.compactInputMode
 import com.slouka.app.ui.adaptive.currentAppWindowInfo
+import com.slouka.app.ui.animations.animationDelay
 import com.slouka.app.ui.views.backgrounds.IconBackgroundVisibility
 import com.slouka.app.ui.views.backgrounds.IconMotionMode
 import com.slouka.app.ui.views.backgrounds.IconSelectionMode
@@ -77,7 +78,6 @@ import com.slouka.app.ui.views.backgrounds.TopBarIconBackground
 import com.slouka.app.ui.views.backgrounds.iconBackgroundFadeSpec
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -114,7 +114,7 @@ fun ProgressTopAppBar(
         mutableStateOf(backgroundEnterDelayMillis <= 0)
     }
     LaunchedEffect(backgroundEnterDelayMillis) {
-        delay(backgroundEnterDelayMillis.milliseconds)
+        animationDelay(backgroundEnterDelayMillis.milliseconds)
         backgroundReady = true
     }
 

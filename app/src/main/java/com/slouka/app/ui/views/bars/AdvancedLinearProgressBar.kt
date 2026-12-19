@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.slouka.app.ui.theme.LocalDynamicAnimations
 import kotlin.math.roundToInt
 
 private const val LoadingCycleMillis = 1750
@@ -124,8 +125,13 @@ private fun ProgressSegment(
     val filled by remember(progress) { derivedStateOf { progress.value > 0f } }
     LaunchedEffect(filled) { filledState.value = filled }
 
-    LaunchedEffect(shouldLoad) {
-        if (shouldLoad) {
+    val animated = LocalDynamicAnimations.current
+    LaunchedEffect(shouldLoad, animated) {
+        if (!animated) {
+            finishingLines = null
+            phase.snapTo(0f)
+            onLoadingChanged(false)
+        } else if (shouldLoad) {
             if (finishingLines != null) phase.snapTo(0f)
             finishingLines = null
             onLoadingChanged(true)
@@ -154,7 +160,7 @@ private fun ProgressSegment(
         Canvas(modifier.progressSemantics()) {
             if (size.width <= 0f || size.height <= 0f) return@Canvas
 
-            val time = phase.value
+            val time = if (animated) phase.value else LoadingCycleMillis / 2f
             val gap = (gapSize.toPx() + if (strokeCap == StrokeCap.Butt || size.height > size.width) {
                 0f
             } else {

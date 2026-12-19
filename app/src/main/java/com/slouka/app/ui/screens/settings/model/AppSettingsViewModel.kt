@@ -54,6 +54,8 @@ class AppSettingsViewModel @Inject internal constructor(
         }
     }
 
+    fun setAnimationsEnabled(enabled: Boolean) = this.repository.setAnimationsEnabled(enabled)
+
     fun setDynamicFlameEnabled(enabled: Boolean) = this.repository.setDynamicFlameEnabled(enabled)
 
     fun setAnimateFlameChanges(enabled: Boolean) = this.repository.setAnimateFlameChanges(enabled)

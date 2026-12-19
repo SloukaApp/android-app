@@ -9,7 +9,7 @@ import android.provider.Settings
 import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -42,6 +42,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.slouka.app.R
 import com.slouka.app.notifications.ReminderSettings
+import com.slouka.app.ui.animations.ExpansionMotion
 import com.slouka.app.ui.screens.settings.model.ReminderViewState
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.views.decos.AnimatedNotificationBell
@@ -75,30 +76,32 @@ internal fun NotificationSettings(
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
-    Column(Modifier.animateContentSize()) {
-        GroupedList(
-            count = if (enabled) 2 else 1,
-            title = stringResource(R.string.app_settings_notifications),
-            animateCorners = true
-        ) { index ->
-            if (index == 0) {
-                ListItem(
-                    headlineContent = {
-                        Column(Modifier.padding(vertical = 4.dp)) {
-                            Text(stringResource(R.string.reminder_daily))
-                            Text(
-                                stringResource(R.string.reminder_description),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    },
-                    leadingContent = { AnimatedNotificationBell(enabled, Modifier.size(28.dp)) },
-                    trailingContent = { Switch(checked = enabled, enabled = settings != null, onCheckedChange = null) },
-                    colors = GroupedListDefaults.itemColors(),
-                    modifier = Modifier.toggleable(enabled, enabled = settings != null, role = Role.Switch, onValueChange = toggle)
-                )
-            } else if (settings != null) {
+    Column {
+        GroupedListTitle(stringResource(R.string.app_settings_notifications))
+        GroupedListItem(index = 0, count = if (enabled) 2 else 1, animateCorners = true) {
+            ListItem(
+                headlineContent = {
+                    Column(Modifier.padding(vertical = 4.dp)) {
+                        Text(stringResource(R.string.reminder_daily))
+                        Text(
+                            stringResource(R.string.reminder_description),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                },
+                leadingContent = { AnimatedNotificationBell(enabled, Modifier.size(28.dp)) },
+                trailingContent = { Switch(checked = enabled, enabled = settings != null, onCheckedChange = null) },
+                colors = GroupedListDefaults.itemColors(),
+                modifier = Modifier.toggleable(enabled, enabled = settings != null, role = Role.Switch, onValueChange = toggle)
+            )
+        }
+        AnimatedVisibility(visible = enabled, enter = ExpansionMotion.enter, exit = ExpansionMotion.exit) {
+            if (settings != null) GroupedListItem(
+                index = 1,
+                count = 2,
+                modifier = Modifier.padding(top = GroupedListDefaults.itemGap)
+            ) {
                 val time = Calendar.getInstance().apply {
                     set(Calendar.HOUR_OF_DAY, settings.minutes / 60)
                     set(Calendar.MINUTE, settings.minutes % 60)
@@ -112,22 +115,24 @@ internal fun NotificationSettings(
                         else Text(DateFormat.getTimeFormat(context).format(time.time), color = MaterialTheme.colorScheme.primary)
                     },
                     colors = GroupedListDefaults.itemColors(),
-                    modifier = Modifier.clickable(enabled = !state.saving && seconds == 0) { picking = true }
+                    modifier = Modifier.clickable(enabled = enabled && !state.saving && seconds == 0) { picking = true }
                 )
             }
         }
-        if (enabled && !state.allowed) {
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.reminder_blocked)) },
-                leadingContent = { Icon(Icons.Rounded.WarningAmber, null, tint = MaterialTheme.colorScheme.error) },
-                colors = GroupedListDefaults.itemColors()
-            )
-            TextButton(onClick = {
-                val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                } else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))
-                context.startActivity(intent)
-            }) { Text(stringResource(R.string.reminder_open_settings)) }
+        AnimatedVisibility(visible = enabled && !state.allowed, enter = ExpansionMotion.enter, exit = ExpansionMotion.exit) {
+            Column {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.reminder_blocked)) },
+                    leadingContent = { Icon(Icons.Rounded.WarningAmber, null, tint = MaterialTheme.colorScheme.error) },
+                    colors = GroupedListDefaults.itemColors()
+                )
+                TextButton(onClick = {
+                    val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    } else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))
+                    context.startActivity(intent)
+                }) { Text(stringResource(R.string.reminder_open_settings)) }
+            }
         }
         state.error?.let {
             RetryErrorBanner(it, onRetry, modifier = Modifier.padding(top = 8.dp), enabled = !state.saving)

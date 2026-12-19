@@ -48,6 +48,11 @@ internal fun AnimatedLogoutIcon(
             else -> departure.animateTo(0f, tween(300))
         }
     }
+    LogoutIcon(modifier) { departure.value }
+}
+
+@Composable
+internal fun LogoutIcon(modifier: Modifier, departure: () -> Float) {
     val tint = MaterialTheme.colorScheme.primary
     val door = remember {
         Path().apply {
@@ -84,7 +89,7 @@ internal fun AnimatedLogoutIcon(
                 )
             }) {
                 drawPath(door, tint, style = stroke)
-                translate(left = departure.value) {
+                translate(left = departure()) {
                     drawPath(arrow, tint, style = stroke)
                 }
             }

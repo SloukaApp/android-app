@@ -71,15 +71,28 @@ internal fun GroupedList(
         if (title != null) GroupedListTitle(title)
         Column(verticalArrangement = Arrangement.spacedBy(GroupedListDefaults.itemGap)) {
             repeat(count) { index ->
-                Surface(
-                    modifier = Modifier.fillMaxWidth().then(itemModifier(index)),
-                    color = containerColor,
-                    shape = if (animateCorners) GroupedListDefaults.animatedItemShape(index, count)
-                    else GroupedListDefaults.itemShape(index, count)
-                ) {
+                GroupedListItem(index, count, itemModifier(index), containerColor, animateCorners) {
                     content(index)
                 }
             }
         }
     }
+}
+
+@Composable
+internal fun GroupedListItem(
+    index: Int,
+    count: Int,
+    modifier: Modifier = Modifier,
+    containerColor: Color = GroupedListDefaults.containerColor(),
+    animateCorners: Boolean = false,
+    content: @Composable () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().then(modifier),
+        color = containerColor,
+        shape = if (animateCorners) GroupedListDefaults.animatedItemShape(index, count)
+        else GroupedListDefaults.itemShape(index, count),
+        content = content
+    )
 }

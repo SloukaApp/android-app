@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.slouka.app.ui.theme.LocalDynamicAnimations
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -31,6 +32,7 @@ internal fun PredictiveBackAnimation(
     onRestored: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
+    val animated by rememberUpdatedState(LocalDynamicAnimations.current)
     val canRestore by rememberUpdatedState(enabled)
     val dismiss by rememberUpdatedState(onDismiss)
     val start by rememberUpdatedState(onStarted)
@@ -51,6 +53,7 @@ internal fun PredictiveBackAnimation(
             }
 
             override fun handleOnBackProgressed(backEvent: BackEventCompat) {
+                if (!animated) return
                 this.motion?.cancel()
                 val previewEnd = minOf(this.initialProgress, 1f - PredictiveBackPreviewFraction)
                 // The system already animates button progress with a spring.

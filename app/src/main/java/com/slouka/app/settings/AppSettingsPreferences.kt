@@ -5,6 +5,7 @@ import androidx.core.content.edit
 
 internal object AppSettingsPreferences {
     const val LANGUAGE = "app_language"
+    const val ANIMATIONS_ENABLED = "animations_enabled"
     const val DYNAMIC_FLAME_ENABLED = "dynamic_flame_enabled"
     const val ANIMATE_FLAME_CHANGES = "animate_flame_changes"
     private const val LEGACY_FLAME_MODE = "flame_mode"

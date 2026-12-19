@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -46,6 +44,7 @@ import com.slouka.app.ui.theme.selectionLabel
 import com.slouka.app.ui.views.buttons.PrimaryButtonLabel
 import com.slouka.app.ui.views.cards.WordCardAnchor
 import com.slouka.app.ui.views.cards.wordCardAnchor
+import com.slouka.app.ui.views.decos.ExpansionArrow
 import com.slouka.app.ui.views.errors.ErrorPlaceholder
 
 private val PracticeHomeShape = RoundedCornerShape(24.dp)
@@ -61,7 +60,8 @@ internal fun PracticeHomeCard(
     onRetryDecks: () -> Unit,
     onAnchorChanged: (WordCardAnchor?) -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    deckPickerOpen: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
     val deck = state.deck
@@ -93,7 +93,7 @@ internal fun PracticeHomeCard(
             } else {
                 OutlinedButton(onClick = onChooseDeck, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
                     Text(deck.name, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Icon(Icons.Rounded.ExpandMore, contentDescription = stringResource(R.string.decks_choose))
+                    ExpansionArrow(deckPickerOpen, contentDescription = stringResource(R.string.decks_choose))
                 }
                 Text(
                     stringResource(R.string.practice_counts, deck.cardCounts.due, deck.cardCounts.new),

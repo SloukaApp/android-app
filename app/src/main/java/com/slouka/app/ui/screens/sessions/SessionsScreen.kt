@@ -2,6 +2,7 @@ package com.slouka.app.ui.screens.sessions
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -39,6 +40,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.slouka.app.R
 import com.slouka.app.ui.adaptive.centeredWidth
+import com.slouka.app.ui.hints.FeatureHint
+import com.slouka.app.ui.hints.InlineHint
 import com.slouka.app.ui.screens.account.AccountNavigationGuard
 import com.slouka.app.ui.screens.sessions.model.SessionsViewEffect
 import com.slouka.app.ui.screens.sessions.model.SessionsViewEvent
@@ -89,7 +92,7 @@ fun SessionsScreen(state: SessionsViewState, event: (SessionsViewEvent) -> Unit,
                 verticalArrangement = Arrangement.spacedBy(GroupedListDefaults.itemGap)
             ) {
                 items(currentSessions, key = { it.id }) { session ->
-                    Box(Modifier.padding(bottom = 16.dp - GroupedListDefaults.itemGap)) {
+                    Column(Modifier.padding(bottom = 16.dp - GroupedListDefaults.itemGap)) {
                         SessionCard(
                             session = session,
                             shape = GroupedListDefaults.itemShape(0, 1),
@@ -99,6 +102,13 @@ fun SessionsScreen(state: SessionsViewState, event: (SessionsViewEvent) -> Unit,
                             enabled = state.canSignOutAll,
                             onTerminate = {}
                         )
+                        if (otherSessions.isNotEmpty()) {
+                            InlineHint(
+                                FeatureHint.SESSION_SWIPE,
+                                Modifier.padding(top = 12.dp),
+                                enabled = state.canSignOutAll && state.expandedId == null
+                            )
+                        }
                     }
                 }
                 itemsIndexed(otherSessions, key = { _, session -> session.id }) { index, session ->
@@ -109,7 +119,6 @@ fun SessionsScreen(state: SessionsViewState, event: (SessionsViewEvent) -> Unit,
                             terminating = session.id in state.terminatingIds,
                             expanded = state.expandedId == session.id,
                             onToggle = { event(SessionsViewEvent.ToggleDetails(session.id)) },
-                            showSwipeHint = index == 0 && state.canSignOutAll && state.expandedId == null,
                             enabled = !state.isSigningOutAll && !state.isSignOutAllConfirmationOpen,
                             onTerminate = { event(SessionsViewEvent.TerminateSession(session.id)) }
                         )

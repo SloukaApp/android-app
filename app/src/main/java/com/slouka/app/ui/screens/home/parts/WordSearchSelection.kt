@@ -166,7 +166,6 @@ internal fun WordSearchSelection(
             val result = search.results[index]
             WordSearchCard(
                 result = result,
-                showSwipeHint = index == search.selectedIndex && search.results.size > 1 && canDrag && !search.isLoading,
                 maxHeight = maxCardHeight,
                 onAdd = if (index == search.selectedIndex && canDrag) {
                     { anchor -> if (dragOffset == 0f) onAdd(result, anchor) }

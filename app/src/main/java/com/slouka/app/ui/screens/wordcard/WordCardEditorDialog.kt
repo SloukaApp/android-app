@@ -28,13 +28,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -97,8 +94,11 @@ import com.slouka.app.ui.screens.wordcard.model.WordCardEditorViewEvent
 import com.slouka.app.ui.screens.wordcard.model.WordCardEditorViewState
 import com.slouka.app.ui.screens.wordcard.model.WordCardField
 import com.slouka.app.ui.theme.SloukaTheme
+import com.slouka.app.ui.views.buttons.EditorCloseButton
 import com.slouka.app.ui.views.buttons.PrimaryButtonLabel
+import com.slouka.app.ui.views.buttons.creationReveal
 import com.slouka.app.ui.views.cards.WordCardAnchor
+import com.slouka.app.ui.views.decos.ExpansionArrow
 import com.slouka.app.ui.views.errors.rememberRetrySeconds
 import com.slouka.app.ui.views.errors.retryLabel
 import com.slouka.app.ui.views.snackbars.SlidingSnackbarHost
@@ -184,8 +184,8 @@ internal fun WordCardEditorDialog(
                 }
             },
             shape = anchor?.shape ?: RoundedCornerShape(0.dp),
-            container = anchor?.color ?: colors.background,
-            containerAlpha = { if (creationMotion != null) 1f else (it * 6f).coerceAtMost(1f) }
+            container = if (creationMotion != null) colors.background else anchor?.color ?: colors.background,
+            containerAlpha = { if (creationMotion != null) creationReveal(it) else (it * 6f).coerceAtMost(1f) }
         ) {
             Box(
                 Modifier.fillMaxSize().trackOnboardingInput()
@@ -231,8 +231,8 @@ private fun WordCardEditor(
                     Text(stringResource(if (state.isEditing) R.string.word_card_editor_edit else R.string.word_card_editor_add))
                 },
                 navigationIcon = {
-                    IconButton(onClick = { onEvent(WordCardEditorViewEvent.Dismiss) }, enabled = !state.isSaving) {
-                        Icon(Icons.Rounded.Close, stringResource(R.string.word_card_editor_close))
+                    EditorCloseButton(R.string.word_card_editor_close, enabled = !state.isSaving) {
+                        onEvent(WordCardEditorViewEvent.Dismiss)
                     }
                 }
             )
@@ -317,7 +317,7 @@ private fun WordCardEditorActions(
                     if (state.isLoadingDecks && state.deck == null) {
                         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     } else if (!state.isEditing) {
-                        Icon(Icons.Rounded.ExpandMore, contentDescription = null)
+                        ExpansionArrow(state.isDeckPickerOpen)
                     }
                 },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent)

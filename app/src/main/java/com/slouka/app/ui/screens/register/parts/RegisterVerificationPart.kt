@@ -47,6 +47,7 @@ import com.slouka.app.R
 import com.slouka.app.ui.adaptive.compactInputMode
 import com.slouka.app.ui.adaptive.currentAppWindowInfo
 import com.slouka.app.ui.animations.VerificationEnvelope
+import com.slouka.app.ui.animations.animationDelay
 import com.slouka.app.ui.animations.rememberInvalidInputFeedback
 import com.slouka.app.ui.screens.register.model.EnvelopeReplacement
 import com.slouka.app.ui.screens.register.model.RegisterViewEvent
@@ -56,7 +57,6 @@ import com.slouka.app.ui.views.fields.OtpCodeField
 import com.slouka.app.ui.views.forms.authFormAlignment
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.delay
 
 @Composable
 fun RegisterVerificationPart(
@@ -99,7 +99,7 @@ fun RegisterVerificationPart(
         if (!showStamp) return@LaunchedEffect
 
         stampImpression.animateTo(1f, tween(220))
-        delay(650.milliseconds)
+        animationDelay(650.milliseconds)
         dismissal.animateTo(1f, tween(320, easing = FastOutSlowInEasing))
         onEvent(RegisterViewEvent.VerificationEnvelopeDismissed)
     }

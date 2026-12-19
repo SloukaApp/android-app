@@ -1,5 +1,6 @@
 package com.slouka.app.ui.screens.about
 
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,7 +52,7 @@ internal fun DeveloperTools() {
     val hints = LocalHints.current
     var flame by remember { mutableStateOf(FlameMode.REST) }
     var streak by remember { mutableStateOf(false) }
-    var unroll by remember { mutableStateOf(false) }
+    val unroll = remember { MutableTransitionState(false) }
 
     GroupedList(1, title = stringResource(R.string.debug_tools)) {
         Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -60,7 +61,9 @@ internal fun DeveloperTools() {
                 AnimatedFlame(flame, Modifier.size(32.dp))
                 Text(stringResource(R.string.debug_flame))
             }
-            TextButton(onClick = { unroll = !unroll }) { Text(stringResource(R.string.debug_unroll)) }
+            TextButton(onClick = { unroll.targetState = !unroll.targetState }) {
+                Text(stringResource(R.string.debug_unroll))
+            }
             UnrollCardAnimation(unroll, Modifier.fillMaxWidth()) {
                 Card(Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.app_name), Modifier.padding(36.dp), style = MaterialTheme.typography.headlineMedium)

@@ -28,14 +28,15 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.os.ConfigurationCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -51,22 +52,29 @@ import com.slouka.app.ui.screens.activity.model.ActivityViewState
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.theme.emphasized
 import com.slouka.app.ui.theme.tabular
+import com.slouka.app.ui.views.cards.WordCardAnchor
+import com.slouka.app.ui.views.dialogs.RevealingDialog
 import com.slouka.app.ui.views.errors.ErrorPlaceholder
 import java.util.Locale
 
 @Composable
-internal fun ActivityDialog(onDismiss: () -> Unit, viewModel: ActivityViewModel = hiltViewModel()) {
+internal fun ActivityDialog(
+    anchor: WordCardAnchor?,
+    onClosed: () -> Unit,
+    viewModel: ActivityViewModel = hiltViewModel()
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel) { viewModel.onEvent(ActivityViewEvent.OPENED) }
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            dismissOnClickOutside = false,
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
-        )
-    ) {
-        ActivityScreen(state, onDismiss, viewModel::onEvent)
+    var closing by rememberSaveable { mutableStateOf(false) }
+    val dismiss = { closing = true }
+    var opened by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(viewModel) {
+        if (!opened || state.summary == null) viewModel.onEvent(ActivityViewEvent.OPENED)
+        opened = true
+    }
+    RevealingDialog(anchor, closing, onDismiss = dismiss, onClosed = onClosed) { appearance, enabled ->
+        ActivityScreen(state, dismiss, modifier = appearance, enabled = enabled) { event ->
+            if (enabled) viewModel.onEvent(event)
+        }
     }
 }
 
@@ -76,11 +84,17 @@ internal fun activityLocale(): Locale =
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ActivityScreen(state: ActivityViewState, onDismiss: () -> Unit, onEvent: (ActivityViewEvent) -> Unit) {
+private fun ActivityScreen(
+    state: ActivityViewState,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onEvent: (ActivityViewEvent) -> Unit
+) {
     val locale = activityLocale()
     val window = currentAppWindowInfo()
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.activity_title)) },
@@ -105,7 +119,7 @@ private fun ActivityScreen(state: ActivityViewState, onDismiss: () -> Unit, onEv
                         ActivityTimezone(state)
                     }
                     Column(Modifier.weight(0.56f)) {
-                        ActivityCalendarSheet(state, locale, onEvent)
+                        ActivityCalendarSheet(state, locale, onEvent, enabled)
                     }
                 }
             } else {
@@ -114,7 +128,7 @@ private fun ActivityScreen(state: ActivityViewState, onDismiss: () -> Unit, onEv
                     if (state.month == null) {
                         ActivityStatus(state) { onEvent(ActivityViewEvent.RETRY) }
                     } else {
-                        ActivityCalendarSheet(state, locale, onEvent)
+                        ActivityCalendarSheet(state, locale, onEvent, enabled)
                         ActivityTimezone(state)
                     }
                 }

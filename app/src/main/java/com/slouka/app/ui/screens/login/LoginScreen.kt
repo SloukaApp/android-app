@@ -7,9 +7,6 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -59,8 +56,10 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.slouka.app.R
 import com.slouka.app.account.validation.FormField
 import com.slouka.app.ui.adaptive.keepFieldVisible
+import com.slouka.app.ui.animations.animationDelay
 import com.slouka.app.ui.animations.authPanelProgress
 import com.slouka.app.ui.animations.passwordResetBounds
+import com.slouka.app.ui.animations.registrationBounds
 import com.slouka.app.ui.animations.rememberInvalidInputFeedback
 import com.slouka.app.ui.screens.login.model.LoginViewEffect
 import com.slouka.app.ui.screens.login.model.LoginViewEvent
@@ -78,7 +77,6 @@ import com.slouka.app.ui.views.forms.AuthScaffold
 import com.slouka.app.ui.views.snackbars.SlidingSnackbarHost
 import com.slouka.app.ui.views.snackbars.SuccessSnackbarVisuals
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -124,9 +122,9 @@ fun SharedTransitionScope.LoginScreen(
         if (skipIntro) return@LaunchedEffect
 
         clubCardVisibility = true
-        delay(400.milliseconds)
+        animationDelay(400.milliseconds)
         showTopBarBackground = true
-        delay(600.milliseconds)
+        animationDelay(600.milliseconds)
         loginButtonVisibility = true
     }
 
@@ -249,15 +247,7 @@ fun SharedTransitionScope.LoginScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 10.dp)
-                    .sharedBounds(
-                        sharedContentState = rememberSharedContentState(key = "register_container"),
-                        animatedVisibilityScope = visibilityScope,
-                        enter = fadeIn(tween(500)),
-                        exit = fadeOut(tween(500)),
-                        boundsTransform = { _, _ -> tween(500) },
-                        resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
-                        clipInOverlayDuringTransition = OverlayClip(RoundedCornerShape(50))
-                    ),
+                    .then(registrationBounds(visibilityScope, RoundedCornerShape(50))),
                 enabled = canEdit
             ) {
                 Text(stringResource(R.string.login_create_account))

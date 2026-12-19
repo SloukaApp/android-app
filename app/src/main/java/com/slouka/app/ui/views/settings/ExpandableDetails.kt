@@ -1,8 +1,8 @@
 package com.slouka.app.ui.views.settings
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,18 +14,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -34,6 +30,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.os.ConfigurationCompat
 import com.slouka.app.R
+import com.slouka.app.ui.animations.ExpansionMotion
+import com.slouka.app.ui.views.decos.ExpansionArrow
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -52,10 +50,10 @@ internal fun ExpandableDetails(
     details: @Composable ColumnScope.() -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    val rotation by animateFloatAsState(if (expanded) 180f else 0f, tween(220), label = "details_arrow")
-    Column(Modifier.fillMaxWidth().animateContentSize(tween(220))) {
+    val duration = if (expanded) ExpansionMotion.ExpandMillis else ExpansionMotion.CollapseMillis
+    Column(Modifier.fillMaxWidth()) {
         Row(
-            modifier = headerModifier.fillMaxWidth().clickable(
+            modifier = headerModifier.fillMaxWidth().animateContentSize(tween(duration)).clickable(
                 enabled = enabled,
                 role = Role.Button,
                 onClickLabel = stringResource(if (expanded) R.string.details_hide else R.string.details_show),
@@ -71,10 +69,7 @@ internal fun ExpandableDetails(
                         title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium,
                         maxLines = if (expanded) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis
                     )
-                    Icon(
-                        Icons.Rounded.KeyboardArrowDown, contentDescription = null,
-                        modifier = Modifier.size(20.dp).rotate(rotation), tint = colors.onSurfaceVariant
-                    )
+                    ExpansionArrow(expanded, modifier = Modifier.size(20.dp), tint = colors.onSurfaceVariant)
                 }
                 if (subtitle != null) Text(
                     subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
@@ -83,9 +78,10 @@ internal fun ExpandableDetails(
             }
             action?.invoke()
         }
-        if (expanded) {
+        AnimatedVisibility(visible = expanded, enter = ExpansionMotion.enter, exit = ExpansionMotion.exit) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                modifier = Modifier.fillMaxWidth().animateContentSize(tween(duration))
+                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 HorizontalDivider(color = colors.outlineVariant)

@@ -30,9 +30,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Sort
-import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.TabletAndroid
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -57,7 +55,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -76,6 +73,7 @@ import com.slouka.app.ui.adaptive.actionViewport
 import com.slouka.app.ui.adaptive.centeredWidth
 import com.slouka.app.ui.adaptive.compactInputMode
 import com.slouka.app.ui.adaptive.currentAppWindowInfo
+import com.slouka.app.ui.adaptive.currentDeviceIcon
 import com.slouka.app.ui.screens.account.AccountNavigationGuard
 import com.slouka.app.ui.screens.account.timezone.model.TimezoneOption
 import com.slouka.app.ui.screens.account.timezone.model.TimezoneSort
@@ -323,12 +321,7 @@ private fun TimezoneRow(
         headlineContent = { Text(timezone.name) },
         leadingContent = if (timezone.isDevice) {
             {
-                val tablet = LocalConfiguration.current.smallestScreenWidthDp >= 600
-                Icon(
-                    if (tablet) Icons.Rounded.TabletAndroid else Icons.Rounded.PhoneAndroid,
-                    contentDescription = null,
-                    tint = colors.primary
-                )
+                Icon(currentDeviceIcon(), contentDescription = null, tint = colors.primary)
             }
         } else null,
         supportingContent = if (timezone.isDevice) {

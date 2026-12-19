@@ -7,7 +7,10 @@ data class HomeViewState(
     val dynamicFlameEnabled: Boolean = true,
     val animateFlameChanges: Boolean = true,
     val streak: StreakViewState = StreakViewState(),
-    val isActivityOpen: Boolean = false,
+    val activitySource: ActivitySource? = null,
     val accountEmail: String? = null,
     val accountMenu: HomeAccountMenuState = HomeAccountMenuState()
-)
+) {
+    val isActivityOpen: Boolean
+        get() = this.activitySource != null
+}

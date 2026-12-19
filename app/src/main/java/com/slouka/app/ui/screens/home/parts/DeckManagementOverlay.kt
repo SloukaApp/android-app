@@ -21,7 +21,7 @@ internal fun DeckManagementOverlay(
 ) {
     val editor = state.editor?.takeIf { it.isEditing }
     val deletion = state.deckDeletion
-    val focused = state.menuDeckId != null || editor != null || deletion != null
+    val focused = state.menuDeckId != null || editor != null
     CardMenuScrim(visible = focused, onDismiss = { onEvent(DecksViewEvent.DismissMenu) }) { outline, origin ->
         if (anchor != null) {
             val radius = CornerRadius(DeckCardShape.topStart.toPx(size, this))

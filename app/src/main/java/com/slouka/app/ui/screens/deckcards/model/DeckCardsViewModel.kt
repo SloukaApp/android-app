@@ -16,6 +16,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -254,6 +255,10 @@ internal class DeckCardsViewModel @Inject constructor(
                 val error = failure.errorState(R.string.deck_cards_error_load)
                 mViewState.update { it.copy(isLoading = false, loadError = error) }
                 return@launch
+            }
+            // Room publishes the saved rows independently of the HTTP response.
+            if (offset == 0L && page.cards.isNotEmpty()) {
+                state.first { it.deckId != deckId || it.cards.isNotEmpty() }
             }
             val nextOffset = (page.offset + page.cards.size).takeIf {
                 page.cards.isNotEmpty() && it > offset && it < page.total

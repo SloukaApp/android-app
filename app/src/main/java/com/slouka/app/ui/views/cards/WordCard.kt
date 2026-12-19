@@ -1,12 +1,8 @@
 package com.slouka.app.ui.views.cards
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,11 +12,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -35,8 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -44,9 +36,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slouka.app.R
+import com.slouka.app.ui.animations.ExpansionMotion
 import com.slouka.app.ui.theme.dictionaryCaption
 import com.slouka.app.ui.theme.emphasized
 import com.slouka.app.ui.theme.headword
+import com.slouka.app.ui.views.decos.ExpansionArrow
 import com.slouka.app.ui.views.fadeScrollEdges
 import com.slouka.app.words.WordMeaning
 
@@ -145,10 +139,7 @@ internal fun WordCardContent(
 @Composable
 private fun WordCardMeaningsButton(expanded: Boolean, count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
     TextButton(onClick = onClick, modifier = modifier) {
-        Icon(
-            if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
-            contentDescription = null
-        )
+        ExpansionArrow(expanded)
         Text(
             if (expanded) stringResource(R.string.home_search_hide_meanings)
             else pluralStringResource(R.plurals.home_search_show_more_meanings, count, count)
@@ -169,8 +160,8 @@ private fun WordCardMeanings(meanings: List<WordMeaning>, expanded: Boolean, con
         NumberedMeaning(number = 1, meaning = meanings.first(), numberColor = numberColor)
         AnimatedVisibility(
             visible = expanded,
-            enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
-            exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut()
+            enter = ExpansionMotion.enter,
+            exit = ExpansionMotion.exit
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 meanings.drop(1).forEachIndexed { index, meaning ->

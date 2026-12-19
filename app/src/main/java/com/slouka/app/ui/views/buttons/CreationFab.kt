@@ -37,9 +37,11 @@ internal fun rememberCreationMotion(active: Boolean, hasAnchor: Boolean): Animat
     return remember { Animatable(if (hasAnchor) 0f else 1f) }
 }
 
+internal fun creationReveal(progress: Float): Float = (progress / 0.22f).coerceIn(0f, 1f)
+
 internal fun Modifier.creationSource(reveal: State<Float>?): Modifier = this.graphicsLayer {
-    // Keep the return bounds measured while the dialog draws the moving container.
-    alpha = if (reveal != null && reveal.value > 0f) 0f else 1f
+    // Let the real button, including its label, show through the moving surface.
+    alpha = 1f - creationReveal(reveal?.value ?: 0f)
 }
 
 @Composable

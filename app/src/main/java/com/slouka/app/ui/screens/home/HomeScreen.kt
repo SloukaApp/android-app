@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -86,6 +87,7 @@ import com.slouka.app.ui.screens.deckcards.DeckWordMenuOverlay
 import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewEffect
 import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewEvent
 import com.slouka.app.ui.screens.deckcards.model.DeckCardsViewModel
+import com.slouka.app.ui.screens.home.model.ActivitySource
 import com.slouka.app.ui.screens.home.model.DecksViewEffect
 import com.slouka.app.ui.screens.home.model.DecksViewEvent
 import com.slouka.app.ui.screens.home.model.DecksViewModel
@@ -128,10 +130,12 @@ import com.slouka.app.ui.screens.wordcard.model.WordCardDeck
 import com.slouka.app.ui.screens.wordcard.model.WordCardEditorSource
 import com.slouka.app.ui.screens.wordcard.model.WordCardEditorViewEvent
 import com.slouka.app.ui.screens.wordcard.model.WordCardEditorViewModel
+import com.slouka.app.ui.theme.LocalDynamicAnimations
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.views.buttons.rememberCreationMotion
 import com.slouka.app.ui.views.cards.DeckPickerSheet
 import com.slouka.app.ui.views.cards.WordCardAnchor
+import com.slouka.app.ui.views.cards.wordCardAnchor
 import com.slouka.app.ui.views.decos.FlameMode
 import com.slouka.app.ui.views.decos.MemberAvatar
 import com.slouka.app.words.WordSearchResult
@@ -171,6 +175,7 @@ private fun HomeScreen(
     isReturningDeck: Boolean = false,
     isReturningPage: Boolean = false,
     canCelebrateStreak: Boolean = true,
+    onStreakAnchorChanged: (WordCardAnchor?) -> Unit = {},
     pageTransition: Transition<HomePage> = updateTransition(state.page, label = "home_page"),
     onPageBack: () -> Unit = {},
     onAddWord: (WordSearchResult, WordCardAnchor?) -> Unit = { _, _ -> },
@@ -203,7 +208,13 @@ private fun HomeScreen(
     var rootOrigin by remember { mutableStateOf(Offset.Unspecified) }
     var streakOrigin by remember(showsStreak) { mutableStateOf(Offset.Unspecified) }
     var streakLabelCenter by remember(showsStreak) { mutableStateOf(Offset.Unspecified) }
-    val previousStreak = state.streak.previousDays
+    val animated = LocalDynamicAnimations.current
+    val previousStreak = state.streak.previousDays.takeIf { animated }
+    if (!animated && state.streak.previousDays != null) {
+        LaunchedEffect(state.streak.days) {
+            event(HomeViewEvent.StreakCelebrationFinished(state.streak.days))
+        }
+    }
     val celebrating = previousStreak != null && canCelebrateStreak && ready && isInteractive &&
         !isReturningPage && !state.accountMenu.isOpen && showsStreak && rootOrigin.isSpecified &&
         streakOrigin.isSpecified && streakLabelCenter.isSpecified
@@ -291,19 +302,23 @@ private fun HomeScreen(
                 } else {
                     val mode = when {
                         !streakBurning -> FlameMode.REST
-                        state.dynamicFlameEnabled -> FlameMode.BURNING
+                        animated && state.dynamicFlameEnabled -> FlameMode.BURNING
                         else -> FlameMode.BURNING_STATIC
                     }
+                    val streakColor = MaterialTheme.colorScheme.surface
                     StreakIndicator(
                         days = streakDays,
                         mode = mode,
-                        animateStateChanges = state.animateFlameChanges,
+                        animateStateChanges = animated && state.animateFlameChanges,
                         ignite = streakIgnited,
                         onClick = if (controlsEnabled && canCelebrateStreak && !celebrating &&
                             !state.accountMenu.isOpen && !state.isActivityOpen
-                        ) { { event(HomeViewEvent.OpenActivity) } } else null,
+                        ) { { event(HomeViewEvent.OpenActivity(ActivitySource.STREAK)) } } else null,
                         modifier = topReveal.padding(start = 12.dp).onboardingTarget(OnboardingTarget.STREAK)
-                            .onGloballyPositioned { streakOrigin = it.localToScreen(Offset.Zero) }
+                            .onGloballyPositioned {
+                                streakOrigin = it.localToScreen(Offset.Zero)
+                                onStreakAnchorChanged(it.wordCardAnchor(streakColor, RoundedCornerShape(50)))
+                            }
                             .drawWithContent {
                                 if (celebrating) {
                                     streakLayer.record { this@drawWithContent.drawContent() }
@@ -449,6 +464,8 @@ fun HomeScreenRoot(
     val decksState by decksViewModel.state.collectAsStateWithLifecycle()
     val practiceViewModel: PracticeViewModel = hiltViewModel()
     val practiceState by practiceViewModel.state.collectAsStateWithLifecycle()
+    var streakAnchor by remember { mutableStateOf<WordCardAnchor?>(null) }
+    var activityCardAnchor by remember { mutableStateOf<WordCardAnchor?>(null) }
     var practiceAnchor by remember { mutableStateOf<WordCardAnchor?>(null) }
     var practicePickerOpen by rememberSaveable { mutableStateOf(false) }
     val deckCardsViewModel: DeckCardsViewModel = hiltViewModel()
@@ -730,6 +747,7 @@ fun HomeScreenRoot(
         isReturningDeck = returningDeck != null,
         isReturningPage = returningTo != null,
         canCelebrateStreak = !pendingPractice && listHintsEnabled,
+        onStreakAnchorChanged = { streakAnchor = it },
         pageTransition = pageTransition,
         onPageBack = { goBackFromPage() },
         searchEditorOpen = pageEnabled && cardEditorState?.source == WordCardEditorSource.SEARCH,
@@ -764,8 +782,9 @@ fun HomeScreenRoot(
                 state = activity,
                 enabled = enabled && homeEnabled && !hasPageModal && !searchVisible && !state.isActivityOpen &&
                     state.streak.previousDays == null && !state.accountMenu.isOpen,
-                onClick = { viewModel.onEvent(HomeViewEvent.OpenActivity) },
-                onRetry = viewModel::loadStreak
+                onClick = { viewModel.onEvent(HomeViewEvent.OpenActivity(ActivitySource.CARD)) },
+                onRetry = viewModel::loadStreak,
+                onAnchorChanged = { activityCardAnchor = it }
             )
         },
         practiceContent = { enabled ->
@@ -774,6 +793,7 @@ fun HomeScreenRoot(
                 isLoadingDecks = decksState.isLoading,
                 deckLoadError = decksState.failure,
                 onEvent = practiceViewModel::onEvent,
+                deckPickerOpen = practicePickerOpen,
                 onChooseDeck = { practicePickerOpen = true },
                 onRetryDecks = { decksViewModel.onEvent(DecksViewEvent.RetryLoading) },
                 onAnchorChanged = { practiceAnchor = it },
@@ -798,7 +818,7 @@ fun HomeScreenRoot(
         cardsOverlay = {
             val editingFromMenu = cardEditorState != null && cardEditorAnchor != null && cardEditorAnchor === cardMenuAnchor
             DeckWordMenuOverlay(
-                visible = deckCardsState.menuCardId != null || deckCardsState.cardDeletion != null ||
+                visible = deckCardsState.menuCardId != null ||
                     deckCardsState.openedCard?.opensEditor == true || editingFromMenu,
                 anchor = cardMenuAnchor,
                 onDismiss = { deckCardsViewModel.onEvent(DeckCardsViewEvent.DismissCardMenu) }
@@ -908,8 +928,12 @@ fun HomeScreenRoot(
             practiceViewModel.onEvent(event)
         }
     }
-    if (pageEnabled && state.isActivityOpen) {
-        ActivityDialog(onDismiss = {
+    if (pageEnabled) state.activitySource?.let { source ->
+        val anchor = when (source) {
+            ActivitySource.STREAK -> streakAnchor
+            ActivitySource.CARD -> activityCardAnchor
+        }
+        ActivityDialog(anchor, onClosed = {
             viewModel.onEvent(HomeViewEvent.DismissActivity)
             if (tour?.step == OnboardingStep.STREAK) tour.dispatch(OnboardingViewEvent.Next)
         })

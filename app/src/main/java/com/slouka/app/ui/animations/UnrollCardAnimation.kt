@@ -5,6 +5,7 @@ import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
@@ -36,14 +37,14 @@ import kotlin.math.sqrt
 
 @Composable
 fun UnrollCardAnimation(
-    visible: Boolean,
+    visibleState: MutableTransitionState<Boolean>,
     modifier: Modifier = Modifier,
     rollInset: Dp = 0.dp,
     rollColor: Color = CardDefaults.cardColors().containerColor,
     content: @Composable () -> Unit
 ) {
     AnimatedVisibility(
-        visible = visible,
+        visibleState = visibleState,
         enter = EnterTransition.None,
         exit = ExitTransition.None,
         modifier = modifier

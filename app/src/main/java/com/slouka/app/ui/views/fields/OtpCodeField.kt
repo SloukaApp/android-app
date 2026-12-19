@@ -28,8 +28,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slouka.app.ui.adaptive.keepFieldVisible
+import com.slouka.app.ui.animations.animationDelay
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.delay
 
 @Composable
 fun OtpCodeField(
@@ -108,7 +108,7 @@ private fun CharView(
 
     LaunchedEffect(animate) {
         if (!animate) return@LaunchedEffect
-        delay((index * 100L).milliseconds)
+        animationDelay((index * 100L).milliseconds)
         appearAnim.animateTo(
             targetValue = 1f,
             animationSpec = spring(

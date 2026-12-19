@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.slouka.app.R
+import com.slouka.app.ui.theme.LocalDynamicAnimations
 
 @Composable
 internal fun ErrorRetryAction(
@@ -35,8 +36,11 @@ internal fun ErrorRetryAction(
     deadlineMillis: Long? = null,
     durationMillis: Long = 0L
 ) {
-    val remaining = remember(deadlineMillis) { mutableFloatStateOf(remainingFraction(deadlineMillis, durationMillis)) }
-    LaunchedEffect(deadlineMillis) {
+    val animated = LocalDynamicAnimations.current
+    val remaining = remember(deadlineMillis, durationMillis, animated) {
+        mutableFloatStateOf(if (animated) remainingFraction(deadlineMillis, durationMillis) else 0f)
+    }
+    LaunchedEffect(remaining) {
         while (remaining.floatValue > 0f) {
             withFrameNanos { remaining.floatValue = remainingFraction(deadlineMillis, durationMillis) }
         }

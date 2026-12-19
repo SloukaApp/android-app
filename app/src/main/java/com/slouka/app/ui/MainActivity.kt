@@ -17,12 +17,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.slouka.app.notifications.ReminderNotifications
 import com.slouka.app.settings.AppLanguage
 import com.slouka.app.settings.AppLanguagePreferences
 import com.slouka.app.settings.AppSettingsRepository
+import com.slouka.app.ui.animations.AppMotionScale
 import com.slouka.app.ui.navigation.HomeRoute
 import com.slouka.app.ui.navigation.LoginRoute
 import com.slouka.app.ui.navigation.SharedDeckLink
@@ -63,9 +65,15 @@ class LoginActivity : ComponentActivity() {
             }
         }
         enableEdgeToEdge()
-        setContent {
-            SloukaTheme {
-                val viewModel = this.startupViewModel
+        val viewModel = this.startupViewModel
+        val motion = AppMotionScale(contentResolver, viewModel.settings.value.animationsEnabled)
+        lifecycle.addObserver(motion)
+        lifecycleScope.launch {
+            viewModel.settings.collect { motion.enabled = it.animationsEnabled }
+        }
+        val parent = window.decorView.createLifecycleAwareWindowRecomposer(motion, lifecycle)
+        setContent(parent = parent) {
+            SloukaTheme(dynamicAnimations = motion.scaleFactor > 0f) {
                 val state by viewModel.state.collectAsStateWithLifecycle()
                 val pendingSharedDeck by viewModel.pendingSharedDeck.collectAsStateWithLifecycle()
                 val pendingPractice by viewModel.pendingPractice.collectAsStateWithLifecycle()

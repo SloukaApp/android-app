@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Devices
-import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -46,8 +45,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.slouka.app.R
 import com.slouka.app.account.session.AccountSession
+import com.slouka.app.ui.adaptive.currentDeviceIcon
 import com.slouka.app.ui.hints.FeatureHint
-import com.slouka.app.ui.hints.HintAnchor
 import com.slouka.app.ui.hints.LocalHints
 import com.slouka.app.ui.views.settings.DetailValue
 import com.slouka.app.ui.views.settings.ExpandableDetails
@@ -67,7 +66,6 @@ internal fun SessionCard(
     expanded: Boolean,
     onToggle: () -> Unit,
     enabled: Boolean = true,
-    showSwipeHint: Boolean = false,
     onTerminate: () -> Unit
 ) {
     val hints = LocalHints.current
@@ -213,7 +211,7 @@ internal fun SessionCard(
                     if (session.isCurrent) R.string.sessions_current_last_authorized else R.string.sessions_last_authorized,
                     lastAuthorized
                 ),
-                icon = if (session.isCurrent) Icons.Rounded.Smartphone else Icons.Rounded.Devices,
+                icon = if (session.isCurrent) currentDeviceIcon() else Icons.Rounded.Devices,
                 expanded = expanded,
                 enabled = interactive,
                 onToggle = onToggle,
@@ -250,9 +248,6 @@ internal fun SessionCard(
                 session.createdAt?.let { DetailValue(R.string.sessions_created_at, localDateTime(it)) }
                 DetailValue(R.string.sessions_device_id, session.id, selectable = true)
             }
-        }
-        if (showSwipeHint && canDismiss && offset == 0f) {
-            HintAnchor(FeatureHint.SESSION_SWIPE, above = true)
         }
     }
 }

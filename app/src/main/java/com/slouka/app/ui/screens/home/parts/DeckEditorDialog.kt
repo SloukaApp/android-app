@@ -23,7 +23,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Label
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Lock
@@ -32,7 +31,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -82,7 +80,6 @@ import com.slouka.app.decks.DeckLinkVisibility
 import com.slouka.app.decks.DeckVisibility
 import com.slouka.app.ui.adaptive.AdaptiveActionBar
 import com.slouka.app.ui.adaptive.AdaptiveDialogContent
-import com.slouka.app.ui.adaptive.DeckCreationPlacement
 import com.slouka.app.ui.adaptive.actionSpace
 import com.slouka.app.ui.adaptive.actionViewport
 import com.slouka.app.ui.adaptive.centeredWidth
@@ -91,7 +88,7 @@ import com.slouka.app.ui.adaptive.currentAppWindowInfo
 import com.slouka.app.ui.animations.PredictiveBackAnimation
 import com.slouka.app.ui.animations.rememberInvalidInputFeedback
 import com.slouka.app.ui.hints.FeatureHint
-import com.slouka.app.ui.hints.HintAnchor
+import com.slouka.app.ui.hints.InlineHint
 import com.slouka.app.ui.hints.LocalHints
 import com.slouka.app.ui.onboarding.LocalOnboarding
 import com.slouka.app.ui.onboarding.OnboardingOverlay
@@ -103,7 +100,9 @@ import com.slouka.app.ui.screens.home.model.DeckEditorViewState
 import com.slouka.app.ui.screens.home.model.DecksViewEvent
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.theme.selectionLabel
+import com.slouka.app.ui.views.buttons.EditorCloseButton
 import com.slouka.app.ui.views.buttons.PrimaryButtonLabel
+import com.slouka.app.ui.views.buttons.creationReveal
 import com.slouka.app.ui.views.errors.rememberRetrySeconds
 import com.slouka.app.ui.views.errors.retryLabel
 import com.slouka.app.ui.views.snackbars.SlidingSnackbarHost
@@ -124,7 +123,6 @@ internal fun DeckEditorDialog(
     creationMotion: Animatable<Float, AnimationVector1D>? = null
 ) {
     val startingBounds = remember { anchor }
-    val outlined = !draft.isEditing && currentAppWindowInfo().deckCreation == DeckCreationPlacement.LIST
     val motion = creationMotion ?: remember { Animatable(if (startingBounds == null) 1f else 0f) }
     val coverLift = remember { Animatable(0f) }
     val dispatch by rememberUpdatedState(onEvent)
@@ -175,8 +173,8 @@ internal fun DeckEditorDialog(
                 }
             },
             shape = anchorShape,
-            container = if (draft.isEditing || outlined) colors.surfaceContainerHighest else colors.primaryContainer,
-            containerAlpha = { if (outlined) (it * 6f).coerceAtMost(1f) else 1f }
+            container = if (draft.isEditing) colors.surfaceContainerHighest else colors.background,
+            containerAlpha = { if (draft.isEditing) 1f else creationReveal(it) }
         ) {
             Box(Modifier.fillMaxSize().trackOnboardingInput().graphicsLayer {
                 alpha = editorContentProgress(motion.value, draft.isEditing)
@@ -234,15 +232,10 @@ internal fun DeckEditorForm(
             if (!typing) TopAppBar(
                 title = { Text(title) },
                 navigationIcon = {
-                    IconButton(
-                        enabled = enabled,
-                        onClick = {
-                            focus.clearFocus()
-                            keyboard?.hide()
-                            onEvent(DecksViewEvent.DismissEditor)
-                        }
-                    ) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.common_back))
+                    EditorCloseButton(R.string.decks_editor_close, enabled = enabled) {
+                        focus.clearFocus()
+                        keyboard?.hide()
+                        onEvent(DecksViewEvent.DismissEditor)
                     }
                 }
             )
@@ -354,38 +347,35 @@ private fun DeckVisibilitySelector(
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(stringResource(R.string.decks_visibility), style = MaterialTheme.typography.labelLarge)
         val hints = LocalHints.current
-        Box {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                DeckLinkVisibility.entries.forEachIndexed { index, option ->
-                    SegmentedButton(
-                        selected = option.deckVisibility == visibility,
-                        onClick = {
-                            if (option == DeckLinkVisibility.BY_LINK) hints?.discover(FeatureHint.DECK_LINK)
-                            onVisibilityChange(option)
-                        },
-                        enabled = enabled,
-                        shape = SegmentedButtonDefaults.itemShape(index, DeckLinkVisibility.entries.size),
-                        icon = {
-                            val icon = when (option) {
-                                DeckLinkVisibility.PRIVATE -> Icons.Rounded.Lock
-                                DeckLinkVisibility.BY_LINK -> Icons.Rounded.Link
-                            }
-                            Icon(icon, contentDescription = null, modifier = Modifier.size(SegmentedButtonDefaults.IconSize))
-                        },
-                        label = {
-                            val label = when (option) {
-                                DeckLinkVisibility.PRIVATE -> R.string.decks_visibility_private
-                                DeckLinkVisibility.BY_LINK -> R.string.decks_visibility_by_link
-                            }
-                            Text(
-                                stringResource(label),
-                                style = MaterialTheme.typography.labelLarge.selectionLabel(option.deckVisibility == visibility)
-                            )
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            DeckLinkVisibility.entries.forEachIndexed { index, option ->
+                SegmentedButton(
+                    selected = option.deckVisibility == visibility,
+                    onClick = {
+                        if (option == DeckLinkVisibility.BY_LINK) hints?.discover(FeatureHint.DECK_LINK)
+                        onVisibilityChange(option)
+                    },
+                    enabled = enabled,
+                    shape = SegmentedButtonDefaults.itemShape(index, DeckLinkVisibility.entries.size),
+                    icon = {
+                        val icon = when (option) {
+                            DeckLinkVisibility.PRIVATE -> Icons.Rounded.Lock
+                            DeckLinkVisibility.BY_LINK -> Icons.Rounded.Link
                         }
-                    )
-                }
+                        Icon(icon, contentDescription = null, modifier = Modifier.size(SegmentedButtonDefaults.IconSize))
+                    },
+                    label = {
+                        val label = when (option) {
+                            DeckLinkVisibility.PRIVATE -> R.string.decks_visibility_private
+                            DeckLinkVisibility.BY_LINK -> R.string.decks_visibility_by_link
+                        }
+                        Text(
+                            stringResource(label),
+                            style = MaterialTheme.typography.labelLarge.selectionLabel(option.deckVisibility == visibility)
+                        )
+                    }
+                )
             }
-            if (enabled && visibility == DeckVisibility.PRIVATE) HintAnchor(FeatureHint.DECK_LINK)
         }
         val description = when (visibility) {
             DeckVisibility.PRIVATE -> R.string.decks_visibility_private_description
@@ -397,6 +387,7 @@ private fun DeckVisibilitySelector(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        if (visibility == DeckVisibility.PRIVATE) InlineHint(FeatureHint.DECK_LINK, enabled = enabled)
     }
 }
 

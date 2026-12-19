@@ -55,7 +55,7 @@ class HomeViewModel @Inject internal constructor(
     private val cardsReturnDeckId = savedStateHandle.getMutableStateFlow<String?>("home_cards_return_deck_id", null)
     private val query = savedStateHandle.getMutableStateFlow("home_query", "")
     private val searchMode = savedStateHandle.getMutableStateFlow("home_search_mode", WordSearchMode.DICTIONARY)
-    private val activityOpen = savedStateHandle.getMutableStateFlow("home_activity_open", false)
+    private val activitySource = savedStateHandle.getMutableStateFlow<ActivitySource?>("home_activity_source", null)
     private val mSearch = MutableStateFlow(WordSearchViewState(query = query.value, mode = searchMode.value))
     private val searchTabs = mutableMapOf<WordSearchMode, WordSearchViewState>()
     private val searchCooldowns = mutableMapOf<WordSearchMode, ErrorViewState>()
@@ -83,8 +83,8 @@ class HomeViewModel @Inject internal constructor(
         )
     }
 
-    val state = combine(pageState, mAccountMenu, accountRepository.accountEmail, mStreak, activityOpen) { pageState, menu, email, streak, activityOpen ->
-        pageState.copy(accountMenu = menu, accountEmail = email, streak = streak, isActivityOpen = activityOpen)
+    val state = combine(pageState, mAccountMenu, accountRepository.accountEmail, mStreak, activitySource) { pageState, menu, email, streak, source ->
+        pageState.copy(accountMenu = menu, accountEmail = email, streak = streak, activitySource = source)
     }.stateIn(
         viewModelScope,
         SharingStarted.Eagerly,
@@ -94,7 +94,7 @@ class HomeViewModel @Inject internal constructor(
             search = mSearch.value,
             dynamicFlameEnabled = appSettingsRepository.settings.value.dynamicFlameEnabled,
             animateFlameChanges = appSettingsRepository.settings.value.animateFlameChanges,
-            isActivityOpen = activityOpen.value,
+            activitySource = activitySource.value,
             accountEmail = accountRepository.accountEmail.value
         )
     )
@@ -128,7 +128,7 @@ class HomeViewModel @Inject internal constructor(
 
     internal fun returnToDashboard() {
         if (!this.mAccountMenu.value.isLoggingOut) this.mAccountMenu.value = HomeAccountMenuState()
-        this.activityOpen.value = false
+        this.activitySource.value = null
         this.onEvent(HomeViewEvent.PageSelected(HomePage.HOME))
     }
 
@@ -219,9 +219,9 @@ class HomeViewModel @Inject internal constructor(
                 if (event.index in search.results.indices) search.copy(selectedIndex = event.index) else search
             }
             HomeViewEvent.LoadMoreSearchResults -> if (!this.mSearch.value.isLoading) this.loadSearchPage()
-            HomeViewEvent.OpenActivity -> this.activityOpen.value = true
+            is HomeViewEvent.OpenActivity -> this.activitySource.value = event.source
             HomeViewEvent.DismissActivity -> {
-                this.activityOpen.value = false
+                this.activitySource.value = null
                 this.loadStreak()
             }
             is HomeViewEvent.StreakCelebrationFinished -> this.mStreak.update { streak ->

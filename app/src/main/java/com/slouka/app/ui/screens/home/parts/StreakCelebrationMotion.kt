@@ -7,8 +7,9 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.slouka.app.ui.animations.animationDelay
 import com.slouka.app.ui.views.decos.FlameIgnitionMillis
-import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 @Stable
 internal class StreakCelebrationMotion {
@@ -20,7 +21,7 @@ internal class StreakCelebrationMotion {
     suspend fun play(animateFlame: Boolean) {
         this.opening.animateTo(0f, tween(470, easing = FastOutSlowInEasing))
         this.ignited = true
-        delay(if (animateFlame) FlameIgnitionMillis.toLong() else 600L)
+        animationDelay((if (animateFlame) FlameIgnitionMillis else 600).milliseconds)
         this.opening.animateTo(1f, tween(560, easing = FastOutSlowInEasing))
     }
 }

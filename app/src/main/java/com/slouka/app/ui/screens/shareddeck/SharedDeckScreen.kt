@@ -6,12 +6,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -25,10 +23,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AlertDialogDefaults
-import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -37,9 +31,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -59,7 +51,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.slouka.app.R
@@ -70,6 +61,7 @@ import com.slouka.app.ui.UiText
 import com.slouka.app.ui.adaptive.AdaptiveActionBar
 import com.slouka.app.ui.adaptive.centeredWidth
 import com.slouka.app.ui.adaptive.currentAppWindowInfo
+import com.slouka.app.ui.adaptive.keepFieldVisible
 import com.slouka.app.ui.errors.ErrorViewState
 import com.slouka.app.ui.screens.home.parts.DeckCardAnchor
 import com.slouka.app.ui.screens.home.parts.DeckPanes
@@ -85,10 +77,10 @@ import com.slouka.app.ui.views.cards.DeckCardDetailsDialog
 import com.slouka.app.ui.views.cards.DeckWordAnchor
 import com.slouka.app.ui.views.cards.DeckWordRow
 import com.slouka.app.ui.views.cards.KeepDeckWordVisible
+import com.slouka.app.ui.views.decos.DialogHero
+import com.slouka.app.ui.views.dialogs.SloukaAlertDialog
 import com.slouka.app.ui.views.errors.ErrorNotice
 import com.slouka.app.ui.views.errors.ErrorPlaceholder
-import com.slouka.app.ui.views.errors.rememberRetrySeconds
-import com.slouka.app.ui.views.errors.retryLabel
 import com.slouka.app.ui.views.fadeScrollEdges
 import com.slouka.app.ui.views.settings.GroupedListDefaults
 import kotlinx.coroutines.flow.first
@@ -347,22 +339,26 @@ private fun SharedDeckLoadError(state: SharedDeckViewState, onEvent: (SharedDeck
     ErrorPlaceholder(error, onRetry = { onEvent(SharedDeckViewEvent.Retry) }, compact = state.cards.isNotEmpty())
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CopySharedDeckDialog(
     state: SharedDeckViewState,
     name: String,
     onEvent: (SharedDeckViewEvent) -> Unit
 ) {
-    val dismiss = { onEvent(SharedDeckViewEvent.DismissCopy) }
-    val seconds = rememberRetrySeconds(state.copyError)
-    val submit = { if (seconds == 0) onEvent(SharedDeckViewEvent.ConfirmCopy) }
-    val properties = DialogProperties(dismissOnBackPress = !state.isCopying, dismissOnClickOutside = !state.isCopying)
-    val field: @Composable () -> Unit = {
+    SloukaAlertDialog(
+        hero = DialogHero.COPY,
+        title = R.string.shared_deck_copy,
+        onDismiss = { onEvent(SharedDeckViewEvent.DismissCopy) },
+        confirmLabel = R.string.shared_deck_copy,
+        onConfirm = { onEvent(SharedDeckViewEvent.ConfirmCopy) },
+        busy = state.isCopying,
+        error = state.copyError
+    ) { submit ->
+        Text(stringResource(R.string.shared_deck_copy_description))
         OutlinedTextField(
             value = name,
             onValueChange = { onEvent(SharedDeckViewEvent.CopyNameChanged(it)) },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().keepFieldVisible(),
             label = { Text(stringResource(R.string.decks_name)) },
             enabled = !state.isCopying,
             singleLine = true,
@@ -371,47 +367,7 @@ private fun CopySharedDeckDialog(
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { submit() })
         )
-        state.copyError?.let { ErrorNotice(it) }
     }
-    val confirm: @Composable () -> Unit = {
-        TextButton(onClick = submit, enabled = !state.isCopying && seconds == 0) {
-            if (state.isCopying) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-            else Text(retryLabel(R.string.shared_deck_copy, seconds))
-        }
-    }
-    val cancel: @Composable () -> Unit = {
-        TextButton(onClick = dismiss, enabled = !state.isCopying) {
-            Text(stringResource(R.string.common_cancel))
-        }
-    }
-    if (currentAppWindowInfo().compactHeight) {
-        BasicAlertDialog(onDismissRequest = dismiss, properties = properties, modifier = Modifier.imePadding()) {
-            Surface(shape = AlertDialogDefaults.shape, color = AlertDialogDefaults.containerColor) {
-                Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    field()
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        cancel()
-                        confirm()
-                    }
-                }
-            }
-        }
-        return
-    }
-    AlertDialog(
-        onDismissRequest = dismiss,
-        properties = properties,
-        icon = { Icon(Icons.Rounded.ContentCopy, contentDescription = null) },
-        title = { Text(stringResource(R.string.shared_deck_copy)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.shared_deck_copy_description))
-                field()
-            }
-        },
-        confirmButton = confirm,
-        dismissButton = cancel
-    )
 }
 
 @Preview(showBackground = true)

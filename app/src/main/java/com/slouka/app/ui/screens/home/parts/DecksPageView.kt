@@ -61,6 +61,8 @@ import com.slouka.app.ui.adaptive.centeredWidth
 import com.slouka.app.ui.adaptive.currentAppWindowInfo
 import com.slouka.app.ui.animations.rememberListItemInsertion
 import com.slouka.app.ui.animations.visibleBoundsOnScreen
+import com.slouka.app.ui.hints.FeatureHint
+import com.slouka.app.ui.hints.InlineHint
 import com.slouka.app.ui.screens.home.model.DeckRefreshErrorDurationMillis
 import com.slouka.app.ui.screens.home.model.DecksViewEvent
 import com.slouka.app.ui.screens.home.model.DecksViewState
@@ -215,6 +217,11 @@ internal fun DecksPageView(
                     }
                 }
             }
+            InlineHint(
+                FeatureHint.DECK_MENU,
+                Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                enabled = hintsEnabled && canCreate && !empty && !listState.isScrollInProgress
+            )
             LazyColumn(
                 modifier = Modifier.fillMaxSize().clipToBounds().onGloballyPositioned { listCoordinates = it }
                     .fadeScrollEdges(listState, MaterialTheme.colorScheme.background),
@@ -268,7 +275,6 @@ internal fun DecksPageView(
                             if (deck.id == openingDeckId || isArriving) Modifier.drawWithContent {} else Modifier
                         ),
                         menuOpen = menuOpen,
-                        showMenuHint = hintsEnabled && deck.id == firstDeckId && !listState.isScrollInProgress,
                         selected = deck.id == selectedDeckId,
                         enabled = enabled && state.editor == null && state.menuDeckId == null &&
                             insertedId == null && !state.isRefreshing && !state.hasDeletion,

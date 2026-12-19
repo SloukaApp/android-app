@@ -31,8 +31,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.slouka.app.R
-import com.slouka.app.ui.hints.FeatureHint
-import com.slouka.app.ui.hints.HintAnchor
 import com.slouka.app.ui.screens.home.parts.DeckStackMotion
 import com.slouka.app.ui.screens.home.parts.centerOnScreen
 import com.slouka.app.ui.screens.home.parts.deckRowFlight
@@ -55,7 +53,6 @@ internal fun DeckWordRow(
     isNew: Boolean = false,
     loadingEditor: Boolean = false,
     onMenuOpen: ((String, WordCardAnchor) -> Unit)? = null,
-    showMenuHint: Boolean = false,
     menu: (@Composable () -> Unit)? = null
 ) {
     var center by remember { mutableStateOf(Offset.Unspecified) }
@@ -90,7 +87,6 @@ internal fun DeckWordRow(
         Surface(modifier = flight.then(click), shape = shape, color = container) {
             DeckWordRowContent(word, isNew, textMotion, loadingEditor)
         }
-        if (showMenuHint) HintAnchor(FeatureHint.CARD_MENU)
         if (menu != null) Box(Modifier.align(Alignment.CenterEnd)) { menu() }
     }
 }
