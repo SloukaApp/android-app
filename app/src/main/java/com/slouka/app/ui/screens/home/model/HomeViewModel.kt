@@ -18,8 +18,8 @@ import com.slouka.app.ui.errors.errorState
 import com.slouka.app.ui.screens.activity.model.ActivityDayState
 import com.slouka.app.words.WordSearchMode
 import com.slouka.app.words.WordSearchRepository
+import com.slouka.app.words.WordSummary
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.text.Normalizer
 import java.util.Calendar
 import java.util.Locale
 import javax.inject.Inject
@@ -61,6 +61,7 @@ class HomeViewModel @Inject internal constructor(
     private val searchCooldowns = mutableMapOf<WordSearchMode, ErrorViewState>()
     private var searchTerm: String? = null
     private var searchJob: Job? = null
+    private var detailJob: Job? = null
     private var reminderSync: Job? = null
     private var isSearchDebounced = false
     private val mAccountMenu = MutableStateFlow(HomeAccountMenuState())
@@ -215,9 +216,8 @@ class HomeViewModel @Inject internal constructor(
             is HomeViewEvent.QueryChanged -> if (this.query.value != event.query) this.startSearch(event.query)
             is HomeViewEvent.SearchSubmitted -> this.startSearch(event.query, submitted = true)
             is HomeViewEvent.SearchModeSelected -> this.selectSearchMode(event.mode)
-            is HomeViewEvent.SearchResultSelected -> this.mSearch.update { search ->
-                if (event.index in search.results.indices) search.copy(selectedIndex = event.index) else search
-            }
+            is HomeViewEvent.SearchResultSelected -> this.selectResult(event.index)
+            is HomeViewEvent.OpenWord -> this.loadDetail(WordDetailViewState(event.id, event.title))
             HomeViewEvent.LoadMoreSearchResults -> if (!this.mSearch.value.isLoading) this.loadSearchPage()
             HomeViewEvent.OpenActivity -> this.activityOpen.value = true
             HomeViewEvent.DismissActivity -> {
@@ -267,6 +267,7 @@ class HomeViewModel @Inject internal constructor(
         if (mode == current.mode) return
 
         this.searchJob?.cancel()
+        this.detailJob?.cancel()
         this.isSearchDebounced = false
         if (current.results.isNotEmpty() || (!current.isLoading && current.error == null && current.hint == null)) {
             this.searchTabs[current.mode] = current.copy(isLoading = false, error = current.error?.takeIf { it.isWaiting })
@@ -275,6 +276,7 @@ class HomeViewModel @Inject internal constructor(
         val cached = this.searchTabs.remove(mode)
         if (cached != null) {
             this.mSearch.value = cached.copy(query = this.query.value)
+            cached.detail?.takeIf { it.isLoading }?.let { this.loadDetail(it) }
         } else {
             this.startSearch(this.query.value, submitted = true)
         }
@@ -293,6 +295,7 @@ class HomeViewModel @Inject internal constructor(
         }
 
         this.searchJob?.cancel()
+        this.detailJob?.cancel()
         this.isSearchDebounced = false
         if (!valid || term != this.searchTerm) this.searchTabs.clear()
         this.searchTerm = term.takeIf { valid && term.isNotEmpty() }
@@ -300,11 +303,11 @@ class HomeViewModel @Inject internal constructor(
         val search = WordSearchViewState(
             query = value,
             mode = this.searchMode.value,
-            nextPage = 1.takeIf { this.searchTerm != null && !needsMoreInput },
+            nextRequest = this.searchMode.value.firstRequest.takeIf { this.searchTerm != null && !needsMoreInput },
             hint = UiText.Resource(R.string.home_search_more_characters).takeIf { needsMoreInput },
             error = ErrorViewState(UiText.Resource(R.string.home_search_invalid_query)).takeUnless { valid }
         )
-        if (search.nextPage == null) {
+        if (search.nextRequest == null) {
             this.mSearch.value = search
         } else {
             this.loadSearchPage(search, debounce = !submitted)
@@ -312,7 +315,7 @@ class HomeViewModel @Inject internal constructor(
     }
 
     private fun loadSearchPage(search: WordSearchViewState = this.mSearch.value, debounce: Boolean = false) {
-        val page = search.nextPage ?: return
+        val request = search.nextRequest ?: return
         val term = this.searchTerm ?: return
         val cooldown = this.searchCooldowns[search.mode]
         if (cooldown?.isWaiting == true) {
@@ -325,30 +328,15 @@ class HomeViewModel @Inject internal constructor(
         this.searchJob = this.viewModelScope.launch {
             if (debounce) delay(SearchDebounceMillis.milliseconds)
             isSearchDebounced = false
-            val responsePage = wordSearchRepository.search(search.mode, term, page)
+            val responsePage = wordSearchRepository.search(term, request)
             ensureActive()
             responsePage.fold(
                 onSuccess = { response ->
-                    mSearch.update { current ->
-                        val results = (current.results + response.results).distinct()
-                        val articleCount = results.distinctBy { it.dictionaryId to it.articleId }.size
-                        val hasMore = results.size > current.results.size &&
-                            (response.totalArticles == null || articleCount < response.totalArticles)
-                        val selectedIndex = if (page == 1) {
-                            val normalizedTerm = normalizeHeadword(term)
-                            results.indexOfFirst { normalizeHeadword(it.word) == normalizedTerm }.coerceAtLeast(0)
-                        } else current.selectedIndex
-                        current.copy(
-                            results = results,
-                            suggestions = if (page == 1) response.suggestions.forQuery(term) else current.suggestions,
-                            selectedIndex = selectedIndex,
-                            nextPage = (page + 1).takeIf { hasMore },
-                            isLoading = false
-                        )
-                    }
+                    mSearch.update { it.append(response, term, request) }
+                    if (search.results.isEmpty()) selectResult(mSearch.value.selectedIndex)
                 },
                 onFailure = { failure ->
-                    val error = failure.errorState(R.string.home_search_error)
+                    val error = failure.wordSearchError(search.mode)
                     if (error.isWaiting) searchCooldowns[search.mode] = error
                     mSearch.update { it.copy(isLoading = false, error = error) }
                 }
@@ -356,8 +344,30 @@ class HomeViewModel @Inject internal constructor(
         }
     }
 
-    private fun normalizeHeadword(value: String): String =
-        Normalizer.normalize(value.replace("\u0301", "").lowercase(), Normalizer.Form.NFC)
+    private fun selectResult(index: Int) {
+        val current = this.mSearch.value
+        val result = current.results.getOrNull(index) ?: return
+        if (index == current.selectedIndex && result is WordSummary && result.id == current.detail?.id) return
+        this.mSearch.value = current.copy(selectedIndex = index, detail = null)
+        if (result is WordSummary) this.loadDetail(WordDetailViewState(result.id, result.title))
+    }
+
+    private fun loadDetail(request: WordDetailViewState) {
+        val search = this.mSearch.value
+        if (search.mode != WordSearchMode.DICTIONARY || search.results.isEmpty()) return
+        this.detailJob?.cancel()
+        val cooldown = this.searchCooldowns[WordSearchMode.DICTIONARY]?.takeIf { it.isWaiting }
+        this.mSearch.value = search.copy(detail = request.copy(error = cooldown))
+        if (cooldown != null) return
+
+        this.detailJob = this.viewModelScope.launch {
+            val response = wordSearchRepository.detail(request.id)
+            ensureActive()
+            val error = response.exceptionOrNull()?.wordSearchError(WordSearchMode.DICTIONARY, detail = true)
+            if (error?.isWaiting == true) searchCooldowns[WordSearchMode.DICTIONARY] = error
+            mSearch.update { it.finishDetail(request, response.getOrNull(), error) }
+        }
+    }
 
     private fun logout() {
         val menu = this.mAccountMenu.value

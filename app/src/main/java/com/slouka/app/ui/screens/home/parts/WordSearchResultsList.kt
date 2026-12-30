@@ -5,6 +5,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.slouka.app.ui.screens.home.model.WordSearchViewState
 import com.slouka.app.ui.theme.headword
 import com.slouka.app.ui.views.settings.GroupedListDefaults
+import com.slouka.app.words.WordSummary
 
 @Composable
 internal fun WordSearchResultsList(
@@ -92,15 +94,22 @@ internal fun WordSearchResultsList(
                                 overflow = TextOverflow.Ellipsis
                             )
                         },
-                        supportingContent = result.meanings.firstOrNull()?.definition?.let { meaning ->
-                            { Text(meaning, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        supportingContent = {
+                            Column {
+                                if (result is WordSummary) {
+                                    val reading = result.matches.firstOrNull { it.kind != "lemma" }
+                                    val hint = reading?.let { readingText(it) } ?: partOfSpeech(result.partOfSpeech)
+                                    if (hint != null) Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                result.preview?.let { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                            }
                         },
                         trailingContent = { Spacer(Modifier.size(24.dp)) },
                         colors = itemColors
                     )
                 }
             }
-            if (search.nextPage != null || search.error != null) {
+            if (search.nextRequest != null || search.error != null) {
                 item { SearchResultsStatus(search, onLoadMore) }
             }
         }

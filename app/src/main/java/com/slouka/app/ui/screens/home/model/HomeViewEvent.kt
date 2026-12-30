@@ -1,6 +1,7 @@
 package com.slouka.app.ui.screens.home.model
 
 import com.slouka.app.words.WordSearchMode
+import java.util.UUID
 
 sealed interface HomeViewEvent {
     data class PageSelected(val page: HomePage) : HomeViewEvent
@@ -9,6 +10,7 @@ sealed interface HomeViewEvent {
     data class SearchSubmitted(val query: String) : HomeViewEvent
     data class SearchModeSelected(val mode: WordSearchMode) : HomeViewEvent
     data class SearchResultSelected(val index: Int) : HomeViewEvent
+    data class OpenWord(val id: UUID, val title: String) : HomeViewEvent
     data object LoadMoreSearchResults : HomeViewEvent
     data object OpenActivity : HomeViewEvent
     data object DismissActivity : HomeViewEvent

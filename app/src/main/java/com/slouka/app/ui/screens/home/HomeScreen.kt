@@ -128,7 +128,7 @@ import com.slouka.app.ui.views.cards.DeckPickerSheet
 import com.slouka.app.ui.views.cards.WordCardAnchor
 import com.slouka.app.ui.views.decos.FlameMode
 import com.slouka.app.ui.views.decos.MemberAvatar
-import com.slouka.app.words.WordSearchResult
+import com.slouka.app.words.WordCardSelection
 import kotlin.math.roundToInt
 
 private val HomeNavigationPages = HomeNavigationItem.entries.map { it.page }
@@ -167,7 +167,7 @@ private fun HomeScreen(
     canCelebrateStreak: Boolean = true,
     pageTransition: Transition<HomePage> = updateTransition(state.page, label = "home_page"),
     onPageBack: () -> Unit = {},
-    onAddWord: (WordSearchResult, WordCardAnchor?) -> Unit = { _, _ -> },
+    onAddWord: (WordCardSelection, WordCardAnchor?) -> Unit = { _, _ -> },
     searchEditorOpen: Boolean = false,
     searchEditor: @Composable () -> Unit = {},
     onSearchVisibilityChanged: (Boolean) -> Unit = {},
@@ -228,6 +228,7 @@ private fun HomeScreen(
         onSearchSubmit = { event(HomeViewEvent.SearchSubmitted(it)) },
         onModeSelected = { event(HomeViewEvent.SearchModeSelected(it)) },
         onResultSelected = { event(HomeViewEvent.SearchResultSelected(it)) },
+        onOpenWord = { event(it) },
         onLoadMore = { event(HomeViewEvent.LoadMoreSearchResults) },
         onAdd = onAddWord,
         enabled = controlsEnabled,

@@ -58,6 +58,7 @@ internal fun WordCard(
     modifier: Modifier = Modifier,
     forms: String? = null,
     source: String? = null,
+    footer: (@Composable () -> Unit)? = null,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     action: @Composable () -> Unit
 ) {
@@ -68,7 +69,7 @@ internal fun WordCard(
         color = containerColor,
         contentColor = colors.onSurface
     ) {
-        WordCardContent(title, meanings, forms = forms, source = source, containerColor = containerColor, action = action)
+        WordCardContent(title, meanings, forms = forms, source = source, footer = footer, containerColor = containerColor, action = action)
     }
 }
 
