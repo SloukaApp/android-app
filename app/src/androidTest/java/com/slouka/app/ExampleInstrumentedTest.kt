@@ -17,8 +17,12 @@ import org.junit.Assert.*
 class ExampleInstrumentedTest {
     @Test
     fun useAppContext() {
-        // Context of the app under test.
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("com.slouka.app", appContext.packageName)
+        val expectedPackage = if (BuildConfig.DEBUG_API_BASE_URL.isEmpty()) {
+            "com.slouka.app"
+        } else {
+            "com.slouka.app.local"
+        }
+        assertEquals(expectedPackage, appContext.packageName)
     }
 }

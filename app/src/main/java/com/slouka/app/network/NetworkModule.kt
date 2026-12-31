@@ -94,7 +94,7 @@ class NetworkModule {
 
     private fun buildRetrofit(client: OkHttpClient): Retrofit {
         return Retrofit.Builder()
-            .baseUrl(SloukaApiBaseUrl)
+            .baseUrl(BuildConfig.DEBUG_API_BASE_URL.ifEmpty { SloukaApiBaseUrl })
             .client(client)
             .addConverterFactory(mNetworkJson.asConverterFactory(contentType))
             .build()

@@ -31,6 +31,7 @@ internal val SearchContentMaxWidth = 1120.dp
 
 @Composable
 internal fun WordSearchPanes(
+    total: Int?,
     results: @Composable () -> Unit,
     cardModifier: Modifier,
     card: @Composable BoxScope.(Dp) -> Unit
@@ -47,7 +48,7 @@ internal fun WordSearchPanes(
                     modifier = Modifier.padding(top = if (split) 12.dp else 0.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    SearchResultsHeading()
+                    SearchResultsHeading(total)
                     results()
                 }
             }
@@ -73,14 +74,15 @@ internal fun WordSearchPanes(
 }
 
 @Composable
-private fun SearchResultsHeading() {
+private fun SearchResultsHeading(total: Int?) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            stringResource(R.string.home_search_results_title),
+            if (total == null) stringResource(R.string.home_search_results_title)
+            else stringResource(R.string.home_search_results_total, total),
             modifier = Modifier.semantics { heading() },
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant

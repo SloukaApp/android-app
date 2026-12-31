@@ -47,10 +47,9 @@ internal class WordCardEditorViewModel @Inject constructor(
                     )
                 }
                 is WordCardEditorViewEvent.AddFromSearch -> {
-                    val dictionary = event.result.dictionaryName.takeIf { it.isNotBlank() }
                     this.mViewState.value = WordCardEditorViewState(
                         word = event.result.word,
-                        meanings = event.result.meanings.map { it.copy(dictionaryName = dictionary) }
+                        meanings = event.result.meanings
                             .ifEmpty { listOf(WordMeaning("")) },
                         source = WordCardEditorSource.SEARCH,
                         deck = event.deck

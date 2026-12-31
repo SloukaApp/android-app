@@ -39,9 +39,10 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.slouka.app.ui.screens.home.model.HomeViewEvent
 import com.slouka.app.ui.screens.home.model.WordSearchViewState
 import com.slouka.app.ui.views.cards.WordCardAnchor
-import com.slouka.app.words.WordSearchResult
+import com.slouka.app.words.WordCardSelection
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
@@ -56,7 +57,8 @@ private const val SearchCardTiltDegrees = 3f
 internal fun WordSearchSelection(
     search: WordSearchViewState,
     onResultSelected: (Int) -> Unit,
-    onAdd: (WordSearchResult, WordCardAnchor?) -> Unit,
+    onOpenWord: (HomeViewEvent.OpenWord) -> Unit,
+    onAdd: (WordCardSelection, WordCardAnchor?) -> Unit,
     results: @Composable (indicatorPosition: State<Float>) -> Unit
 ) {
     val selection = updateTransition(search.selectedIndex, label = "dictionary_card")
@@ -112,6 +114,7 @@ internal fun WordSearchSelection(
 
     val canDrag = !selection.isRunning
     WordSearchPanes(
+        total = search.total,
         results = { results(indicatorPosition) },
         cardModifier = Modifier.fillMaxWidth().clipToBounds().onSizeChanged { viewportWidth = it.width }
             .pointerInput(search.selectedIndex, search.results.size, isLtr, canDrag) {
@@ -163,8 +166,10 @@ internal fun WordSearchSelection(
             WordSearchCard(
                 result = result,
                 maxHeight = maxCardHeight,
+                detail = search.detail.takeIf { index == search.selectedIndex },
+                onOpenWord = { if (index == search.selectedIndex && canDrag) onOpenWord(it) },
                 onAdd = if (index == search.selectedIndex && canDrag) {
-                    { anchor -> if (dragOffset == 0f) onAdd(result, anchor) }
+                    { card, anchor -> if (dragOffset == 0f) onAdd(card, anchor) }
                 } else null,
                 modifier = Modifier.padding(SearchCardPadding).graphicsLayer {
                     translationX = if (index == draggedIndex) dragOffset else 0f

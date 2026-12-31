@@ -1,5 +1,6 @@
 package com.slouka.app.ui.screens.home.parts
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -30,7 +31,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.CallMade
-import androidx.compose.material.icons.automirrored.rounded.CompareArrows
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
@@ -83,15 +83,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.slouka.app.R
 import com.slouka.app.ui.adaptive.centeredWidth
+import com.slouka.app.ui.screens.home.model.HomeViewEvent
 import com.slouka.app.ui.screens.home.model.WordSearchViewState
 import com.slouka.app.ui.theme.SloukaTheme
 import com.slouka.app.ui.theme.selectionLabel
 import com.slouka.app.ui.views.cards.WordCardAnchor
 import com.slouka.app.ui.views.errors.ErrorNotice
 import com.slouka.app.ui.views.errors.ErrorPlaceholder
+import com.slouka.app.words.WordCardSelection
 import com.slouka.app.words.WordMeaning
 import com.slouka.app.words.WordSearchMode
-import com.slouka.app.words.WordSearchResult
+import com.slouka.app.words.WordSummary
+import com.slouka.app.words.WordTranslation
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -108,8 +111,9 @@ internal fun rememberHomeWordSearch(
     onSearchSubmit: (String) -> Unit,
     onModeSelected: (WordSearchMode) -> Unit,
     onResultSelected: (Int) -> Unit,
+    onOpenWord: (HomeViewEvent.OpenWord) -> Unit,
     onLoadMore: () -> Unit,
-    onAdd: (WordSearchResult, WordCardAnchor?) -> Unit,
+    onAdd: (WordCardSelection, WordCardAnchor?) -> Unit,
     enabled: Boolean,
     onVisibilityChanged: (Boolean) -> Unit = {},
     editorOpen: Boolean = false,
@@ -141,7 +145,6 @@ internal fun rememberHomeWordSearch(
         when (search.mode) {
             WordSearchMode.DICTIONARY -> R.string.home_search_hint
             WordSearchMode.TRANSLATION -> R.string.home_search_translate_hint
-            WordSearchMode.SYNONYMS -> R.string.home_search_synonyms_hint
         }
     )
 
@@ -179,6 +182,10 @@ internal fun rememberHomeWordSearch(
         val ime = WindowInsets.ime
         val searchScope = rememberCoroutineScope()
         val addWord by rememberUpdatedState(onAdd)
+        val selected = search.results.getOrNull(search.selectedIndex) as? WordSummary
+        BackHandler(enabled = !editorOpen && selected != null && search.detail != null && search.detail.id != selected.id) {
+            onResultSelected(search.selectedIndex)
+        }
         var handingOff by remember { mutableStateOf(false) }
         var positioned by remember { mutableStateOf(false) }
         // Material requests focus when recreating the search dialog, including after rotation.
@@ -195,6 +202,10 @@ internal fun rememberHomeWordSearch(
                     keyboard?.hide()
                 },
                 onModeSelected = onModeSelected,
+                onOpenWord = {
+                    keyboard?.hide()
+                    onOpenWord(it)
+                },
                 onResultSelected = { index ->
                     keyboard?.hide()
                     onResultSelected(index)
@@ -319,8 +330,9 @@ private fun WordSearchResults(
     onSuggestionSelected: (String) -> Unit,
     onModeSelected: (WordSearchMode) -> Unit,
     onResultSelected: (Int) -> Unit,
+    onOpenWord: (HomeViewEvent.OpenWord) -> Unit,
     onLoadMore: () -> Unit,
-    onAdd: (WordSearchResult, WordCardAnchor?) -> Unit
+    onAdd: (WordCardSelection, WordCardAnchor?) -> Unit
 ) {
     Column(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -330,7 +342,6 @@ private fun WordSearchResults(
                     val (icon, label) = when (mode) {
                         WordSearchMode.DICTIONARY -> Icons.AutoMirrored.Rounded.MenuBook to R.string.home_search_dictionary
                         WordSearchMode.TRANSLATION -> Icons.Rounded.Translate to R.string.home_search_translation
-                        WordSearchMode.SYNONYMS -> Icons.AutoMirrored.Rounded.CompareArrows to R.string.home_search_synonyms
                     }
                     Tab(selected = mode == search.mode, onClick = { onModeSelected(mode) }) {
                         Row(
@@ -378,6 +389,7 @@ private fun WordSearchResults(
                 WordSearchContent(
                     search = page,
                     onResultSelected = { if (page.mode == search.mode) onResultSelected(it) },
+                    onOpenWord = { if (page.mode == search.mode) onOpenWord(it) },
                     onLoadMore = { if (page.mode == search.mode) onLoadMore() },
                     onAdd = { result, anchor -> if (page.mode == search.mode) onAdd(result, anchor) }
                 )
@@ -390,8 +402,9 @@ private fun WordSearchResults(
 private fun WordSearchContent(
     search: WordSearchViewState,
     onResultSelected: (Int) -> Unit,
+    onOpenWord: (HomeViewEvent.OpenWord) -> Unit,
     onLoadMore: () -> Unit,
-    onAdd: (WordSearchResult, WordCardAnchor?) -> Unit
+    onAdd: (WordCardSelection, WordCardAnchor?) -> Unit
 ) {
     if (search.results.isEmpty()) {
         Box(
@@ -404,7 +417,7 @@ private fun WordSearchContent(
     }
 
     key(search.query) {
-        WordSearchSelection(search, onResultSelected, onAdd) { indicatorPosition ->
+        WordSearchSelection(search, onResultSelected, onOpenWord, onAdd) { indicatorPosition ->
             WordSearchResultsList(
                 search = search,
                 indicatorPosition = indicatorPosition,
@@ -422,9 +435,9 @@ internal fun SearchResultsStatus(search: WordSearchViewState, onLoadMore: () -> 
     Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
         when {
             search.isLoading -> CircularProgressIndicator()
-            error != null && search.nextPage == null -> ErrorNotice(error)
+            error != null && search.nextRequest == null -> ErrorNotice(error)
             error != null -> ErrorPlaceholder(error, onRetry = onLoadMore, compact = true)
-            search.nextPage != null -> TextButton(onClick = onLoadMore) {
+            search.nextRequest != null -> TextButton(onClick = onLoadMore) {
                 Text(stringResource(R.string.home_search_load_more))
             }
             hint != null -> Text(hint.resolve(), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -442,7 +455,7 @@ internal fun SearchResultsStatus(search: WordSearchViewState, onLoadMore: () -> 
 @Composable
 private fun WordSearchResultsPreview() {
     SloukaTheme {
-        val apple = WordSearchResult(
+        val apple = WordTranslation(
             word = stringResource(R.string.preview_search_apple),
             homonym = null,
             forms = stringResource(R.string.preview_search_apple_forms),
@@ -464,6 +477,7 @@ private fun WordSearchResultsPreview() {
             WordSearchResults(
                 search = WordSearchViewState(
                     query = apple.articleId,
+                    mode = WordSearchMode.TRANSLATION,
                     results = results,
                     suggestions = listOf(results.last().word)
                 ),
@@ -471,6 +485,7 @@ private fun WordSearchResultsPreview() {
                 onSuggestionSelected = {},
                 onModeSelected = {},
                 onResultSelected = {},
+                onOpenWord = {},
                 onLoadMore = {},
                 onAdd = { _, _ -> }
             )
