@@ -97,7 +97,7 @@ internal fun WordSearchResultsList(
                         supportingContent = {
                             Column {
                                 if (result is WordSummary) {
-                                    val reading = result.matches.firstOrNull { it.kind != "lemma" }
+                                    val reading = result.matches.firstOrNull { !it.isPlainLemma(result.word) }
                                     val hint = reading?.let { readingText(it) } ?: partOfSpeech(result.partOfSpeech)
                                     if (hint != null) Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }

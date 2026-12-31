@@ -21,7 +21,9 @@ data class WordDetail(
             WordMeaning(
                 definition = definition.text,
                 dictionaryName = definition.dictionaryName,
-                examples = definition.examples.map { WordExample(it.text) }
+                examples = definition.examples.map { example ->
+                    WordExample(listOfNotNull(example.text, example.citation?.takeIf(String::isNotBlank)).joinToString(" "))
+                }
             )
         }
         // A morphology-only entry can still start a manual card.

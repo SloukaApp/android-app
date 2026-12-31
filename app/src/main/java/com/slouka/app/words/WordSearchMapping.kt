@@ -47,9 +47,12 @@ internal fun WordSearchResponse<WordTranslationEntryResponse>.toPage(page: Int):
                 articleId = source.articleId
             )
         },
-        totalArticles = pagination.total.takeIf { pagination.relation == "eq" },
+        // Verbum counts pages. Each page can contain multiple translated entries.
+        totalArticles = null,
         suggestions = suggestions,
-        nextRequest = if (items.isNotEmpty()) WordSearchRequest.Translation(page + 1) else null
+        nextRequest = if (items.isNotEmpty() && (pagination.relation != "eq" || page < pagination.total)) {
+            WordSearchRequest.Translation(page + 1)
+        } else null
     )
 
 private val WordArticleResponse.name: String get() = attribution.ifBlank { source }
@@ -57,7 +60,9 @@ private val WordArticleResponse.name: String get() = attribution.ifBlank { sourc
 internal fun WordDetailResponse.toDetail(): WordDetail {
     fun dictionaryName(code: String, locator: String): String =
         sources.firstOrNull { it.source == code && it.locator == locator }?.name
-            ?: sources.firstOrNull { it.source == code }?.name ?: code
+            ?: sources.firstOrNull { it.source == code }?.name
+            // A reverse synonym group may refer to a source outside the selected word.
+            ?: if (code == "klyshka") "М. Клышка. Слоўнік сінонімаў і блізказначных слоў" else code
 
     return WordDetail(
         id = UUID.fromString(id),

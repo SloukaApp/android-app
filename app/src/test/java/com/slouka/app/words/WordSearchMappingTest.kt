@@ -7,6 +7,7 @@ import com.slouka.app.network.api.responses.WordTranslationEntryResponse
 import java.util.UUID
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -59,6 +60,16 @@ class WordSearchMappingTest {
     }
 
     @Test
+    fun onlyAnUnannotatedRepeatOfTheHeadwordCanBeHidden() {
+        val lemma = WordReading("lemma", "каса́", null, emptyMap())
+        assertTrue(lemma.isPlainLemma("каса́"))
+        assertFalse(lemma.copy(tag = "NS").isPlainLemma("каса́"))
+        assertFalse(lemma.copy(features = mapOf("case" to "nominative")).isPlainLemma("каса́"))
+        assertFalse(lemma.isPlainLemma("ка́са"))
+        assertFalse(lemma.copy(kind = "form").isPlainLemma("каса́"))
+    }
+
+    @Test
     fun emptyPageKeepsSuggestionsInServerOrder() {
         val page = json.decodeFromString<WordPageResponse>(wordFixture("lookup_empty")).toPage()
         assertTrue(page.results.isEmpty())
@@ -76,6 +87,7 @@ class WordSearchMappingTest {
         assertEquals("ж.", detail.sources.first().grammar)
         assertEquals(2, definitions.size)
         val group = detail.synonyms.single()
+        assertEquals("М. Клышка. Слоўнік сінонімаў і блізказначных слоў", group.dictionaryName)
         assertEquals("абл.", group.members.first().label)
         assertEquals(UUID.fromString("019b0000-0000-7000-8000-000000000004"), group.members.first().wordId)
         assertNull(group.members.last().wordId)
@@ -86,6 +98,34 @@ class WordSearchMappingTest {
         assertTrue(card.meanings.last().examples.isEmpty())
         assertEquals(listOf(card.meanings.last()), detail.cardSelection(setOf(definitions.first()))?.meanings)
         assertNull(detail.cardSelection(definitions.toSet()))
+    }
+
+    @Test
+    fun sourceCitationSurvivesTheHandoffToTheExistingCardEditor() {
+        val detail = json.decodeFromString<WordDetailResponse>(wordFixture("detail")).toDetail()
+        val sense = detail.senses.single()
+        val example = DefinitionExample("Касу пакінулі ў хляве.", "Аўтар.")
+        val definition = sense.definitions.first().copy(examples = listOf(example))
+        val word = detail.copy(senses = listOf(sense.copy(definitions = listOf(definition))))
+        val card = checkNotNull(word.cardSelection(emptySet()))
+        assertEquals("Касу пакінулі ў хляве. Аўтар.", card.meanings.single().examples.single().text)
+    }
+
+    @Test
+    fun synonymGroupsKeepTheirOrderAndUseTheSourceAtTheMatchingLocator() {
+        val response = json.decodeFromString<WordDetailResponse>(wordFixture("detail"))
+        val group = response.synonyms.single()
+        val source = response.sources.first().copy(source = group.source, attribution = "А")
+        val other = source.copy(locator = group.locator, attribution = "Б")
+        val unresolved = group.members.last().copy(spelling = "пёс")
+        val groups = response.copy(
+            sources = listOf(source, other),
+            synonyms = listOf(group, group.copy(locator = source.locator, members = listOf(unresolved)))
+        ).toDetail().synonyms
+
+        assertEquals(listOf("Б", "А"), groups.map { it.dictionaryName })
+        assertEquals(listOf("літо́ўка", "каса́"), groups.first().members.map { it.spelling })
+        assertEquals(Synonym("пёс", null, null), groups.last().members.single())
     }
 
     @Test
@@ -106,10 +146,10 @@ class WordSearchMappingTest {
                 "items": [{
                     "word": "соба́ка",
                     "source": {"dictionary_id": "test", "dictionary_name": "Слоўнік", "article_id": "123"},
-                    "homonym": null, "grammar": ", ж.",
+                    "alternative_words": [], "homonym": null, "grammar": ", ж.", "phrases": [],
                     "translations": [
                         {"number": 1, "text": "саба́ка", "examples": ["вялікі сабака", ""]},
-                        {"number": 2, "text": "пёс", "examples": []}
+                        {"number": 2, "text": "сліма́к", "examples": []}
                     ]
                 }],
                 "suggestions": [],
@@ -124,7 +164,7 @@ class WordSearchMappingTest {
         assertEquals("ж.", result.forms)
         assertEquals(listOf(
             WordMeaning("саба́ка", "Слоўнік", listOf(WordExample("вялікі сабака"))),
-            WordMeaning("пёс", "Слоўнік")
+            WordMeaning("сліма́к", "Слоўнік")
         ), result.cardSelection().meanings)
     }
 }

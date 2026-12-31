@@ -45,7 +45,7 @@ internal fun DictionaryContent(
 ) {
     val word = detail?.word
     summary?.matches?.forEach { match ->
-        if (match.kind != "lemma" || match.spelling != summary.word || match.features.isNotEmpty()) {
+        if (!match.isPlainLemma(summary.word)) {
             Caption(readingText(match))
         }
     }

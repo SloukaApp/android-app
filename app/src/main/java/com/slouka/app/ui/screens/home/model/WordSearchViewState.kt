@@ -10,7 +10,6 @@ import com.slouka.app.words.WordSearchPage
 import com.slouka.app.words.WordSearchRequest
 import com.slouka.app.words.WordSearchResult
 import com.slouka.app.words.WordSummary
-import com.slouka.app.words.WordTranslation
 import java.text.Normalizer
 import java.util.UUID
 import retrofit2.HttpException
@@ -19,7 +18,9 @@ data class WordDetailViewState(
     val id: UUID,
     val title: String,
     val word: WordDetail? = null,
-    val error: ErrorViewState? = null
+    val error: ErrorViewState? = null,
+    // StateFlow must distinguish separate loads even when the same word is reopened.
+    private val requestId: Any = Any()
 ) {
     val isLoading: Boolean get() = word == null && error == null
 }
@@ -45,10 +46,17 @@ data class WordSearchViewState(
     internal fun append(page: WordSearchPage, term: String, request: WordSearchRequest): WordSearchViewState {
         if (request != nextRequest || term != query.trim().lowercase()) return this
         val merged = (results + page.results).distinctBy { if (it is WordSummary) it.id else it }
-        val articleCount = if (mode == WordSearchMode.DICTIONARY) merged.size else {
-            merged.filterIsInstance<WordTranslation>().distinctBy { it.dictionaryId to it.articleId }.size
+        val next = when {
+            page.results.isEmpty() -> null
+            page.totalArticles != null && merged.size >= page.totalArticles -> null
+            // An overlapping page can reach the raw offset limit before all UUIDs have arrived.
+            request is WordSearchRequest.Words && page.nextRequest == null && merged.size > results.size -> {
+                val offset = request.offset.toLong() + page.results.size
+                if (offset <= Int.MAX_VALUE) request.copy(offset = offset.toInt()) else null
+            }
+            request is WordSearchRequest.Translation && merged.size == results.size -> null
+            else -> page.nextRequest
         }
-        val hasMore = merged.size > results.size && (page.totalArticles == null || articleCount < page.totalArticles)
         val index = if (results.isEmpty() && mode == WordSearchMode.TRANSLATION) {
             val normalized = normalizeHeadword(term)
             merged.indexOfFirst { normalizeHeadword(it.word) == normalized }.coerceAtLeast(0)
@@ -57,7 +65,7 @@ data class WordSearchViewState(
             results = merged,
             suggestions = if (results.isEmpty()) page.suggestions.forQuery(term) else suggestions,
             selectedIndex = index,
-            nextRequest = page.nextRequest.takeIf { hasMore },
+            nextRequest = next,
             total = page.totalArticles,
             isLoading = false,
             error = null

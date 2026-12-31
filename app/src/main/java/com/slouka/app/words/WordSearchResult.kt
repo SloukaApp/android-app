@@ -24,7 +24,10 @@ data class WordReading(
     val spelling: String,
     val tag: String?,
     val features: Map<String, String>
-)
+) {
+    internal fun isPlainLemma(lemma: String): Boolean =
+        kind == "lemma" && spelling == lemma && tag.isNullOrBlank() && features.isEmpty()
+}
 
 data class WordTranslation(
     override val word: String,

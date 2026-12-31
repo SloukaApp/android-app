@@ -22,6 +22,7 @@ import com.slouka.app.words.WordSummary
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.Calendar
 import java.util.Locale
+import java.util.UUID
 import javax.inject.Inject
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
@@ -217,7 +218,7 @@ class HomeViewModel @Inject internal constructor(
             is HomeViewEvent.SearchSubmitted -> this.startSearch(event.query, submitted = true)
             is HomeViewEvent.SearchModeSelected -> this.selectSearchMode(event.mode)
             is HomeViewEvent.SearchResultSelected -> this.selectResult(event.index)
-            is HomeViewEvent.OpenWord -> this.loadDetail(WordDetailViewState(event.id, event.title))
+            is HomeViewEvent.OpenWord -> this.loadDetail(event.id, event.title)
             HomeViewEvent.LoadMoreSearchResults -> if (!this.mSearch.value.isLoading) this.loadSearchPage()
             HomeViewEvent.OpenActivity -> this.activityOpen.value = true
             HomeViewEvent.DismissActivity -> {
@@ -276,7 +277,7 @@ class HomeViewModel @Inject internal constructor(
         val cached = this.searchTabs.remove(mode)
         if (cached != null) {
             this.mSearch.value = cached.copy(query = this.query.value)
-            cached.detail?.takeIf { it.isLoading }?.let { this.loadDetail(it) }
+            cached.detail?.takeIf { it.isLoading }?.let { this.loadDetail(it.id, it.title) }
         } else {
             this.startSearch(this.query.value, submitted = true)
         }
@@ -349,20 +350,22 @@ class HomeViewModel @Inject internal constructor(
         val result = current.results.getOrNull(index) ?: return
         if (index == current.selectedIndex && result is WordSummary && result.id == current.detail?.id) return
         this.mSearch.value = current.copy(selectedIndex = index, detail = null)
-        if (result is WordSummary) this.loadDetail(WordDetailViewState(result.id, result.title))
+        if (result is WordSummary) this.loadDetail(result.id, result.title)
     }
 
-    private fun loadDetail(request: WordDetailViewState) {
+    private fun loadDetail(id: UUID, title: String) {
         val search = this.mSearch.value
         if (search.mode != WordSearchMode.DICTIONARY || search.results.isEmpty()) return
         this.detailJob?.cancel()
         val cooldown = this.searchCooldowns[WordSearchMode.DICTIONARY]?.takeIf { it.isWaiting }
-        this.mSearch.value = search.copy(detail = request.copy(error = cooldown))
+        val request = WordDetailViewState(id, title, error = cooldown)
+        this.mSearch.value = search.copy(detail = request)
         if (cooldown != null) return
 
         this.detailJob = this.viewModelScope.launch {
             val response = wordSearchRepository.detail(request.id)
             ensureActive()
+            if (mSearch.value.detail != request) return@launch
             val error = response.exceptionOrNull()?.wordSearchError(WordSearchMode.DICTIONARY, detail = true)
             if (error?.isWaiting == true) searchCooldowns[WordSearchMode.DICTIONARY] = error
             mSearch.update { it.finishDetail(request, response.getOrNull(), error) }
